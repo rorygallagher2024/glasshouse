@@ -43,6 +43,8 @@ var iconServer = null;
 var updater = null;
 var askQuestion = null;
 var haCamera = null;
+/** @type {typeof import('./chime') | null} */
+var chime = null;
 var tvChannels = require('./tvchannels');
 // Says which of the TV's own channels is on; does nothing until the bridge starts.
 /** @type {function(): void} */
@@ -147,7 +149,8 @@ function setupHomeAssistant() {
     requestDiscoveryRepublish('configuration');
   };
   onRemoteButton = function (button, code, action) {
-    console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
+    if (['volume_up', 'volume_down', 'mute'].indexOf(button) === -1)
+      console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
     if (!mqttClient || !mqttClient.connected) return;
     var payload = JSON.stringify({
       event_type: action && action !== 'press' ? button + '_' + action : button,
@@ -951,7 +954,7 @@ function setupHomeAssistant() {
     }
 
     if (action === 'toast') {
-      doControl('toast', val, function() {});
+      doControl('toast', val, function (r) { if (r && r.ok && chime) chime.play(); });
       return;
     }
 
@@ -1004,10 +1007,13 @@ function setupHomeAssistant() {
       return;
     }
 
-    // notify/<type>, the text optionally opening with ":icon:".
+    // notify/<type>, the text optionally opening with ":icon:", or JSON
+    // {"message": ..., "sound": ...} (lib/chime.js).
     if (action === 'notify' || action.indexOf('notify/') === 0) {
-      doControl('toast', { type: action.substring(7) || 'standard', text: val }, function (r) {
-        if (!r || !r.ok) console.error('mqtt: ' + action + ' failed: ' + ((r && r.error) || 'unknown error'));
+      var notice = chime ? chime.parseNotice(val) : { text: val, sound: undefined };
+      doControl('toast', { type: action.substring(7) || 'standard', text: notice.text }, function (r) {
+        if (!r || !r.ok) return console.error('mqtt: ' + action + ' failed: ' + ((r && r.error) || 'unknown error'));
+        if (chime) chime.play(notice.sound);
       });
       return;
     }
@@ -1156,6 +1162,7 @@ function init(deps) {
   updater = deps.updater || null;
   askQuestion = deps.askQuestion || null;
   haCamera = deps.haCamera || null;
+  chime = deps.chime || null;
   addons = deps.addons || null;
   glasshouseHome = deps.glasshouseHome || null;
   iptv = deps.iptv || null;

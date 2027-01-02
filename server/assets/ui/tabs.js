@@ -127,14 +127,14 @@ function showTab(name) {
   if (name === 'server') loadReadToken();
   if (name === 'server') { loadLocalCheck(); if (typeof loadTvDns === 'function') loadTvDns(); }
   if (name === 'oledcare') loadOledCare();
-  if (name === 'appearance') loadAppearance();
+  if (name === 'appearance') { loadAppearance(); loadAudioVolume(); }
   if (name === 'home') loadHome();
   if (name === 'iptv') loadIptvTab();
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
   if (name === 'audio') { loadAudio(); loadAudioVolume(); }
   audioPolling(name === 'audio');
-  soundbarViewChanged();
-  sonosViewChanged();
+  if (name === 'audio') soundSystemRequest();
+  soundSystemViewChanged();
   if (name === 'picture') loadPicture();
   picturePolling(name === 'picture');
   gamePolling(name === 'game');
@@ -142,7 +142,8 @@ function showTab(name) {
   if (name === 'screensaver') loadScreensavers();
   if (name === 'privacy') loadPrivacy();
   if (name === 'server') loadSignIn();
-  if (name === 'mqtt') loadSettings();
+  // Changes not saved yet are still in the form.
+  if (name === 'mqtt') { if (mqttUnsaved() || haUnsaved()) refreshCfgStatus(); else loadSettings(); }
   // Opened at the newest line, wherever it was left scrolled.
   if (name === 'tools') { toolsAutoScroll = true; if (toolsSubView === 'logs') loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }
   else if (typeof scheduleToolsPoll === 'function') { scheduleToolsPoll(); }

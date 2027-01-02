@@ -23,8 +23,8 @@ var typing = require('./typing');
 var barPress = require('./barpress');
 /** @type {typeof import('./speakerbar') | null} */
 var speakerBar = null;
-/** @type {typeof import('./sonosvolume') | null} */
-var sonosVolume = null;
+/** @type {typeof import('./networkvolume') | null} */
+var networkVolume = null;
 var paceVolumeStep;
 
 /*
@@ -150,12 +150,17 @@ var inputBar = null;
 var appsModule = null;
 /** @type {typeof import('./lgsettings')} */
 var lgSettings = null;
+/** @type {typeof import('./btaudio') | null} */
+var btAudio = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPictures = null;
+var testCards = null;
 /** @type {typeof import('./updater')} */
 var updater = null;
 /** @type {typeof import('./updateask')} */
 var updateAsk = null;
+/** @type {typeof import('./autoupdate')} */
+var autoUpdate = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
 var inputApps = null;
@@ -567,17 +572,17 @@ function switchingOff(raw) {
   return false;
 }
 
-// Whether the volume is a paired Sonos's, set over the network rather than by the TV's keys.
-function sonosDirect() {
-  return !!speakerBar && !!sonosVolume && speakerBar.sonosActive();
+// Whether the volume is a paired soundbar's, set over the network rather than by the TV's keys.
+function networkDirect() {
+  return !!speakerBar && !!networkVolume && speakerBar.networkActive();
 }
 
 // A step larger than one write takes is set as a level, once the level is known.
-function stepSonos(step, cb) {
+function stepNetwork(step, cb) {
   var level = speakerBar.level();
   var answer = function (r) { cb({ ok: r.ok }); };
-  if (Math.abs(step) <= sonosVolume.MAX_STEP || level === null || level < 0) return sonosVolume.step(step, answer);
-  sonosVolume.setVolume(level + step, answer, true);
+  if (Math.abs(step) <= networkVolume.MAX_STEP || level === null || level < 0) return networkVolume.step(step, answer);
+  networkVolume.setVolume(level + step, answer, true);
 }
 
 function saveAudioPreference(action, value, cb) {
@@ -593,7 +598,22 @@ function saveAudioPreference(action, value, cb) {
 }
 
 /** @param {boolean} [verifyRouting] Require confirmation from the audio service when restoring an output. */
+/*
+ * Bluetooth with no device paired: a C2 (webOS 9.2.2) switched to it and back,
+ * with LG's notification, and changed the picture mode. With one paired it is
+ * the TV's to connect.
+ */
 function doControl(action, value, cb, verifyRouting) {
+  var output = action === 'soundOutput' || action === 'sound_output' ? value
+    : action === 'lgSetting' && value && value.id === 'soundOutput' ? value.value : null;
+  if (output !== 'bt_soundbar' || !btAudio || !config.allowControl) return doControlNow(action, value, cb, verifyRouting);
+  btAudio.device(function (has) {
+    if (has !== 'none') return doControlNow(action, value, cb, verifyRouting);
+    if (cb) cb({ ok: false, error: msg('srv.btaudio.nonePaired', 'No Bluetooth device is paired. Find one on the Audio tab first.') });
+  });
+}
+
+function doControlNow(action, value, cb, verifyRouting) {
   cb = cb || function () {};
   if (!config.allowControl) return cb({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') });
 
@@ -609,14 +629,19 @@ function doControl(action, value, cb, verifyRouting) {
   switch (action) {
     case 'volume':
       var targetVol = Math.max(0, Math.min(100, toInt(value, 10)));
-      if (sonosDirect()) return sonosVolume.setVolume(targetVol, function (r) { cb({ ok: r.ok }); });
+      if (networkDirect()) return networkVolume.setVolume(targetVol, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setVolume',
                   { volume: targetVol },
                   function (r) { cb(volumeAnswer(r)); });
 
+    // The dashboards' slider for the sound system's own level. Never the TV's, whose level it was not drawn from.
+    case 'soundSystemVolume':
+      if (!networkDirect()) return cb({ ok: false });
+      return networkVolume.setVolume(Math.max(0, Math.min(100, toInt(value, 10))), function (r) { cb({ ok: r.ok }); });
+
     case 'volumeStep':
       var step = Math.max(-100, Math.min(100, toInt(value, 1)));
-      if (sonosDirect()) return stepSonos(step, cb);
+      if (networkDirect()) return stepNetwork(step, cb);
       /*
        * A single step is the remote's own volume key, which the TV passes to
        * a receiver on HDMI ARC over CEC. The audio service's volumeUp only
@@ -655,7 +680,7 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'mute':
       var shouldMute = (value === 'true' || value === true || value === 'ON' || value === '1' || value === 1);
-      if (sonosDirect()) return sonosVolume.setMute(shouldMute, function (r) { cb({ ok: r.ok }); });
+      if (networkDirect()) return networkVolume.setMute(shouldMute, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setMuted',
                   { muted: shouldMute },
                   function (r) { cb(volumeAnswer(r)); });
@@ -1257,10 +1282,17 @@ function doControl(action, value, cb, verifyRouting) {
       return savedPictures.undo(cb);
     case 'pictureForget':
       return savedPictures.remove(String(value), cb);
-    // The time of day it is used at: { id, at: 'HH:MM' or '' }.
+    // The saved picture validates a clock, solar event or empty time.
     case 'pictureTime':
-      if (!value || typeof value.at !== 'string') return cb({ ok: false, error: 'pictureTime needs an id and a time' });
+      if (!value || !value.id || value.at === undefined) return cb({ ok: false, error: 'pictureTime needs an id and a time' });
       return savedPictures.setTime(String(value.id), value.at, cb);
+    case 'picturePlace':
+      return savedPictures.setPlace(value, cb);
+
+    // A full-screen test card by its id (lib/testcards.js), or null to close it.
+    case 'testCard':
+      if (!testCards) return cb({ ok: false, error: 'test cards are unavailable' });
+      return testCards.show(value === null ? null : String(value), cb);
 
     // The white balance of the picture on screen back to LG's, as LG's own Reset.
     case 'whiteBalanceReset':
@@ -1381,10 +1413,13 @@ function doControl(action, value, cb, verifyRouting) {
       }
       if (rcuName === 'home') {
         // webOS 6+ (2021+) uses com.webos.app.home as a standalone app.
+        // Where Glasshouse Home runs standalone, launch the key filter's target
+        // directly instead of LG's Home.
         // webOS 3-5 (2016-2020) does not have com.webos.app.home (the launcher
         // is a system UI component); KEY_LEFTMETA (125) with a 100ms press/release
         // delay triggers the native home ribbon across webOS versions.
-        return lunaUrgent('com.webos.applicationManager/launch', { id: 'com.webos.app.home' },
+        var homeId = (remoteKeysModule && remoteKeysModule.homeApp && remoteKeysModule.homeApp()) || 'com.webos.app.home';
+        return lunaUrgent('com.webos.applicationManager/launch', { id: homeId },
                     function (r, raw, timing) {
                       logRcu(rcuName, rcuAt, timing, r && r.returnValue);
                       if (r && r.returnValue) {
@@ -1695,6 +1730,20 @@ function doControl(action, value, cb, verifyRouting) {
         cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : r);
       });
 
+    case 'updateAutoInstall':
+      if (!autoUpdate) return cb({ ok: false, error: 'not available' });
+      return autoUpdate.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        if (r && !r.ok) return cb(r);
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
+      });
+
+    case 'updateAutoInstallDelay':
+      if (!autoUpdate) return cb({ ok: false, error: 'not available' });
+      return autoUpdate.setDelayDays(value, function (r) {
+        if (r && !r.ok) return cb(r);
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
+      });
+
     case 'updateAskOnTv':
       if (!updateAsk) return cb({ ok: false, error: 'not available' });
       return updateAsk.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
@@ -1744,6 +1793,16 @@ function doControl(action, value, cb, verifyRouting) {
     // LG's No Signal screen: as LG made it, plain "No Signal", a disconnected cable icon, or Art's pictures.
     case 'plainNoSignal':
       return nosignal.set(value, cb);
+
+    // A chime with notifications and camera cards (lib/chime.js).
+    case 'notificationSound':
+      var soundOn = value === true || value === 'on' || value === 'true';
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ notificationSound: soundOn || undefined }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.notificationSound = soundOn;
+        cb({ ok: true, on: soundOn });
+      });
 
     // The picture darkened while the sound is muted.
     case 'muteDim':
@@ -1847,25 +1906,16 @@ function doControl(action, value, cb, verifyRouting) {
         cb(getUpdateSummary());
       });
 
+    // Stays as set even if configd does not answer: off, the filter already
+    // lets every press through, and on, the buttons are applied again later.
     case 'setNativeKeyFilterAllowed':
       var allowNativeKf = (value === true || value === 'on' || value === 'true');
-      if (allowNativeKf && !(remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible())) {
-        return cb({ ok: false, error: 'not offered on this TV' });
-      }
+      if (!remoteKeysModule || !remoteKeysModule.nativeFilterPossible()) return cb({ ok: false, error: 'not offered on this TV' });
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
       return writeSettingsFn({ allowNativeKeyFilter: allowNativeKf }, function (err) {
         if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
         if (config) config.allowNativeKeyFilter = allowNativeKf;
-        if (!remoteKeysModule || !remoteKeysModule.setNativeKeyFilterAllowed) return cb(getUpdateSummary());
-        remoteKeysModule.setNativeKeyFilterAllowed(allowNativeKf, function (res) {
-          if (allowNativeKf && !(res && res.applied)) {
-            if (config) config.allowNativeKeyFilter = false;
-            return writeSettingsFn({ allowNativeKeyFilter: false }, function () {
-              cb({ ok: false, error: 'could not enable native key filter' });
-            });
-          }
-          cb(getUpdateSummary());
-        });
+        remoteKeysModule.nativeKeyFilterAllowedChanged(function () { cb(getUpdateSummary()); });
       });
 
     // routes.js reads this same config object on every request, so the
@@ -1960,19 +2010,6 @@ function doControl(action, value, cb, verifyRouting) {
         if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
         historyModule.setEnabled(historyOn);
         if (republishDiscoveryFn) republishDiscoveryFn();
-        cb(getUpdateSummary());
-      });
-
-    // Whether dashboards may light their page from the colours on screen.
-    case 'setScreenGlowAllowed':
-      if (!writeSettingsFn) return cb({ ok: false, error: 'settings cannot be saved' });
-      var glowOn = (value === true || value === 'on' || value === 'true');
-      return writeSettingsFn({ screenGlow: { allowed: glowOn } }, function (err) {
-        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
-        if (config) {
-          config.screenGlow = config.screenGlow || {};
-          config.screenGlow.allowed = glowOn;
-        }
         cb(getUpdateSummary());
       });
 
@@ -2095,7 +2132,7 @@ function init(opts) {
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
   if (opts.telemetry) telemetry = opts.telemetry;
   if (opts.speakerBar) speakerBar = opts.speakerBar;
-  if (opts.sonosVolume) sonosVolume = opts.sonosVolume;
+  if (opts.networkVolume) networkVolume = opts.networkVolume;
   if (opts.oled) oled = opts.oled;
   if (opts.privacy) privacy = opts.privacy;
   if (opts.piccap) piccap = opts.piccap;
@@ -2105,9 +2142,12 @@ function init(opts) {
   if (opts.inputBar) inputBar = opts.inputBar;
   if (opts.apps) appsModule = opts.apps;
   if (opts.lgSettings) lgSettings = opts.lgSettings;
+  if (opts.btAudio) btAudio = opts.btAudio;
   if (opts.savedPictures) savedPictures = opts.savedPictures;
+  if (opts.testCards) testCards = opts.testCards;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
+  if (opts.autoUpdate) autoUpdate = opts.autoUpdate;
   if (opts.inputBanner) inputBanner = opts.inputBanner;
   if (opts.inputApps) inputApps = opts.inputApps;
   if (opts.devtools) devtoolsModule = opts.devtools;

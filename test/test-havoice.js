@@ -139,11 +139,11 @@ step(function (done) {
           assert.ok(subs[0].stopped && sockets[0].destroyed, 'and the microphone');
           assert.ok(lunaCalls.some(function (c) { return c.uri === 'com.webos.service.voiceinput/stopStreaming'; }));
           runs[0].onEvent({ type: 'stt-end', data: { stt_output: { text: ' turn on the kitchen light ' } } });
-          runs[0].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'Turned on the light' } } } } } });
+          runs[0].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: '[laughs] Turned on [speaks very softly] the light [2] [chuckles]' } } } } } });
           settle(function () {
             assert.strictEqual(last().state, 'done');
             assert.strictEqual(last().heard, 'turn on the kitchen light');
-            assert.strictEqual(last().reply, 'Turned on the light');
+            assert.strictEqual(last().reply, 'Turned on the light [2]', 'without the directions for the voice');
             assert.ok(states.some(function (s) { return s.state === 'thinking'; }), 'thinking between');
             assert.ok(states.every(function (s) { return s.session === states[0].session; }), 'all one session');
             console.log('  ✓ a press listens, the release ends it, and what was heard and the answer reach the card');
@@ -154,6 +154,39 @@ step(function (done) {
     });
     });
   });
+});
+
+step(function (done) {
+  var STOP = 'com.webos.service.voiceinput/stopStreaming';
+  function stops() { return lunaCalls.filter(function (c) { return c.uri === STOP; }).length; }
+  haVoice.press(3, function () { settle(function () {
+    subs[0].handlers.message({ returnValue: true, socketPath: '/tmp/s' });
+    answers[STOP] = { returnValue: false, errorCode: '4000' };
+    var before = stops();
+    haVoice.release(3, function () {
+      setTimeout(function () {
+        assert.strictEqual(stops() - before, 4, 'a refused stop is tried four times');
+        var refused = stops();
+        haVoice.press(4, function () { settle(function () {
+          haVoice.release(4, function () {
+            haVoice.press(5, function () {
+              setTimeout(function () {
+                // One before each start, and one at the release, not tried again under the new press.
+                assert.strictEqual(stops() - refused, 3, 'a new press ends the tries of the one before');
+                haVoice.release(5, function () {
+                  answers = {};
+                  setTimeout(function () {
+                    console.log('  \u2713 a refused stop is tried again, until the next press');
+                    done();
+                  }, 150);
+                });
+              }, 450);
+            });
+          });
+        }); });
+      }, 500);
+    });
+  }); });
 });
 
 step(function (done) {
@@ -320,9 +353,9 @@ step(function (done) {
     lunaCalls.push({ uri: uri, params: params });
     setTimeout(function () { cb(uri === 'com.webos.service.voiceinput/getDevices' ? devices : { returnValue: true }); }, 0);
   }
-  var ai;
+  var ai, voice;
   haVoice.init({ luna: nativeLuna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, micRetryMs: 30, stateDir: dir,
-    remoteKeys: { haVoiceKeyable: function () { return false; }, keyAction: function (k) { return k === 'ai' ? ai : undefined; } },
+    remoteKeys: { haVoiceKeyable: function () { return false; }, keyAction: function (k) { return k === 'voice' ? voice : k === 'ai' ? ai : undefined; } },
     native: function () { return true; },
     watchMic: function (on) { watched.push(on); },
     openCard: function () { opened++; },
@@ -339,10 +372,15 @@ step(function (done) {
       assert.deepEqual(st.keys, ['voice']);
       assert.strictEqual(st.micOnly, true);
       assert.strictEqual(st.micElsewhere, false);
+      voice = 'com.netflix.ninja';
+      haVoice.micKey(true);
+      haVoice.micKey(false);
+      assert.strictEqual(opened, 0, 'the voice button set to open an app does that alone');
+      voice = '';
       ai = 'youtube.leanback.v4';
       haVoice.micKey(true);
       haVoice.micKey(false);
-      assert.strictEqual(opened, 0, 'the AI button set to open an app does that alone');
+      assert.strictEqual(opened, 0, 'the legacy AI button set to open an app does that alone');
       ai = '';
       haVoice.micKey(true);
       haVoice.micKey(true);

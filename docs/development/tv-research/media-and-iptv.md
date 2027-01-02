@@ -249,6 +249,15 @@ audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
 - The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
   without, so it cannot stand in for Home's page in such tests.
 
+## Brief black when an HD channel changes scan type (C5, webOS 10)
+
+Reported from an OLED55C54LA with UK Freeview HD channels from an HDHomeRun, played by Home's own player (#3124):
+
+- The picture goes black for 0.14 to 0.38 s while the sound carries on. Glasshouse's log shows no dropped data, refill or reconnect at the time.
+- The TV's kernel log has `vp_kwrap_setpicformatinfo` changing `scan:0->1` or `scan:1->0`, with the rate changing between 500 and 250, and `v4l2_vp_thread` logging `mute-on win[0]` and `mute-off win[0]` around it: LG's video hardware mutes the picture while it changes between interlaced and progressive.
+- One pair of mutes was not next to a change of scan type.
+- Not known: whether the same channels do it in LG's own Live TV, and whether the TV's own player does it for the same change.
+
 ## Video in an overlay window, and WebCodecs frames (C3, webOS 11.2.0)
 
 Found while putting a Home Assistant camera's HLS stream in the camera card, an overlay web app (`defaultWindowType: overlay`, `transparent: true`), on an OLED65C31LA. The browser is Chrome 132.
@@ -258,6 +267,25 @@ Found while putting a Home Assistant camera's HLS stream in the camera card, an 
 - **Hardware-decoded frames cannot be read.** With the default or `prefer-hardware`, frames come out as `NV12`, 1920x1080, `colorSpace` matrix `null`, with `copyTo` reporting planes at offset 0 and 2,073,600, stride 1920. A raw `copyTo` of one shows the decoded picture at other places in the buffer: the top of the picture at the end of the luma plane, its bottom at the start, bands of another row width between. `drawImage` and a `copyTo` into WebGL textures both show green and magenta streaks. Annex B samples with no `description`, in place of avcC, make no difference.
 - **Software-decoded frames are fine.** `I420`, coded 1920x1088, visible 1920x1080, `bt470bg` full range. Copied out with `copyTo` and drawn through WebGL they show the camera as it is, over Live TV or IPTV with nothing turning black, at about 1.2 cores of `WebAppMgr` for 1080p at 25 frames a second.
 - **Home Assistant's HLS** gzips its playlists whether `Accept-Encoding` asked for it or not, and holds `master_playlist.m3u8` until the stream's first segment exists: 8.2 s for a camera with a 2 s keyframe interval. Its parts are about a second (`#EXT-X-PART`, `segment/<msn>.<part>.m4s`).
+
+## Sound tracks of an HLS channel (G2, webOS 11.2.0)
+
+Found on 31 December 2026 on an OLED65G2PSA (webOS 11.2.0, Chrome 132), with a
+live 1080p channel whose master playlist lists four `EXT-X-MEDIA` sound tracks:
+
+- `audioTracks` had five: the sound inside the video's own pieces first, then
+  the playlist's. Labels were empty, and the playlist's first track, `eng`, was
+  listed as `en`. On a channel with Hindi inside the video and first in the
+  playlist, it was therefore listed twice, as `hin` and `hi`.
+- The tracks differed in kind: English was AC-3 5.1, Hindi and Tamil MP2 stereo,
+  so a change of track is a change of decoder. The pieces themselves started
+  within 30 ms of the picture's.
+- After a change through `audioTracks`, `currentTime` ran on at normal speed
+  with 24 s or more buffered: the page is told nothing of how the new sound
+  lines up with the picture.
+- Given a master playlist with one track alone, the player had that track on
+  from its first moment, with the one inside the video second and off, and
+  played 1.4 to 2.6 s after the choice.
 
 ## WebRTC in the camera card (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
@@ -394,11 +422,55 @@ Glasshouse IPTV app.
 - **Picture settings.** In the page the TV uses those for apps (`input:
   default`), not Live TV's (`input: dtv`).
 - **Subtitles.** `com.webos.service.utp.subtitle/getSubtitleList
-  { broadcastId }` lists the channel's. Whether `enableSubtitle` draws them over
-  a page was not tried. The element gives one unnamed audio track and no text
+  { broadcastId }` lists the channel's. On an OLED55C8 (webOS 4.4.3, cable)
+  `enableSubtitle { pipelineId }`, with the same `mediaId`, had the TV draw
+  them over the page on its graphics plane within 10 s, and `disableSubtitle
+  { pipelineId }` took them away. LG's own code picks a language with
+  `setSubtitle { broadcastId, subtitleId }` first. The id
+  `com.webos.media/getActivePipelines` gives is refused. The element gives one unnamed audio track and no text
   tracks.
+- **The subtitles' window.** On a C2 (webOS 9.2.2, aerial) and a G2 (webOS
+  10.3.1, aerial) switching them on closed the player 3 to 8 s later (#3145),
+  the log showing a card window with no app id at that moment and nothing of a
+  crash. LG's broadcast service draws them in a `_WEBOS_WINDOW_TYPE_CARD`
+  window of its own and attaches it to `subtitleLayer` (teletext:
+  `ttxSubtitleLayer`) in the window group named after the app the channel plays
+  in. LG's Live TV and HDMI apps declare such a group in `appinfo.json`
+  (`windowGroup`, `owner: true`, the layers at `z` -20 and -19).
+- **Their depth.** On an OLED42C24LA (webOS 9.2.2) a native window attached to
+  the player app's `subtitleLayer` stands in for the TV's. Over an internet
+  stream it is hidden at `z` -20 and -1, and shows at 0 and above. Over a
+  `tv://` channel with no signal it shows at -20 too, as there is no picture to
+  hide it, which is not a test.
+- **The remote.** In front of the page, the window takes every button. The
+  window manager gives the remote to the topmost window of a group unless the
+  group has been asked for its owner (`focus_owner` of
+  `wl_webos_surface_group`). Asked once, it stays with the owner for later
+  windows too. `PalmSystem.focusOwner()` asks the same, but does nothing from
+  the owner's page, only from one attached to a layer, so the server asks over
+  the window manager's socket, `/tmp/xdg/wayland-0` (`lib/layerfocus.js`), in
+  about 50 ms. The call numbers are the same on webOS 4.4.3. Tried in the
+  Glasshouse IPTV app and in Glasshouse Home in LG's place.
+- **Two layers at one depth** in `ownerInfo.layers` stop the web engine: two of
+  its threads run at a full core each, and the app never comes to the front,
+  until the engine restarts.
+- A web app asking for a group that does not exist is closed by the TV.
+- **Glasshouse Home in LG's place.** sam reads the group only when it rereads
+  the app, so a release that adds it to a mounted Home takes effect once the TV
+  restarts or Home is switched off and on (`getAppInfo` shows `windowGroup` or
+  not). `samHasManifest` leaves it out on purpose: a TV that does not report it
+  would refuse Home.
+- **On webOS 4.4.3** (OLED65B8SLC, satellite) BBC News HD's are drawn over the
+  page, switched on by the TV's own subtitle settings alone.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
+- **Sound alone.** On a 43NANO793NE (webOS 5.6.2, cable), radio services whose
+  channel list says `Radio: false` and whose `getVideoInfo` has width and
+  height 0 answer `getChannelState` with `channelScreensaverType: "AUDIO_ONLY"`.
+  The first answers are `UNKNOWN`; on a tuned channel it changed about 5 s
+  after the switch, and about 11 s after the page opened on a cold launch, so
+  the page waits up to 13 s for it before handing the channel to LG's Live TV.
+  Once reported, the page enters radio mode instead.
 
 On an OLED42C24LA (webOS 9.2.2) with no aerial, five channels (`12_0_301` to `303`,
 `501` and `502`, each `_61696_..._9018`) come over the internet and carry no broadcast picture. The channel list calls
@@ -533,3 +605,28 @@ listen callback, as in "Children that abort before exec".
 
 A pause longer than a minute, which requests the player makes on resuming,
 and webOS 4 and 9 were not tried.
+
+## Network drives for recordings (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Tried on 1 January 2027 for #2782 and #3155, with a small test NFS server on a
+Mac. No channel was recorded to it.
+
+* Both kernels (5.4.268 on the C2, 4.4.84 on the B8) have NFS versions 2 and 3,
+  CIFS and FUSE built in. NFS 4 is switched off on the B8 and not listed on the C2.
+* NFS 3 over TCP mounts on both. There is no `mount.nfs`, so the options it
+  would fill in are given by hand:
+  `mount -i -t nfs -o addr=<ip>,vers=3,proto=tcp,mountproto=tcp,nolock,soft,timeo=20,retrans=2 <ip>:/<export> <folder>`.
+* Windows sharing (CIFS): the C2 offers SMB 3.0 and 2.1. The B8 refuses both
+  (`Unknown vers= option`), which leaves SMB 1. No share was mounted on either.
+* 48 MB written and read once: 17.4 and 11.7 MB/s on the C2, 4.7 and 17.5 MB/s
+  on the B8 over Wi-Fi. A channel needs about 1 MB/s.
+* The B8 was suspended with the drive mounted and idle. It woke normally and
+  wrote to the drive at once.
+* Glasshouse's search for a USB stick took the drive as one when it was mounted
+  under `/tmp/usb`, with no change to its code.
+* With the server frozen, that search stopped the whole Glasshouse server for
+  12.0 s on the B8 and 24.7 s on the C2, as `findStick` uses synchronous file
+  calls and looks again every 30 s. A network drive needs those calls, and the
+  ones in `lib/iptv-recordings.js`, made asynchronous first.
+* Starting a recording empties the folder of other timeshift files, so two TVs
+  sharing one folder would delete each other's. Each TV needs its own.

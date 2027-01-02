@@ -184,7 +184,8 @@ function watch() {
 // quiet: kept for the next key, and not drawn now.
 function setSpeakerVolume(value, cb, muted, quiet) {
   cb = cb || function () {};
-  var n = Math.round(parseFloat(value));
+  var n = parseFloat(value);
+  if (n % 1 !== 0.5) n = Math.round(n);
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
   /** @type {{level: number, at: number, muted?: boolean}} */
   var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
@@ -251,48 +252,52 @@ function getBrightness(cb) {
  */
 var COMPOSITOR_BAR = 'glasshouseBrightnessBar';
 
-/*
- * A speaker drawn as a cone and two waves in a square of the given width, for
- * where this webOS has no ic_speaker.png, and for the pill's white icons. A
- * plain Canvas, written out where it is used: inline components need Qt 5.15.
- * While muted a cross takes the place of the waves.
- */
-// clearRect keeps QtQuick Canvas's scale transform on non-1080p panels; Context2D.reset() wipes it.
+// The values of LG's notices (style.toast of its toast view) that the Appearance tab's look replaces.
+var NOTICE_VALUES = ['lightBackgroundColor', 'backgroundColor', 'lightOpacity', 'opacity', 'lightTextColor', 'textColor',
+  'backgroundRadius', 'lightIconSize', 'lightIconLeftMargins'];
+// Holds them as LG had them, and tries again for a minute where LG's view is not there yet.
+var NOTICE_KEEP_QML = 'import QtQuick 2.0; Item { id: keep; objectName: "glasshouseNotices"; visible: false; property string lg: ""; ' +
+  'property int tries: 0; property var noticeModel: null; property string originalOpacity: ""; signal again(); signal adjust(); ' +
+  'function retry() { if (tries < 20) { tries++; wait.restart(); } } ' +
+  'Connections { target: keep.noticeModel; ignoreUnknownSignals: true; onRowsInserted: keep.adjust(); onRowsRemoved: keep.adjust() } ' +
+  'Timer { id: wait; interval: 3000; onTriggered: keep.again() } }';
+
+// Draw the speaker in 38-unit coordinates. Clip the waves without rotating
+// their clip items. Qt on the B8 exits when rendering rotated wave clips.
 function drawnSpeaker(indent, width, color, visible) {
+  function wave(radius) {
+    var half = Math.round(radius * 0.68);
+    return '    Item { visible: !bar.muted; x: ' + (21 + radius - half) + '; y: 19 - height / 2; ' +
+      'width: ' + half + '; height: 2 * width; clip: true; ' +
+      'Rectangle { x: parent.width - width; y: (parent.height - height) / 2; width: ' + (2 * radius) + '; height: width; ' +
+      'radius: width / 2; color: "transparent"; border.width: 3; border.color: ' + color + '; antialiasing: true } }';
+  }
+  function cross(angle) {
+    return '    Rectangle { visible: bar.muted; x: 23; y: 17.5; width: 14; height: 3; radius: 1.5; ' +
+      'color: ' + color + '; rotation: ' + angle + '; antialiasing: true }';
+  }
   return [
-    'Canvas {',
+    'Item {',
     '    anchors.centerIn: parent',
-    '    width: ' + width,
-    '    height: width',
+    '    width: 38; height: 38; scale: (' + width + ') / 38',
     '    visible: ' + visible,
-    '    property color ink: ' + color,
-    '    property bool crossed: bar.muted',
-    '    onInkChanged: requestPaint()',
-    '    onCrossedChanged: requestPaint()',
-    '    onWidthChanged: requestPaint()',
-    '    onPaint: {',
-    '        var c = getContext("2d"), u = width / 38;',
-    '        c.clearRect(0, 0, width, height);',
-    '        c.fillStyle = ink;',
-    '        c.beginPath(); c.moveTo(4 * u, 14 * u); c.lineTo(11 * u, 14 * u); c.lineTo(20 * u, 6 * u);',
-    '        c.lineTo(20 * u, 32 * u); c.lineTo(11 * u, 24 * u); c.lineTo(4 * u, 24 * u); c.closePath(); c.fill();',
-    '        c.strokeStyle = ink; c.lineWidth = 3 * u; c.lineCap = "round";',
-    '        if (crossed) {',
-    '            c.beginPath(); c.moveTo(25 * u, 14 * u); c.lineTo(35 * u, 24 * u); c.moveTo(35 * u, 14 * u); c.lineTo(25 * u, 24 * u); c.stroke();',
-    '            return;',
-    '        }',
-    '        c.beginPath(); c.arc(21 * u, 19 * u, 7 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
-    '        c.beginPath(); c.arc(21 * u, 19 * u, 13 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
+    '    Rectangle { x: 4; y: 14; width: 9; height: 10; color: ' + color + '; antialiasing: true }',
+    '    Item {',
+    '        x: 7; y: 6; width: 13; height: 26; clip: true',
+    '        Rectangle { x: 4; y: 4; width: 18; height: 18; rotation: 45; color: ' + color + '; antialiasing: true }',
     '    }',
+    wave(9),
+    wave(15),
+    cross(45),
+    cross(-45),
     '}'
   ].map(function (line) { return indent + line; });
 }
 
 /*
  * The glass pill's backing: a clear tint of the Colour setting, a sheen over the
- * top half and a 1.5 px rim, bright at the top and faint at the bottom. There is
- * no blur: on LG's TVs the video is on a hardware plane of its own, which a
- * ShaderEffectSource in the compositor cannot read.
+ * top half and a thin rim. LG draws video on a separate hardware plane
+ * which a ShaderEffectSource in the compositor cannot read for blur.
  */
 function glassBack(indent) {
   return [
@@ -306,26 +311,10 @@ function glassBack(indent) {
     '        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0) }',
     '    }',
     '}',
-    'Canvas {',
-    '    anchors.fill: parent',
-    '    property real tone: bar.tone',
-    '    onToneChanged: requestPaint()',
-    '    onWidthChanged: requestPaint()',
-    '    onHeightChanged: requestPaint()',
-    '    onVisibleChanged: if (visible) requestPaint()',
-    '    onPaint: {',
-    '        var c = getContext("2d"), edge = 1.5 * bar.s, x = edge / 2, w = width - edge, h = height - edge, r = h / 2;',
-    '        var g = c.createLinearGradient(0, 0, 0, height);',
-    '        g.addColorStop(0, "rgba(255, 255, 255, " + 0.55 * tone + ")");',
-    '        g.addColorStop(1, "rgba(255, 255, 255, " + 0.12 * tone + ")");',
-    '        c.clearRect(0, 0, width, height);',
-    '        c.lineWidth = edge;',
-    '        c.strokeStyle = g;',
-    '        c.beginPath();',
-    '        c.moveTo(x + r, x); c.lineTo(x + w - r, x); c.arc(x + w - r, x + r, r, -Math.PI / 2, Math.PI / 2, false);',
-    '        c.lineTo(x + r, x + h); c.arc(x + r, x + r, r, Math.PI / 2, 3 * Math.PI / 2, false);',
-    '        c.closePath(); c.stroke();',
-    '    }',
+    'Rectangle {',
+    '    anchors.fill: parent; radius: height / 2; color: "transparent"; antialiasing: true',
+    '    border.width: Math.max(1, Math.round(1.5 * bar.s))',
+    '    border.color: Qt.rgba(1, 1, 1, 0.32 * bar.tone)',
     '}'
   ].map(function (line) { return indent + line; });
 }
@@ -379,7 +368,7 @@ function glassLook() {
     '            width: glassWidest.implicitWidth',
     '            horizontalAlignment: Text.AlignRight',
     '            font.family: bar.family',
-    '            font.pixelSize: 28 * bar.s',
+    '            font.pixelSize: (bar.digits.length > 3 ? 23 : 28) * bar.s',
     '            font.weight: Font.DemiBold',
     '            color: bar.ink',
     '            x: glass.width - glass.pad - width',
@@ -404,13 +393,13 @@ var COMPOSITOR_BAR_QML = [
   '    property real s: width > 0 ? width / 1920 : 1',
   '    // LG\'s imagePath: its 4k and qhd pictures at exactly 2 and 4/3, the 1080p ones otherwise.',
   '    property string img: "file:///usr/lib/qml/WebOSCompositor/images/" + (Math.abs(s - 2) < 0.000001 ? "4k/" : Math.abs(s - 4 / 3) < 0.000001 ? "qhd/" : "")',
-  '    property int level: 0',
+  '    property real level: 0',
   '    // lg: LG\'s own pictures; lgdrawn: the same layout drawn; h and v: the pill, low on the screen and upright at the right edge;',
   '    // dial: a ring at the right edge; slim: a thin bar low on the screen; glass: a glass pill at the top.',
   '    property string mode: "lg"',
   '    property string digits: String(level)',
   '    property var digitWidths: [51, 39, 48, 49, 50, 48, 51, 45, 51, 51]',
-  '    property var iconMargins: [18, 81, 131, 171]',
+  '    property var iconMargins: [18, 81, 131, 171, 192]',
   '    property string family: "\\"LG Smart UI\\",\\"LG Smart UI Dingbat\\""',
   '    // LG\'s volume bar and mute icon (StarfishVolume, StarfishVolumeMute), set by the filter.',
   '    property Item volumeBar: null',
@@ -419,7 +408,7 @@ var COMPOSITOR_BAR_QML = [
   '    property string kind: "brightness"',
   '    // The external speaker\'s last level pushed (-1: none) and its style. LG\'s volume bar (not its',
   '    // view, which has no such property) is exterior while the sound goes out over ARC or optical.',
-  '    property int speakerLevel: -1',
+  '    property real speakerLevel: -1',
   '    property string speakerStyle: "lg"',
   '    property bool speakerMuted: false',
   '    // The volume shown is muted: the speaker is crossed, and the fill and number are fainter.',
@@ -462,7 +451,7 @@ var COMPOSITOR_BAR_QML = [
   '        kind = which === "volume" || which === "tv" ? "volume" : "brightness";',
   '        muted = isMuted === true;',
   '        full = typeof max === "number" && max > 0 ? max : 100;',
-  '        level = Math.max(0, Math.min(full, Math.round(value)));',
+  '        level = Math.max(0, Math.min(full, which === "volume" && value % 1 === 0.5 ? value : Math.round(value)));',
   '        if (which !== "tv") tvOwns = false;',
   '        fade.stop();',
   '        opacity = 1;',
@@ -675,7 +664,7 @@ var COMPOSITOR_BAR_QML = [
   '                model: bar.digits.length',
   '                Text {',
   '                    text: bar.digits.charAt(index)',
-  '                    width: bar.digitWidths[Number(text)] * bar.s',
+  '                    width: (text === "." ? 18 : bar.digitWidths[Number(text)]) * bar.s',
   '                    horizontalAlignment: Text.AlignHCenter',
   '                    font.family: bar.family',
   '                    font.pixelSize: 85 * bar.s',
@@ -749,7 +738,7 @@ var COMPOSITOR_BAR_QML = [
   '            width: widest.implicitWidth',
   '            horizontalAlignment: pill.horizontal ? Text.AlignRight : Text.AlignHCenter',
   '            font.family: bar.family',
-  '            font.pixelSize: 36 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 29 : 36) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '            x: pill.horizontal ? pill.after : (pill.width - width) / 2',
@@ -768,42 +757,24 @@ var COMPOSITOR_BAR_QML = [
   '        x: bar.width - width - 60 * bar.s',
   '        y: (bar.height - height) / 2',
   '        Rectangle { id: dialFace; anchors.fill: parent; radius: width / 2; color: bar.face; antialiasing: true }',
-  '        Canvas {',
-  '            id: dialRing',
-  '            anchors.fill: parent',
-  '            property real fill: bar.fill',
-  '            property color ink: bar.ink',
-  '            property color faint: bar.faint',
-  '            property real dimmed: bar.mutedFade',
-  '            onFillChanged: requestPaint()',
-  '            onDimmedChanged: requestPaint()',
-  '            onInkChanged: requestPaint()',
-  '            onWidthChanged: requestPaint()',
-  '            onVisibleChanged: if (visible) requestPaint()',
-  '            onPaint: {',
-  '                var c = getContext("2d"), r = width / 2, line = 9 * bar.s, ring = r - 16 * bar.s - line / 2;',
-  '                var top = -Math.PI / 2;',
-  '                c.clearRect(0, 0, width, height);',
-  '                c.globalAlpha = 1;',
-  '                c.lineWidth = line;',
-  '                c.lineCap = "round";',
-  '                c.strokeStyle = faint;',
-  '                c.beginPath(); c.arc(r, r, ring, 0, 2 * Math.PI, false); c.stroke();',
-  '                if (fill <= 0) return;',
-  '                c.strokeStyle = ink;',
-  '                c.globalAlpha = dimmed;',
-  '                c.beginPath();',
-  '                if (fill >= 1) c.arc(r, r, ring, 0, 2 * Math.PI, false);',
-  '                else c.arc(r, r, ring, top, top + 2 * Math.PI * fill, false);',
-  '                c.stroke();',
-  '            }',
+  '        Item {',
+  '            id: ring',
+  '            anchors.centerIn: parent',
+  '            width: 2 * Math.round(58 * bar.s); height: width',
+  '            property real progress: bar.fill',
+  '            property int line: Math.max(1, Math.round(9 * bar.s))',
+  // Blend once so the round ends overlap the arc without bright spots on mute.
+  '            property color baseColor: Qt.tint(Qt.rgba(bar.face.r, bar.face.g, bar.face.b, 1), track)',
+  '            property color ink: bar.muted ? Qt.tint(baseColor, Qt.rgba(bar.tone, bar.tone, bar.tone, bar.mutedFade)) : bar.ink',
+  '            property color track: bar.faint',
+  require('./overlayring'),
   '        }',
   '        Text {',
   '            visible: !bar.muted',
   '            anchors.centerIn: parent',
   '            text: bar.digits',
   '            font.family: bar.family',
-  '            font.pixelSize: 40 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 34 : 40) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '        }',
@@ -858,7 +829,7 @@ var COMPOSITOR_BAR_QML = [
   '            width: slimWidest.implicitWidth',
   '            horizontalAlignment: Text.AlignRight',
   '            font.family: bar.family',
-  '            font.pixelSize: 26 * bar.s',
+  '            font.pixelSize: (bar.digits.length > 3 ? 21 : 26) * bar.s',
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '            x: slim.pad + slim.ico + slim.gap + slim.len + slim.gap',
@@ -913,6 +884,9 @@ function filterConfig() {
     '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
     '        glasshouseBlueGrey = value.blueGrey === true;',
     '        glasshouseBlack = value.black === true;',
+    '        glasshouseNoticesTransparent = value.noticesTransparent === true;',
+    '        glasshouseNoticesOn = value.notices === true;',
+    '        try { glasshouseNotices(); } catch (e) { console.warn("glasshouse notices: " + e); }',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
     '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0 || glasshouseVolumeStyle !== "lg") glasshouseVolumeSync(glasshouseCompositorBar());',
@@ -940,6 +914,82 @@ function filterInit() {
 
 function filterShow(inputBarId) {
   return [
+    'function glasshouseFind(item, name, depth) {',
+    '    if (!item || depth > 14) return null;',
+    '    if (item.objectName === name) return item;',
+    '    var kids = item.children || [];',
+    '    for (var i = 0; i < kids.length; i++) { var f = glasshouseFind(kids[i], name, depth + 1); if (f) return f; }',
+    '    return null;',
+    '}',
+    // LG's own values are kept on an item of the compositor's, as this copy of the filter is dropped whenever configd hands it a new chain.
+    'var glasshouseNoticesOn = false;',
+    'var glasshouseNoticeKeep = null;',
+    'function glasshouseNotices() {',
+    '    var host = typeof views !== "undefined" && views && views.starfishVolume ? views.starfishVolume.parent : null;',
+    '    if (!host || typeof Qt === "undefined" || typeof Qt.createQmlObject !== "function") return;',
+    '    if (!glasshouseNoticeKeep) {',
+    '        var kids = host.children || [], was = "", wasOpacity = "";',
+    '        for (var i = kids.length - 1; i >= 0; i--) {',
+    '            if (kids[i] && kids[i].objectName === "glasshouseNotices") { was = kids[i].lg; wasOpacity = kids[i].originalOpacity || ""; kids[i].destroy(); }',
+    '        }',
+    '        if (!glasshouseNoticesOn && !was) return;',
+    '        glasshouseNoticeKeep = Qt.createQmlObject(' + JSON.stringify(NOTICE_KEEP_QML) + ', host, "glasshouseNotices");',
+    '        glasshouseNoticeKeep.lg = was;',
+    '        glasshouseNoticeKeep.originalOpacity = wasOpacity;',
+    '        glasshouseNoticeKeep.again.connect(glasshouseNotices);',
+    '        glasshouseNoticeKeep.adjust.connect(glasshouseNoticeOpacity);',
+    '    }',
+    '    var keep = glasshouseNoticeKeep, top = host;',
+    '    while (top.parent) top = top.parent;',
+    '    var view = glasshouseFind(top, "toastView", 0), look = view && view.style && view.style.toast;',
+    // As the TV starts, LG's view may come after the filter.
+    '    if (!look) { if (glasshouseNoticesOn) keep.retry(); return; }',
+    '    keep.noticeModel = view.model || null;',
+    '    glasshouseNoticeOpacity();',
+    '    var names = ' + JSON.stringify(NOTICE_VALUES) + ', lg = keep.lg ? JSON.parse(keep.lg) : null;',
+    '    if (!lg) {',
+    '        if (!glasshouseNoticesOn) return;',
+    '        lg = {};',
+    // A colour is kept as its text: the value itself would go on following the property.
+    '        names.forEach(function (n) { lg[n] = typeof look[n] === "number" ? look[n] : String(look[n]); });',
+    '        keep.lg = JSON.stringify(lg);',
+    '    }',
+    '    var image = view.style.image, shadows = ["lightToastShadowLeft", "lightToastShadowMiddle", "lightToastShadowRight"];',
+    '    if (image && shadows.every(function (n) { return typeof image[n] === "string"; })) {',
+    '        if (!lg.shadows && glasshouseNoticesOn) { lg.shadows = {}; shadows.forEach(function (n) { lg.shadows[n] = image[n]; }); keep.lg = JSON.stringify(lg); }',
+    '        if (lg.shadows) {',
+    '            var replacement = {}; Object.keys(image).forEach(function (n) { replacement[n] = image[n]; });',
+    '            shadows.forEach(function (n) { replacement[n] = glasshouseNoticesOn ? "" : lg.shadows[n]; });',
+    '            view.style.image = replacement;',
+    '        }',
+    '    }',
+    '    if (!glasshouseNoticesOn) {',
+    '        names.forEach(function (n) { look[n] = lg[n]; });',
+    '        keep.noticeModel = null; keep.destroy(); glasshouseNoticeKeep = null;',
+    '        return;',
+    '    }',
+    '    var s = view.width / 1920;',
+    '    look.lightBackgroundColor = look.backgroundColor = glasshouseBlack ? "#000000" : glasshouseBlueGrey ? (glasshouseNoticesTransparent ? "#B81B242E" : "#1B242E") : (glasshouseNoticesTransparent ? "#B8222224" : "#222224");',
+    '    look.lightOpacity = look.opacity = 1;',
+    '    look.lightTextColor = look.textColor = "#ffffff";',
+    '    look.backgroundRadius = 26 * s;',
+    '    look.lightIconSize = 44 * s;',
+    '    look.lightIconLeftMargins = 22 * s;',
+    '}',
+    // Dolby Vision can supply opacity for the whole toast, above the background.
+    'function glasshouseNoticeOpacity() {',
+    '    var keep = glasshouseNoticeKeep, model = keep && keep.noticeModel;',
+    '    if (!model || typeof model.get !== "function" || typeof model.setProperty !== "function") return;',
+    '    var saved = keep.originalOpacity ? JSON.parse(keep.originalOpacity) : null, item = model.count ? model.get(0) : null;',
+    '    if (!item) { keep.originalOpacity = ""; return; }',
+    '    if (saved && (saved.message !== item.message || saved.sourceId !== item.sourceId)) { saved = null; keep.originalOpacity = ""; }',
+    '    if (glasshouseNoticesOn && typeof item.opacity === "number") {',
+    '        if (!saved) { saved = { message: item.message, sourceId: item.sourceId, opacity: item.opacity }; keep.originalOpacity = JSON.stringify(saved); }',
+    '        if (item.opacity !== 1) model.setProperty(0, "opacity", 1);',
+    '    } else if (!glasshouseNoticesOn && saved) {',
+    '        model.setProperty(0, "opacity", saved.opacity); keep.originalOpacity = "";',
+    '    }',
+    '}',
     'var glasshouseOsd = false;',
     'var glasshouseOsdStyle = "lg";',
     'var glasshouseOsdPress = 0;',
@@ -955,6 +1005,7 @@ function filterShow(inputBarId) {
     'var glasshouseVolumeDim = true;',
     'var glasshouseBlueGrey = false;',
     'var glasshouseBlack = false;',
+    'var glasshouseNoticesTransparent = false;',
     'var glasshouseHdr = false;',
     // views is the compositor's key-filter item's own property, reached by
     // name from the filter's scope; its volume view's parent is the layer
@@ -1052,7 +1103,7 @@ function filterShow(inputBarId) {
     'function glasshouseSpeakerApply(v) {',
     '    try {',
     '        if (!glasshouseSpeaker || v.level < 0) return glasshouseSpeakerClear();',
-    '        glasshouseSpeakerLevel = Math.min(100, Math.round(v.level));',
+    '        glasshouseSpeakerLevel = Math.min(100, v.level % 1 === 0.5 ? v.level : Math.round(v.level));',
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',
     '        bar.speakerLevel = glasshouseSpeakerLevel;',

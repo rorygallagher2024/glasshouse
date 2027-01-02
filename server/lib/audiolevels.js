@@ -365,8 +365,11 @@ function setRate(rate) {
 // OLED65C49LA (webOS 25) that first one, hw:0,10, carried both the TV's apps
 // (Spotify) and an HDMI source; an OLED42C24LA (webOS 9.2) lists the same.
 // The other card's capture devices (a microphone, speaker feedback) are
-// never taken. A webOS 4 TV lists none: its driver's own is read through
-// soundcapture.py (an OLED65B8SLC, webOS 4.4.3).
+// never taken. A MARS card names its first PCM capture device by format
+// instead ("00-10: MARS PCM : MARS PCM : capture 1", a 43NANO793NE on webOS
+// 5.6.2), with an unopenable MARS ES and a MARS DSNOOP after it; that first
+// one carried the playing tuner channel. A webOS 4 TV lists none: its
+// driver's own is read through soundcapture.py (an OLED65B8SLC, webOS 4.4.3).
 function findDevice() {
   var text;
   try { text = opts.readPcmList(); } catch (e) { return null; }
@@ -375,7 +378,7 @@ function findDevice() {
   for (var i = 0; i < lines.length; i++) {
     var m = /^(\d+)-(\d+): .*capture App/.exec(lines[i]);
     if (m) return 'hw:' + parseInt(m[1], 10) + ',' + parseInt(m[2], 10);
-    var n = /^(\d+)-(\d+): lg115x\.\d+ .*: capture \d/.exec(lines[i]);
+    var n = /^(\d+)-(\d+): (?:lg115x|MARS PCM)\b.*: capture \d/.exec(lines[i]);
     if (n && first === null) first = 'hw:' + parseInt(n[1], 10) + ',' + parseInt(n[2], 10);
   }
   if (first === null && parseInt(opts.webos, 10) === 4 && !ownRefused && opts.exists(OWN_DEVICE)) return OWN_DEVICE;

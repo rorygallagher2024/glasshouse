@@ -28,11 +28,25 @@ then. `filter_hold` refuses OK, the arrows, Back, Exit, volume, mute, power and
 the pointer's codes. `h` lets Home go on to LG, for when only other buttons are
 wanted, and `H` takes it again.
 
-On webOS 5 and later it is started as `homerelay volume` while a paired Sonos soundbar over ARC is stepped by
-`server/lib/sonosvolume.js`, as one press moves it by two over CEC. webOS 11 has no
+In receiver mode the relay checks device names in sysfs before opening the
+input devices. On a CX this avoided opening unrelated devices and brought
+startup from over 600 ms to under 10 ms. The opened devices still have to
+match by name and capabilities. The dashboard waits up to 1.5 seconds for
+`READY` when enabling control on ARC. Until the relay takes the keys, LG
+handles them. Replaying an earlier Mute press could toggle mute twice.
+
+On webOS 5 and later it is started as `homerelay volume` while a paired Sonos or Bose soundbar
+over ARC is stepped by `server/lib/networkvolume.js`. webOS 11 has no
 JavaScript key filters, and before it the TV takes the volume keys ahead of them. It then takes
 Volume Up and Down instead, and Home goes on like any other key. Each press and
 repeat is printed as `VOL 1` or `VOL -1`.
+
+For an enabled receiver profile, `homerelay volume mute` also prints `VOL mute`
+once per press. It drops mute repeats and the release. After the first volume
+repeat it passes at most one repeat every 160 ms, so a receiver can apply the
+commands without a backlog after release. A new press goes through immediately.
+In ordinary volume mode
+Mute still goes to LG.
 
 Started this way it prints `MODE volume` before `READY`. A relay from before the
 volume keys does not, and takes Home whatever it is asked, so the server stops
@@ -75,7 +89,7 @@ again after a change here:
 ```
 pip install ziglang==0.14.1
 native/homerelay/build.py [output]    # default server/bin/homerelay
-native/homerelay/build.py --check     # the committed one is what this builds; run by CI
+native/homerelay/build.py --check     # this and native/standin are what their sources build; run by CI
 native/homerelay/build.py --test      # the filter test, with the host's cc
 ```
 

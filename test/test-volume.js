@@ -49,7 +49,7 @@ mockEnv.luna['com.webos.service.audio/master/getVolume'] = function () {
   asked++;
   return refuse
     ? { returnValue: false, errorCode: -1, errorText: 'Unknown method "getVolume" for category "/master"' }
-    : { returnValue: true, volumeStatus: { volume: 23, muteStatus: false, soundOutput: 'external_arc' } };
+    : { returnValue: true, volumeStatus: { volume: 23, volumeSyncable: true, muteStatus: false, soundOutput: 'external_arc' } };
 };
 // collectStats swallows what its callbacks throw, so a failure exits here.
 function checked(fn) {
@@ -65,6 +65,8 @@ telemetry.clearCache();
 telemetry.collectStats(checked(function (s) {
   assert.strictEqual(s.volume, 23, 'the soundbar\'s volume, not the 0 the older service reads');
 
+  assert.strictEqual(s.volume_syncable, true);
+  assert.strictEqual(s.volume_control, 'level');
   assert.strictEqual(s.sound_system_volume, 24);
   var calls = asked;
   [23, 22, null, 0, -1, 24].forEach(function (level) {
@@ -81,7 +83,8 @@ telemetry.collectStats(checked(function (s) {
   });
   [[{ level: 24, muted: true }, true], [{ level: null, muted: false }, s.muted], [null, s.muted]].forEach(function (c) {
     direct = c[0];
-    telemetry.collectStats(function (stats) { assert.strictEqual(stats.muted, c[1], 'a Sonos\'s own mute while it is what is set'); });
+    telemetry.collectStats(function (stats) { assert.strictEqual(stats.muted, c[1], 'a Sonos\'s own mute while it is what is set');
+      assert.strictEqual(stats.sound_system_direct, c[0] && c[0].level !== null ? true : undefined, 'a slider only once its level is known'); });
   });
   systemLevel = -1;
 

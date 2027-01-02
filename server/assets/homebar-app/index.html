@@ -21,6 +21,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
+/* With Animations on, on the Appearance tab, it comes up as it goes, once its window is up (hold). The time and the name over it fade in with it. */
+.slides .on #shade,.slides .on #clock,.slides .on #caption{-webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
+.slides .on #bar{-webkit-transition:opacity .18s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .18s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
+.held .on #shade,.held .on #bar,.held .on #clock,.held .on #caption{opacity:0}
+.held .on #bar{-webkit-transform:translateY(24px);transform:translateY(24px)}
 #clock{position:absolute;right:96px;bottom:278px;font-family:'Manrope',sans-serif;font-size:36px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 5px #000}
 #clock.off{display:none}
 .on #clock{opacity:1}
@@ -38,7 +43,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * scrolling on looked no different from off (#1558). A key pressed again
  * mid-glide starts the next from where the row is.
  */
-#row{position:absolute;left:26px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
+#row{position:absolute;left:24px;top:24px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .36s cubic-bezier(.25,.25,.15,1);transition:transform .36s cubic-bezier(.25,.25,.15,1)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:142px;height:142px;margin-right:24px;border-radius:32px;
   text-align:center;background:#303236;color:#fff;will-change:transform;
@@ -65,9 +70,14 @@ img.ico{object-fit:contain}
 /* The input on screen now. */
 .tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 
-/* The dock stays still while the same composited row moves inside it. */
-#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+/*
+ * The dock stays still while the same composited row moves inside it. Its line
+ * is a border, so that the tiles are cut off inside it: as a shadow it was
+ * under them. On a layer of its own because webOS 4's browser otherwise cuts
+ * the moving tiles off square, past the rounded ends.
+ */
+#bar{overflow:hidden;will-change:transform;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  background-origin:border-box!important;border:2px solid rgba(255,255,255,.22)}
 .blue-grey #bar{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
 .transparent #bar{background:rgba(17,18,20,.38)}
 .blue-grey.transparent #bar{background:rgba(12,18,27,.38)}
@@ -274,10 +284,10 @@ img.ico{object-fit:contain}
    * the folder is non-empty), LG's Home where that row has its tile, then
    * the inputs as its Inputs row has them, Live TV among them, unless Inputs
    * is off for the bar, and optionally the Home Assistant bar shortcut at the
-   * end.
+   * end. With an order of the bar's own, the server has worked it out (cat.bar).
    */
   function tilesFrom(cat) {
-    var out = [], folderApps = [], byId = {}, layout = cat.layout || {};
+    var out = [], devs = [], folderApps = [], byId = {}, layout = cat.layout || {};
     // The catalogue's text, in the TV's language (lib/home.js catalogueText).
     var words = cat.text || {};
     var hidden = layout.hidden || {}, folder = layout.folder || [];
@@ -305,12 +315,18 @@ img.ico{object-fit:contain}
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
       if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
-      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
+      devs.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
+    out = out.concat(devs);
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
+    }
+    var left = layout.barHidden || [];
+    if (left.length) out = out.filter(function (e) { return left.indexOf(e.id) === -1; });
+    if (cat.bar && layout.barOrder && layout.barOrder.length) {
+      out.sort(function (a, b) { return cat.bar.indexOf(a.id) - cat.bar.indexOf(b.id); });
     }
     return out;
   }
@@ -346,11 +362,21 @@ img.ico{object-fit:contain}
       : '<span class="ico letter">' + esc(e.letter) + '</span>';
     return start + ico + '</div>';
   }
+  function groupOf(e) { return e.dev ? 'dev' : (e.habar ? 'habar' : 'app'); }
+  // Apps and inputs mixed in an order of the bar's own have no groups to set apart.
+  function grouped() {
+    var seen = {}, prev = '';
+    return list.every(function (e) {
+      var group = groupOf(e), again = group !== prev && seen[group];
+      seen[prev = group] = true;
+      return !again;
+    });
+  }
   function render() {
-    var html = '', prevGroup = '';
+    var html = '', prevGroup = '', gaps = grouped();
     list.forEach(function (e, i) {
-      var group = e.dev ? 'dev' : (e.habar ? 'habar' : 'app');
-      if (i > 0 && prevGroup && prevGroup !== group) html += '<span class="gap"></span>';
+      var group = groupOf(e);
+      if (gaps && i > 0 && prevGroup && prevGroup !== group) html += '<span class="gap"></span>';
       prevGroup = group;
       html += tileHtml(e, i);
     });
@@ -360,7 +386,7 @@ img.ico{object-fit:contain}
   }
   // The row slides so the tile in focus stays on screen.
   var ROOM = 1920 - 96 * 2;
-  // Between the bar's edge and its tiles, on every side: #row's left and top.
+  // Between the bar's edge and its tiles, on every side: its border, then #row's left and top.
   var PAD = 26;
   var shift = 0;
   /*
@@ -373,6 +399,7 @@ img.ico{object-fit:contain}
     document.documentElement.classList.toggle('tone-black', tone === 'black');
     // Black is always solid.
     document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true && tone !== 'black');
+    document.documentElement.classList.toggle('slides', !!layout && layout.animateOverlays === true);
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -805,6 +832,25 @@ img.ico{object-fit:contain}
   // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
   // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
   function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
+  // Animations: a transition runs its time out in a window that is not up yet, so it is drawn out of place until it is.
+  // Where the TV does not say that it is up, it comes in all the same.
+  var HOLD_MS = 150, holdTimer = null;
+  function hold() {
+    var root = document.documentElement;
+    clearTimeout(holdTimer);
+    if (!root.classList.contains('slides')) return letGo();
+    // Laid out where it starts from.
+    void $('bar').offsetWidth;
+    if (!hidden()) return letGo();
+    root.classList.add('held');
+    holdTimer = setTimeout(letGo, HOLD_MS);
+  }
+  function letGo() {
+    clearTimeout(holdTimer);
+    if (!document.documentElement.classList.contains('held')) return;
+    void $('bar').offsetWidth;
+    document.documentElement.classList.remove('held');
+  }
   function openWindow() {
     // Where LG's Home stays drawn under the bar (webOS 11), the server says so and the bar covers it.
     if (document.body.className !== 'on') {
@@ -827,6 +873,7 @@ img.ico{object-fit:contain}
       tick();
       clockTimer = setInterval(tick, 10000);
     }
+    if (document.body.className !== 'on') hold();
     document.body.className = 'on';
     opening = false;
   }
@@ -837,6 +884,7 @@ img.ico{object-fit:contain}
         document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
         document.documentElement.classList.toggle('tone-black', kept.black === true);
         document.documentElement.classList.toggle('transparent', kept.transparent === true);
+        document.documentElement.classList.toggle('slides', kept.slides === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
         applyRow(kept.list, kept.onPort, !!kept.labelsOff);
@@ -850,7 +898,7 @@ img.ico{object-fit:contain}
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
     try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), black: document.documentElement.classList.contains('tone-black'),
-      transparent: document.documentElement.classList.contains('transparent'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
+      transparent: document.documentElement.classList.contains('transparent'), slides: document.documentElement.classList.contains('slides'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
   /*
@@ -1048,6 +1096,7 @@ img.ico{object-fit:contain}
   function visibilityChanged() {
     visibleSince = hidden() ? 0 : (visibleSince || Date.now());
     if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
+    if (!hidden()) letGo();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);

@@ -22,6 +22,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     esc: function (text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   };
   vm.createContext(context);
+  var format = fs.readFileSync(path.join(__dirname, '../server/assets/ui/format.js'), 'utf8');
+  vm.runInContext(/function soundOutputLabel[\s\S]*?\n}/.exec(format)[0], context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/audio.js'), 'utf8'), context);
   function render() { vm.runInContext('audioState = currentState; renderAudio();', context); }
   render();
@@ -37,7 +39,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   state.live = { input: null, inputReadable: false, hdmi: null, output: null }; state.outputName = 'TV Speaker'; render();
   assert(q('audio-path').innerHTML.indexOf('audio-compact') !== -1, 'only the output is illustrated');
   assert.strictEqual(q('audio-more').hidden, true, 'nothing to show');
-  assert(q('audio-path').innerHTML.indexOf('TV Speaker') !== -1, 'where the sound goes stays');
+  assert(q('audio-path').innerHTML.indexOf('TV speakers') !== -1, 'where the sound goes stays, named as on the Control tab');
   assert(q('audio-path').innerHTML.indexOf('Incoming audio') === -1);
   assert(q('audio-path').innerHTML.indexOf('Return channel') === -1);
   [function () { state.live.inputReadable = true; }, function () { state.receiver.link = 'inactive'; }, function () { state.receiver.detected = true; },
@@ -115,6 +117,15 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   html = q('audio-path').innerHTML;
   assert(html.indexOf('audio-chmap-label">3.0<') !== -1);
   assert(html.indexOf('data-spk="LFE" class="audio-spk on"') === -1);
+
+  // DTS Enabler is named separately while keeping HDMI advertisement unchanged.
+  Object.assign(state, JSON.parse(full));
+  state.tv.formats = [{ id: 'dts', name: 'DTS', advertised: false, receiver: null }];
+  state.tv.dtsEnabler = true;
+  render();
+  assert.strictEqual(q('audio-summary').textContent, 'This TV does not advertise DTS');
+  assert(q('audio-identity').textContent.indexOf('DTS Enabler installed') !== -1);
+  assert(q('audio-formats').innerHTML.indexOf('Not advertised') !== -1);
 
   console.log('test-audio-detection-ui.js passed');
 }

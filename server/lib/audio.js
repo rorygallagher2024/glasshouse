@@ -193,6 +193,13 @@ function validChannels(raw) {
   return n >= 1 && n <= 16 ? n : 0;
 }
 
+// Realtek on webOS 5 reports a layout (5.1), other HDMI decoders a count (6).
+function hdmiSourceChannels(raw) {
+  var match = /^(\d+)(?:\.([01]))?$/.exec(String(raw));
+  if (!match || !Number(match[1])) return 0;
+  return validChannels(Number(match[1]) + Number(match[2] || 0));
+}
+
 function wholeMs(raw) {
   var s = String(raw == null ? '' : raw).trim();
   return /^\d+$/.test(s) ? parseInt(s, 10) : 0;
@@ -251,8 +258,8 @@ var AAUDIO_MIN_OUT_BYTES = 65536;
 // while the DSP is actively decoding AAC/AC3/etc. The same dec_* cluster also
 // exposes per-read compressed (in0) and decoded PCM (out0) byte counts, from
 // which the live compressed bitrate follows without a timer.
-function aaudioDecoderInput(withBitrate) {
-  var text = util.readTrimmed('/proc/aaudio/dsp0/dot_registry');
+function aaudioDecoderInput(withBitrate, registry) {
+  var text = registry === undefined ? util.readTrimmed('/proc/aaudio/dsp0/dot_registry') : registry;
   if (!text) { if (withBitrate) lastAaudioBitrate = null; return null; }
   var clusterRe = /subgraph\s+cluster_(dec_[a-z0-9_]+)\s*\{([\s\S]*?)\n\s*\}/gi;
   var cm;
@@ -340,6 +347,56 @@ function aaudioDecoderInput(withBitrate) {
     };
   }
   return null;
+}
+
+/*
+ * webOS 6 (a C1) has the same decoder graph, but no port names a codec. A
+ * decoder that data is passing through still shows that sound is playing.
+ * dec_ddp takes both Dolby Digital and Dolby Digital Plus, so it is named only
+ * where its output is marked atmos, which Dolby Digital does not carry.
+ * dec_opus (YouTube) takes only Opus. The 8 channels on out0 are the decoder's
+ * working width, not the source's. A decoder is unloaded when its app is left,
+ * so one that is loaded with nothing passing through is an app that is silent.
+ *
+ * Reading the graph resets passed, so a decoder that has just been read is
+ * taken as still playing for a moment.
+ */
+var UNNAMED_HOLD_MS = 3000;
+var lastUnnamed = { id: '', at: 0, found: null };
+
+function unnamedDecoder(text) {
+  var clusterRe = /subgraph\s+cluster_(dec_[a-z0-9_]+)\s*\{([\s\S]*?)\n\s*\}/gi;
+  var now = Date.now();
+  var idle = null;
+  var cm;
+  while ((cm = clusterRe.exec(text || '')) !== null) {
+    var inMatch = /_in0\s+\[label="in0[^"]*?passed:(\d+)/.exec(cm[2]);
+    var inBytes = inMatch ? Number(inMatch[1]) : 0;
+    if (!inBytes) {
+      if (lastUnnamed.id === cm[1] && now >= lastUnnamed.at && now - lastUnnamed.at < UNNAMED_HOLD_MS) idle = lastUnnamed.found;
+      else if (!idle) idle = { playing: false, input: null, bitrateKbps: 0 };
+      continue;
+    }
+    var out = /_out0\s+\[label="out0([^"]*)"/.exec(cm[2]);
+    var label = out ? out[1] : '';
+    var found = { playing: true, input: null, bitrateKbps: 0 };
+    var atmos = /^dec_ddp_/i.test(cm[1]) && /\batmos=\(bool\)true/.test(label);
+    if (atmos || /^dec_opus_/i.test(cm[1])) {
+      var number = function (re) { var m = re.exec(label); return m ? Number(m[1]) : 0; };
+      var rate = number(/\brate=\(int\)(\d+)/);
+      var outBytes = number(/passed:(\d+)/);
+      found.input = { codec: names.audioCodec(atmos ? 'eac3' : 'opus').display };
+      if (atmos) found.input.immersive = names.audioImmersive('atmos').display;
+      if (rate) found.input.sampleRate = rate;
+      if (outBytes >= AAUDIO_MIN_OUT_BYTES) {
+        found.bitrateKbps = Math.round(inBytes / outBytes * number(/channels=\(int\)(\d+)/) *
+          number(/bits-per-sample=\(int\)(\d+)/) * rate / 1000);
+      }
+    }
+    lastUnnamed = { id: cm[1], at: now, found: found };
+    return found;
+  }
+  return idle;
 }
 
 /*
@@ -685,6 +742,23 @@ function soundTestAvailable() {
   return util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport');
 }
 
+/*
+ * Whether DTS Enabler (dts_restore_plus) is installed and has run since the TV
+ * started (#3082). Its files say that and no more: not that DTS plays, so the
+ * dashboard says installed, and what HDMI advertises is left as the TV gives it.
+ */
+function dtsEnablerInstalled() {
+  var dir = '/var/lib/webosbrew/dts_restore';
+  var stub = '/var/lib/webosbrew/init.d/restore_dts';
+  var disabled = util.existsQuiet(dir + '/disabled');
+  var runtimeActive = util.existsQuiet('/run/dts25/home') ||
+    util.existsQuiet('/run/dts25/registry.bin') ||
+    util.existsQuiet('/sys/module/earc_route');
+  var logActive = !disabled && (util.existsQuiet(dir) || util.existsQuiet(stub)) &&
+    util.existsQuiet('/tmp/dts_restore.log');
+  return !disabled && (runtimeActive || logActive);
+}
+
 /** @returns {Object.<string, any>} */
 function build(replies, decoder) {
   var cfg = replies.config && replies.config.returnValue !== false && replies.config.configs || {};
@@ -766,7 +840,7 @@ function build(replies, decoder) {
     ok: true, capturedAt: Date.now(),
     identity: { model: info.modelName || cfg['tv.model.modelname'] || null,
       firmware: info.firmwareVersion || null, webos: info.sdkVersion || null, kernel: os.release() },
-    tv: { edidType: edidType, input: port, dtsDecoder: decoder, formats: rows,
+    tv: { edidType: edidType, input: port, dtsDecoder: decoder, dtsEnabler: dtsEnablerInstalled(), formats: rows,
       playbackDeclarations: declarations ? declarations.map(function (x) { return { name: String(x.name), channels: x.channels || null }; }) : null },
     receiver: { name: receiverName, detected: detectedMatches ? true : null,
       connected: arcActive, link: active.receiver.link, port: arcPort,
@@ -799,9 +873,12 @@ function liveAudio(replies, hdmiMeta, full) {
   var started = hdmiDecoding(adecs);
   var amst = amstAudioInput();
   // Whether the TV can say what audio comes in at all: newer TVs report
-  // getAudioInputProperty or /proc/lgtv-driver/audio, and webOS 4 (B8) exposes
-  // DSP decoder state under /proc/lg/amst0.
-  var inputReadable = Array.isArray(audio) || Object.keys(hdmi).length > 0 || amst.readable;
+  // getAudioInputProperty, and webOS 4 (B8) exposes DSP decoder state under
+  // /proc/lg/amst0. webOS 6 has neither, only /proc/lgtv-driver/audio, whose
+  // HDMI file says nothing of an app's sound: silence there is known only
+  // while an HDMI input is selected.
+  var inputReadable = Array.isArray(audio) || amst.readable ||
+    (Object.keys(hdmi).length > 0 && (started || !!currentInputPort(replies.settings)));
   // LG's driver writes SamplingRate in Hz (48000), while Realtek writes kHz (48).
   var rawRate = Number(hdmi.SamplingRate);
   var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
@@ -812,7 +889,16 @@ function liveAudio(replies, hdmiMeta, full) {
   var pcm = nativePcm && audio.length === 1 && replies.input.audioSignalExist !== false
     ? appPcmInput() : null;
   var appMat = appSendsMat(replies.input);
-  var aaudio = !nativePcm && !hdmiCodec && !appMat ? aaudioDecoderInput(full) : null;
+  var aaudio = null;
+  var unnamed = null;
+  if (!nativePcm && !hdmiCodec && !appMat) {
+    // Read once, as reading the graph resets its byte counts.
+    var registry = util.readTrimmed('/proc/aaudio/dsp0/dot_registry');
+    aaudio = aaudioDecoderInput(full, registry);
+    if (!aaudio && !Array.isArray(audio) && !amst.readable) unnamed = unnamedDecoder(registry);
+    if (unnamed && unnamed.input) aaudio = { input: unnamed.input, channels: 0, bitrateKbps: full ? unnamed.bitrateKbps : 0 };
+    if (unnamed) inputReadable = true;
+  }
   // A stopped HDMI PCM decoder can remain visible after switching to an app or live TV.
   if (aaudio && activeCodec && aaudio.input.codec === 'PCM' && activeCodec.display !== 'PCM') aaudio = null;
   var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
@@ -825,7 +911,7 @@ function liveAudio(replies, hdmiMeta, full) {
   // An active audio pipeline whose codec audiod reported as "(null)"/"unknown"
   // rather than "none", and no driver/DSP fallback resolved it.
   var rawCodecLower = activeRaw && typeof activeRaw.codec === 'string' ? activeRaw.codec.trim().toLowerCase() : '';
-  var inputActive = !liveInput && !!activeRaw && !!rawCodecLower && rawCodecLower !== 'none';
+  var inputActive = !liveInput && ((!!unnamed && unnamed.playing) || (!!activeRaw && !!rawCodecLower && rawCodecLower !== 'none'));
   // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
   // G3 returned true there while getARCState and its driver reported ARC.
   var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
@@ -839,7 +925,7 @@ function liveAudio(replies, hdmiMeta, full) {
   if (liveInput) {
     var sig = {};
     var sigCh = (activeInput && !appMat && validChannels(activeInput.channels)) || (pcm && pcm.channels) ||
-      (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+      (hdmiAdec && hdmiSourceChannels(hdmiAdec.SrcChannel)) ||
       (aaudio ? aaudio.channels : 0) ||
       (liveInput === amst.input ? amst.channels : 0);
     var sigRate = liveInput.sampleRate || (activeInput && !appMat && normaliseRate(activeInput.samplingRate)) ||

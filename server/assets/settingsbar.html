@@ -29,6 +29,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .blue-grey.transparent #panel{background:rgba(12,18,27,.72)}
 .on #panel{opacity:1;-webkit-transform:none;transform:none}
 .on #shade,.on #panel{-webkit-transition:none;transition:none}
+/* With Animations on, on the Appearance tab, it slides in once its window is up (hold). The TV drops a frame or two as it
+   brings the window up (an OLED48C31LA), so it sets off gently: at its fastest from the start, that showed as a jump. */
+.slides .on #shade{-webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
+.slides .on #panel{-webkit-transition:opacity .16s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .16s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
+.held .on #shade,.held .on #panel{opacity:0}
+.held .on #panel{-webkit-transform:translateX(36px);transform:translateX(36px)}
+/* Not seen, but the TV holds a new window back until its page has drawn text or a picture. */
+#dot{display:none;position:absolute;left:0;top:0;font-size:10px;line-height:10px;color:rgba(0,0,0,.01)}
+.sliding #dot{display:block}
 #head{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
 /* Only the controls give way where they do not all fit. */
 #head,#live,#status,#edge{-webkit-flex-shrink:0;flex-shrink:0}
@@ -37,6 +46,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #clock{font-size:28px;font-weight:400;color:#dce4ef;white-space:nowrap;margin-left:16px}
 #status{font-size:20px;color:#ffb4a9;min-height:22px;padding:8px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}
+/* The Bluetooth page says there what it is doing, over more than a line. */
+.bluetooth #status{line-height:26px;white-space:normal}
+.bluetooth #status.info{color:#b7c3d3}
 /* Rows moved up go under the line above them, with a shadow from it. */
 #list{position:relative;-webkit-flex:0 1 auto;flex:0 1 auto;min-height:0;overflow:hidden;margin:0 -24px;padding:14px 24px 6px}
 #list.moved:after{content:'';position:absolute;left:0;right:0;top:0;height:30px;z-index:1;pointer-events:none;
@@ -48,6 +60,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .row:last-child{margin-bottom:0}
 /* Keep the background out of focus repaints without holding layers during preload. */
 .on .row{will-change:transform}
+/* Nor making them as the panel slides in. */
+.sliding .on .row{will-change:auto}
 .row.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.015);transform:scale(1.015)}
 .row.greyed{opacity:.52}
 .row-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
@@ -107,6 +121,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 </style>
 </head>
 <body>
+<div id="dot">.</div>
 <div id="shade"></div>
 <aside id="panel" role="dialog" aria-modal="true" aria-label="Glasshouse Settings">
   <div id="head">
@@ -143,6 +158,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var GAME_IDLE_MS = 120000;
   var STEP_DEBOUNCE_MS = 180;
   var APP_ID = 'com.tvweb.settingsbar';
+  var SLIDES = 'settingsbar.slides';
   var ICONS = {
     picture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>',
     contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
@@ -152,6 +168,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     backlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>',
     energySaving: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg>',
     eyeComfortMode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    bluetooth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9"/></svg>',
+    btScan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
     soundOutput: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
     sleepTimer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
     screenOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8M4 4l16 16"/></svg>',
@@ -176,6 +194,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var under = [];
   var kept = {};
   var touched = false;
+  // Bluetooth, chosen as the sound output with no device connected. The TV is left on the output it has, so
+  // the row keeps the choice and offers the page to connect or add one.
+  var btWanted = '';
   // A read is out; a change made meanwhile drops its answer and asks again after.
   var reading = false;
   var readAgain = false;
@@ -226,7 +247,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (closing || document.body.className !== 'on') return;
     idleTimer = setTimeout(close, view === 'game' ? GAME_IDLE_MS : IDLE_MS);
   }
-  function setStatus(msg) {
+  function setStatus(msg, info) {
+    $('status').className = info ? 'info' : '';
     $('status').textContent = msg || '';
   }
 
@@ -268,8 +290,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         max: typeof r.max === 'number' ? r.max : 100,
         step: typeof r.step === 'number' ? r.step : 5,
         choices: r.choices || [],
+        address: r.address,
+        state: r.state,
+        running: r.running,
         greyed: !!r.greyed
       });
+      if (r.id === 'soundOutput' && btWanted) {
+        if (r.value === btWanted) btWanted = '';
+        else {
+          out[out.length - 1].value = btWanted;
+          out.push({ id: 'bluetooth', section: 'sound', type: 'page', view: 'bluetooth', title: tr('audio.bt.title', 'Bluetooth audio'), note: tr('audio.bt.disconnected', 'Not connected'), greyed: false });
+        }
+      }
     }
     if (view === 'game') {
       out.push({ id: 'all', title: tr('settingsbar.all', 'All settings'), type: 'page', view: 'main', sepBefore: true, lgRow: true, greyed: false });
@@ -287,8 +319,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   function render() {
-    $('title').textContent = view === 'picture' ? tr('tab.picture', 'Picture') : view === 'game' ? tr('tab.game', 'Game') : tr('settingsbar.title', 'Settings');
-    $('panel').className = view === 'game' ? 'game' : '';
+    $('title').textContent = view === 'picture' ? tr('tab.picture', 'Picture') : view === 'game' ? tr('tab.game', 'Game') :
+      view === 'bluetooth' ? tr('audio.bt.title', 'Bluetooth audio') : tr('settingsbar.title', 'Settings');
+    $('panel').className = view === 'game' || view === 'bluetooth' ? view : '';
     if (!items.length) {
       $('rows').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
       moveRows(0);
@@ -305,7 +338,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (i === focus) cls += ' focus';
       if (it.greyed) cls += ' greyed';
       if (it.lgRow) cls += ' lg-row';
-      var ico = ICONS[it.id] || ICONS[it.section === 'sound' ? 'soundOutput' : it.section === 'picture' || it.section === 'game' ? it.section : 'lgSettings'];
+      var ico = ICONS[it.type === 'device' ? 'bluetooth' : it.id] || ICONS[it.section === 'sound' ? 'soundOutput' : it.section === 'picture' || it.section === 'game' ? it.section : 'lgSettings'];
       var right = '';
       var meter = '';
       if (it.type === 'choice') {
@@ -324,9 +357,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           '<span class="chev" data-step="1">+</span>' +
           '</div>';
         meter = '<div class="meter"><div class="meter-fill" style="width:' + pct + '%"></div></div>';
+      } else if (it.type === 'device' || it.type === 'scan') {
+        right = '<div class="val-wrap"><span class="val">' + esc(it.type === 'device' ? deviceLabel(it) : it.running ? tr('audio.bt.finding', 'Searching\u2026') : '') + '</span></div>';
       } else if (it.id !== 'screenOff') {
         // It opens a page or a window of LG's. Screen off acts at once.
-        right = '<div class="val-wrap"><span class="chev">\u203a</span></div>';
+        right = '<div class="val-wrap">' + (it.note ? '<span class="val">' + esc(it.note) + '</span>' : '') + '<span class="chev">\u203a</span></div>';
       }
       html += '<div class="' + cls + '" data-i="' + i + '">' +
         '<div class="row-top">' +
@@ -378,6 +413,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.documentElement.classList.toggle('blue-grey', state.surfaceTone === 'blue-grey');
     document.documentElement.classList.toggle('tone-black', state.surfaceTone === 'black');
     document.documentElement.classList.toggle('transparent', state.transparentBars === true);
+    document.documentElement.classList.toggle('slides', state.animate === true);
+    // For an opening the page was not loaded ahead for, which comes before the server's answer.
+    try { window.localStorage.setItem(SLIDES, state.animate === true ? '1' : ''); } catch (e) {}
   }
 
   function loadState(silent) {
@@ -386,8 +424,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     reading = true;
     // Until something is pressed, the page to open on is the server's to say.
     var ask = touched || under.length ? '&view=' + view : '&was=' + view;
-    request('GET', '/api/settingsbar/state?bar=1' + ask + '&t=' + Date.now(), null, function (r) {
+    request('GET', '/api/settingsbar/state?bar=1' + ask + '&t=' + Date.now(), null, function answered(r) {
       if (closing || mySeq !== seq) return;
+      // Drawing the rows again on the way in held it up for 50 to 67 ms a frame (an OLED48C31LA): the ones it had do until then.
+      if (sliding && items.length) { afterSlide = function () { answered(r); }; return; }
       reading = false;
       if (r && r.ok && r.view && r.view !== view) {
         if (touched) return loadState(silent);
@@ -425,6 +465,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         }
       }
       setStatus('');
+      if (view === 'bluetooth') bluetoothRead(r.error);
       updateClock();
       render();
       watchRate();
@@ -435,8 +476,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // Another page of the drawer: what it last held at once, then as the TV has it now.
   function show(next, back) {
     flushPendingStep();
+    clearTimeout(btTimer);
+    btAsked = null;
+    btSearched = false;
     kept[view] = { items: items, focus: focus };
     if (!back) under.push(view);
+    btWanted = '';
     view = next;
     var was = back ? kept[next] : null;
     items = was ? was.items : [];
@@ -451,6 +496,76 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function goBack() {
     if (under.length) show(under.pop(), true);
     else close();
+  }
+
+  /*
+   * The Bluetooth page: OK connects or disconnects a paired device, or pairs
+   * one just found. The TV takes the request before it is done, and says
+   * "connecting" for over 12 s of a device that is switched off, so the page
+   * reads the list again until it settles, as it does while a scan runs.
+   */
+  var BT_AGAIN_MS = 2000, BT_GIVE_UP_MS = 6000, BT_FOLLOW_MS = 40000;
+  var btAsked = null, btTimer = null, btSearched = false, btRefused = '';
+  var BT_DOING = { connect: 'connecting', disconnect: 'disconnecting', pair: 'pairing' };
+  function deviceLabel(it) {
+    if (it.state === 'connected') return tr('audio.bt.connected', 'Connected');
+    if (it.state === 'connecting') return tr('audio.bt.connecting', 'Connecting\u2026');
+    if (it.state === 'disconnecting') return tr('audio.bt.disconnecting', 'Disconnecting\u2026');
+    if (it.state === 'pairing') return tr('audio.bt.pairing', 'Pairing\u2026');
+    if (it.state === 'found') return tr('audio.bt.pair', 'Pair');
+    return tr('audio.bt.disconnected', 'Not connected');
+  }
+  function bluetoothRead(error) {
+    var scanning = false, devices = 0, found = 0, asked = btAsked;
+    error = btRefused || error;
+    btRefused = '';
+    items.forEach(function (it) {
+      if (it.type === 'scan') scanning = it.running;
+      if (it.type !== 'device') return;
+      devices++;
+      if (it.state === 'found') found++;
+      if (!asked || it.address !== asked.address) return;
+      var waited = Date.now() - asked.since;
+      if (it.state === (asked.action === 'disconnect' ? 'disconnected' : 'connected')) btAsked = null;
+      else if (asked.action !== 'disconnect' && it.state === 'disconnected' && waited > BT_GIVE_UP_MS || waited > BT_FOLLOW_MS) {
+        btAsked = null;
+        if (asked.action === 'connect') error = tr('audio.bt.connectFailed', 'Couldn\u2019t connect to {name}. Check it is switched on and nearby.', { name: it.title });
+        if (asked.action === 'pair') error = tr('audio.bt.pairFailed', 'Couldn\u2019t pair with {name}. Check it is still in pairing mode and nearby, then find devices again.', { name: it.title });
+      } else it.state = BT_DOING[asked.action];
+    });
+    // Neither paired nor found any more.
+    if (asked && Date.now() - asked.since > BT_FOLLOW_MS) btAsked = null;
+    if (scanning) btSearched = true;
+    if (error) setStatus(error);
+    else if (scanning) setStatus(tr('audio.bt.searching', 'Looking for speakers and headphones in pairing mode\u2026'), true);
+    else if (btSearched && !found && !btAsked && !asked) setStatus(tr('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.'), true);
+    else if (!devices) setStatus(tr('settingsbar.btAdd', 'To add speakers or headphones, put them in pairing mode, then press Find devices.'), true);
+    clearTimeout(btTimer);
+    if (!btAsked && !scanning) return;
+    armIdle();
+    btTimer = setTimeout(function () { if (view === 'bluetooth' && !closing) loadState(true); }, BT_AGAIN_MS);
+  }
+  function bluetoothAct(it) {
+    if (btAsked || it.running) return;
+    var body = { id: 'btScan' };
+    if (it.type === 'device') {
+      var action = it.state === 'found' ? 'pair' : it.state === 'connected' ? 'disconnect' : it.state === 'disconnected' ? 'connect' : '';
+      if (!action) return;
+      body = { id: 'btDevice', value: it.address, action: action };
+      btAsked = { address: it.address, action: action, since: Date.now() };
+      it.state = BT_DOING[action];
+      btSearched = false;
+    } else it.running = true;
+    setStatus('');
+    render();
+    request('POST', '/api/settingsbar/act?bar=1', body, function (r) {
+      if (view !== 'bluetooth' || closing) return;
+      // No answer in time is no refusal: the list says how it went.
+      if (!r || r.ok) return loadState(true);
+      btAsked = null;
+      btRefused = r.error || tr('audio.bt.failed', 'The Bluetooth request did not work.');
+      loadState(true);
+    });
   }
 
   /*
@@ -577,6 +692,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         loadState(true);
         return;
       }
+      // Another output can have been chosen since.
+      if (r.noDevice && items.some(function (it) { return it.id === id && it.value === value; })) btWanted = value;
       if (refreshAfter) loadState(true);
     });
   }
@@ -620,6 +737,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         flushPendingStep();
         dropRead();
         it.value = choice.value;
+        if (it.id === 'soundOutput') btWanted = '';
         updateRowValue(focus);
         sendAct(it.id, it.value, CHANGES_OTHERS.indexOf(it.id) !== -1);
         return;
@@ -643,6 +761,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armIdle();
     if (it.type === 'choice') return stepItem(1);
     if (it.type === 'number') return;
+    if (it.type === 'device' || it.type === 'scan') return bluetoothAct(it);
     if (it.type === 'page') {
       if (under.length && under[under.length - 1] === it.view) return goBack();
       return show(it.view);
@@ -702,6 +821,46 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
   // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
   function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
+  // Animations: a transition runs its time out in a window that is not up yet, so it is drawn out of place until it is.
+  // Where the TV does not say that it is up, it comes in all the same.
+  var SLIDE_HOLD_MS = 150, holdTimer = null;
+  // On its way in, at most this long, and what waits for its end.
+  var SLID_BY_MS = 600, sliding = false, slideTimer = null, afterSlide = null;
+  function hold() {
+    var root = document.documentElement;
+    clearTimeout(holdTimer);
+    if (!root.classList.contains('slides')) return letGo();
+    sliding = true;
+    root.classList.add('sliding');
+    clearTimeout(slideTimer);
+    slideTimer = setTimeout(slid, SLID_BY_MS);
+    // Laid out where it starts from.
+    void $('panel').offsetWidth;
+    if (!hidden()) return letGo();
+    root.classList.add('held');
+    holdTimer = setTimeout(letGo, SLIDE_HOLD_MS);
+  }
+  function letGo() {
+    clearTimeout(holdTimer);
+    if (!document.documentElement.classList.contains('held')) return;
+    void $('panel').offsetWidth;
+    document.documentElement.classList.remove('held');
+  }
+  function slid() {
+    if (!sliding) return;
+    var next = afterSlide;
+    stopSlide();
+    if (next) next();
+  }
+  function stopSlide() {
+    clearTimeout(slideTimer);
+    sliding = false;
+    afterSlide = null;
+    document.documentElement.classList.remove('sliding');
+  }
+  function slideEnded(e) { if (e.target === $('panel') && /transform/.test(e.propertyName)) slid(); }
+  $('panel').addEventListener('transitionend', slideEnded);
+  $('panel').addEventListener('webkitTransitionEnd', slideEnded);
   function openWindow() {
     closing = false;
     // Opened again before the window had gone: it stays.
@@ -710,6 +869,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var shift = careShift();
       $('panel').style.marginTop = shift + 'px';
       $('panel').style.marginBottom = -shift + 'px';
+      hold();
     }
     document.body.className = 'on';
     scheduleClock();
@@ -725,6 +885,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearTimeout(idleTimer);
     clearTimeout(clockTimer);
     document.body.className = '';
+    stopSlide();
     watchRate();
     tellClosed();
     closeTimer = setTimeout(function () { window.close(); }, 120);
@@ -735,6 +896,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (under.length) { view = under[0]; items = []; focus = 0; }
     under = [];
     touched = false;
+    btWanted = '';
     if (!items.length) render();
     openWindow();
     loadState(false);
@@ -749,6 +911,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (idleUntilOpened) { idleUntilOpened = false; openOrRefresh(); }
     }
     if (hidden() && !idleUntilOpened && document.body.className === 'on') close();
+    else if (!hidden()) letGo();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);
@@ -861,6 +1024,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (e.target === this) close();
   });
 
+  try { document.documentElement.classList.toggle('slides', window.localStorage.getItem(SLIDES) === '1'); } catch (e) {}
   if (idleUntilOpened) loadState(true);
   else openOrRefresh();
 })();

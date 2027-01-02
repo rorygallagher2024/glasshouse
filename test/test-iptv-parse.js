@@ -36,6 +36,20 @@ assert.strictEqual(fallback(backup, 'radio="true"'), undefined);
   assert.strictEqual(fallback(url), undefined);
 });
 
+// A link to one stream gives the stream's own playlist: its pieces and qualities are not channels.
+['#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:9\n#EXTINF:6.0,\nhttp://s.example/9.ts\n#EXTINF:6.0,\n10.ts\n',
+  '\ufeff#EXTM3U\r\n#EXT-X-STREAM-INF:BANDWIDTH=900000\r\nhttp://s.example/low.m3u8\r\n#EXT-X-STREAM-INF:BANDWIDTH=3000000\r\nhigh.m3u8\r\n'].forEach(function (text) {
+  [1, 7, text.length].forEach(function (size) {
+    var one = readM3u(text, size);
+    assert.equal(one.reader.stream, true);
+    assert.deepEqual(one.entries, []);
+  });
+});
+// A list of channels stays one, whatever its entries carry.
+var odd = readM3u('#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:-1,One\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttp://s.example/1.m3u8\n#EXT-X-TARGETDURATION:6\n#EXTINF:-1,Two\nhttp://s.example/2.m3u8\n');
+assert.equal(odd.reader.stream, false);
+assert.deepEqual(odd.entries.map(function (e) { return e.name; }), ['One', 'Two']);
+
 var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz" x-tvg-url="http://g.example/c.xml"\r\n' +
   '#EXTINF:-1 tvg-id="hs1.uk" tvg-name="HS1" tvg-logo="http://l.example/1.png" group-title="Sport, Live" tvg-chno="7",Harbour Sport 1, Live & Loud\r\n' +
   'http://s.example/live/u/p/1.m3u8\r\n' +

@@ -23,35 +23,20 @@ var KEY_TABLE_TV = 'an OLED48C56LB (webOS 10.3.0)';
 
 function webos10Summary(def, none) {
   if (def.key === 'stb') return 'MR18 on webOS 4 without a set-top box';
-  if (def.nativeOnly || def.nativeMapping) return none;
+  if (def.nativeMapping) return none;
   if (def.keyTable) return 'yes (key table checked)';
   if (def.fromPlugin) return 'yes (incl. webOS 4)';
   return 'yes';
 }
 
 function webos11Summary(rk, def, none) {
-  // A keyboard's F-keys: only the JavaScript filter takes them, which webOS 11 has none of.
-  if (def.qtKey) return none;
-  if (def.blockCode && rk.CHANNEL_EVDEV_CODES[def.key]) return 'yes (key handler patch, or observes presses)';
-  if (def.key === 'input' || def.blockCode) return 'yes (key handler patch)';
-  if (rk.COLOR_CODES[def.key]) return 'yes (observes presses)';
-  if (rk.NATIVE_BLOCK_KEYS[def.key]) return 'yes (blocks Alexa)';
-  if (rk.NATIVE_SERVICE_KEYS[def.key]) return 'yes (turns off voice)';
-  if (rk.NATIVE_ACTIONS[def.key] || rk.NATIVE_SETTINGS[def.key]) return 'yes';
-  if (def.nativeMapping || !(def.nativeOnly || def.filterOnly || def.color)) return 'yes (where listed)';
+  if (rk.nativeCodeFor(def) > 0) return 'yes';
   return none;
 }
 
 function webos11Mechanism(rk, def, none) {
-  if (def.qtKey) return none;
-  if (def.blockCode && rk.CHANNEL_EVDEV_CODES[def.key]) return 'key handler (`lib/guidepatch`), or observed evdev press';
-  if (def.key === 'input' || def.blockCode) return 'key handler (`lib/guidepatch`)';
-  if (rk.COLOR_CODES[def.key]) return 'observed evdev press';
-  if (rk.NATIVE_ACTIONS[def.key]) return 'key action `' + rk.NATIVE_ACTIONS[def.key] + '`';
-  if (rk.NATIVE_SETTINGS[def.key]) return 'setting `' + rk.NATIVE_SETTINGS[def.key] + '`';
-  if (rk.NATIVE_SERVICE_KEYS[def.key]) return 'LG service (`' + rk.NATIVE_SERVICE_KEYS[def.key] + '`)';
-  if (rk.NATIVE_BLOCK_KEYS[def.key]) return 'blocking `' + rk.NATIVE_BLOCK_KEYS[def.key] + '`';
-  if (def.nativeMapping || !(def.nativeOnly || def.filterOnly || def.color)) return '`mapping_info`';
+  var code = rk.nativeCodeFor(def);
+  if (code > 0) return 'native key filter (`lib/nativekeyfilter`, code ' + code + ')';
   return none;
 }
 
@@ -100,7 +85,7 @@ function render() {
   w('   The same Qt key can stand for different buttons on different firmware; keys marked `keyTable` in `server/lib/remotekeys.js` are only offered where the key table agrees.');
   w('4. **The key filters**: on webOS 10 and earlier, surface-manager\'s JavaScript filters match the Qt key (or the WebOS plugin symbol for channel keys on webOS 4). Glasshouse\'s');
   w('   filter sits first in the chain, so a key set on the Remote tab never reaches LG\'s.');
-  w('5. **webOS 11**: LG\'s native key handling (`mapping_info`, configd actions/settings, app blocking, `lib/guidepatch`, or observed evdev color presses).');
+  w('5. **webOS 11**: Weston\'s native key filter plugin (`com.webos.surfacemanager.keyFiltersCpp`, `lib/nativekeyfilter`, `bin/libglasshouse-keys.so`).');
   w('6. **lginput2\'s log**: the `button_type` of each press in `/var/log/messages` (`NL_BUTTON_CLICK`).');
   w('7. **The dashboard**: the key id in `KEYS` (`server/lib/remotekeys.js`).');
   w('8. **Home Assistant**: a Remote Button event for each press, where supported.');

@@ -17,7 +17,8 @@ assert.strictEqual(compat.standing('home', '8.3.0'), 'untried');
 assert.strictEqual(compat.standing('home', '12.0.1'), 'untried');
 assert.strictEqual(compat.standing('home', '2.2.3'), 'tried');
 assert.strictEqual(compat.standing('home', '1.4.0'), 'untried', 'no version is known not to run Glasshouse Home');
-assert.strictEqual(compat.standing('inputBar', '11.2.0'), 'unsupported');
+assert.strictEqual(compat.standing('inputBar', '11.2.0'), 'tried');
+assert.strictEqual(compat.standing('inputBar', '12.0.1'), 'untried');
 assert.strictEqual(compat.standing('inputBar', '3.9.3'), 'unsupported');
 assert.strictEqual(compat.standing('inputBar', null), 'untried', 'a version not read is untried, not refused');
 assert.strictEqual(compat.standing('palmbus', '7.6.0'), 'tried', 'palmbus on by default on webOS 7');
@@ -36,11 +37,10 @@ assert.ok(untried.report.problem.indexOf(compat.REPO + '/issues/new?title=') ===
 assert.ok(decodeURIComponent(untried.report.works).indexOf(' works on webOS 8.3.0 (OLED55C34LA)') !== -1);
 assert.strictEqual(compat.info('home', { webos: '9.2.2' }).report, undefined, 'no links where it is tried');
 assert.ok(/remote key filters/.test(compat.info('inputBar', { webos: '3.9.3' }).reason));
-assert.ok(/webOS 11/.test(compat.info('inputBar', { webos: '11.2.0' }).reason));
-['2.2.3', '4.4.3', '10.3.1'].forEach(function (v) { assert.strictEqual(compat.standing('homeBar', v), 'tried'); });
-['1.4.0', '3.9.3', '11.2.0'].forEach(function (v) { assert.strictEqual(compat.standing('homeBar', v), 'unsupported'); });
+['2.2.3', '4.4.3', '10.3.1', '11.2.0'].forEach(function (v) { assert.strictEqual(compat.standing('homeBar', v), 'tried'); });
+['8.3.0', '12.0.1'].forEach(function (v) { assert.strictEqual(compat.standing('homeBar', v), 'untried'); });
+['1.4.0', '3.9.3'].forEach(function (v) { assert.strictEqual(compat.standing('homeBar', v), 'unsupported'); });
 assert.ok(/remote key filters/.test(compat.info('homeBar', { webos: '3.9.3' }).reason));
-assert.ok(/webOS 11/.test(compat.info('homeBar', { webos: '11.2.0' }).reason));
 var bar = compat.info('homeBar', tv).report;
 assert.ok(decodeURIComponent(bar.problem).indexOf('title=Glasshouse Bar does not work on webOS 8.3.0') !== -1, 'names the bar it came from');
 assert.ok(decodeURIComponent(bar.works).indexOf('Feature: Glasshouse Bar\n') !== -1);
@@ -75,4 +75,7 @@ Object.keys(rows).forEach(function (id) {
   }
 });
 console.log('  ✓ the docs\' table says the same as lib/compat');
+assert.deepEqual([null, '', '3.9.0', '4.4.3', '5.6.2', '6.3.2', '9.2.2', '10.1.0', '11.0.0', '12.0.0'].map(compat.animates), [false, false, false, true, true, false, false, false, true, true]);
+assert.deepEqual([null, '', '3.9.0', '4.4.3', '5.6.2', '6.3.2', '9.2.2', '10.1.0', '11.0.0', '12.0.0'].map(compat.stylesNotices), [false, false, false, false, true, true, true, true, false, false]);
+console.log('  ✓ Animations are offered on webOS 4 and 5, and from webOS 11');
 console.log('test-compat.js passed');

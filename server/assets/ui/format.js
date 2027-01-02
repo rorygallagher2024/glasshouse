@@ -1,5 +1,10 @@
 // Formatting and escaping helpers, and the toggle pill.
 
+// Keep webOS output IDs and the names of combined outputs intact.
+function soundOutputLabel(id, name) {
+  return /^(internal|tv[ _]speaker)$/i.test(id || name) ? t('sound.tvSpeaker', 'TV speakers') : name;
+}
+
 const api = p => p + (token ? (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(token) : '');
 const mb = k => (k / 1024).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
@@ -25,6 +30,30 @@ const bytes = n => {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return (i === 0 || v >= 100 ? Math.round(v) : v.toFixed(1)) + ' ' + u[i];
 };
+
+// Error text starts lower-case; a host name at the start keeps its case.
+function sentence(text) {
+  text = String(text || '');
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(?![\w-])/i.test(text)) return text;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/*
+ * A failure, as every tab shows one (docs/development/dashboard-design.md):
+ * the reason, after what did not happen when the reason leaves that out.
+ */
+function errorBox(reason, title) {
+  return `<div class="err-note" role="alert">${title ? `<b>${esc(title)}</b>` : ''}${esc(sentence(reason))}</div>`;
+}
+
+// The same in a line that also shows progress: its next text takes the box's place.
+function noteError(el, reason, title) {
+  if (!el) return;
+  if (el.matches && el.matches('.err-note, .page-add-msg')) { el.textContent = sentence(reason); return; }
+  // Left alone when it says the same, so a poll does not read it out again.
+  const old = el.querySelector && el.querySelector('.err-note');
+  if (!old || old.textContent !== (title || '') + sentence(reason)) el.innerHTML = errorBox(reason, title);
+}
 
 function fmtSize(n) {
   if (typeof n !== 'number' || n <= 0) return '';

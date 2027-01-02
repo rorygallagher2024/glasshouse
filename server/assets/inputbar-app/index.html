@@ -18,6 +18,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
+/* With Animations on, on the Appearance tab, it comes up as it goes, once its window is up (hold). */
+.slides .on #shade{-webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
+.slides .on #bar{-webkit-transition:opacity .18s ease-out,-webkit-transform .24s cubic-bezier(.4,0,.2,1);transition:opacity .18s ease-out,transform .24s cubic-bezier(.4,0,.2,1)}
+.held .on #shade,.held .on #bar{opacity:0}
+.held .on #bar{-webkit-transform:translateY(24px);transform:translateY(24px)}
 /* Too little to see, but drawn again: drawAgain below. */
 .on.again #bar{opacity:.98}
 #tiles{display:inline-block;white-space:nowrap;font-size:0;padding:14px 16px;border-radius:52px;
@@ -44,7 +49,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .selected .dico img{background:#15171a}
 .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 .nm{font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.path{font-size:20px;color:#d0d9e6;margin-top:4px;white-space:nowrap}
+.path{font-size:20px;color:#d0d9e6;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .selected{position:absolute;left:-2px;top:-2px;right:-2px;bottom:-2px;height:auto;
   border:2px solid #fff;border-radius:inherit;padding:0 20px;background:#fafbfd;color:#101820;opacity:0;pointer-events:none}
 .focus .selected{opacity:1}
@@ -180,8 +185,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .switching #bar{display:none}
 .switching #shade{opacity:1;height:580px}
-/* Not seen, but the TV holds a new window back 8 s until its page has drawn text or a picture. */
-#dot{position:absolute;left:0;top:0;font-size:10px;line-height:10px;color:rgba(0,0,0,.01)}
+/* Not seen, but the TV holds a new window back 8 s until its page has drawn text or a picture.
+   Shown only while there is nothing else on screen: the volume overlay waiting, and a bar or the switcher held for Animations. */
+#dot{display:none;position:absolute;left:0;top:0;font-size:10px;line-height:10px;color:rgba(0,0,0,.01)}
+.volready #dot,.held #dot{display:block}
 </style>
 <link rel="stylesheet" href="switcher.css">
 </head>
@@ -335,6 +342,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
+    var wide = osdLevel >= 10 && osdLevel % 1 === 0.5;
+    $('onum').style.fontSize = wide ? '28px' : '';
+    $('onum').style.width = wide ? '3.85ch' : '';
+    $('rnum').style.fontSize = wide ? '34px' : '';
     if (osdStyle.indexOf('osddial') === 0) {
       var arcLen = 273.32;
       $('rfill').style.strokeDashoffset = (arcLen * (1 - osdLevel / 100)).toFixed(2);
@@ -396,6 +407,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (levels) levels.close();
     levels = null;
     lastSeq = 0;
+    document.documentElement.classList.remove('volready');
   }
   function endLevels() {
     if (!levels) return;
@@ -405,6 +417,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function followLevels() {
     if (levels || !keysOff || !window.EventSource) return;
+    document.documentElement.classList.add('volready');
     levels = new EventSource(BASE + '/api/volumeoverlay/levels');
     levels.onmessage = function (e) {
       var p = null;
@@ -459,7 +472,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (p.ready) return osdReady(p);
     // A level over the voice card takes its place.
     if (vOpen) { clearInterval(vPoll); vPoll = null; clearTimeout(vTimer); vOpen = false; }
-    var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
+    var rawLevel = Number(p.level);
+    var level = Math.max(0, Math.min(100, p.what === 'volume' && rawLevel % 1 === 0.5 ? rawLevel : Math.round(rawLevel)));
     if (isNaN(level)) return osdClose();
     if (p.what === 'volume') {
       // Drawn already, or a later one is: it came both ways.
@@ -491,6 +505,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
     document.documentElement.classList.toggle('tone-black', tone === 'black');
   }
+  // The Appearance tab's Animations.
+  function setSlides(on) { document.documentElement.classList.toggle('slides', on === true); }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {
     var p = e && e.detail;
@@ -534,6 +550,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function stillThere() {
     clearTimeout(idle);
+    if (ejecting && ejecting.state === 'busy') return;
     var onNow = isSoleOn(list[focus]);
     idle = setTimeout(close, switching ? 12000 : onNow ? IDLE_ON_NOW_MS : IDLE_MS);
   }
@@ -585,6 +602,62 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       kindText: words.backTo || 'Back to',
       icon: '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 10l6 6M3 10h12a5 5 0 0 1 0 10h-3"/></svg></i>' };
   }
+  // Beside each USB drive, as LG's own list has it: only OK or a click ejects.
+  function withEject(tiles, words) {
+    var out = [];
+    tiles.forEach(function (e) {
+      out.push(e);
+      if (e.kind !== 'usb') return;
+      out.push({ id: 'eject:' + e.id, eject: e.id, name: words.eject || 'Eject', kindText: e.name,
+        said: { busy: words.ejecting || 'Ejecting…', done: words.ejected || 'Safe to remove', failed: words.ejectFailed || 'Could not eject' },
+        icon: '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l7 8.5H5z"/><path d="M5 18.5h14"/></svg></i>' });
+    });
+    return out;
+  }
+  // The drive being ejected or just ejected, and what its tile says meanwhile.
+  var EJECTED_MS = 3000;
+  var ejecting = null;
+  function ejectSays(tile, state) {
+    ejecting = { id: tile.id, state: state };
+    list.forEach(function (e, at) {
+      if (e.id !== tile.id) return;
+      var names = tileNodes[at].querySelectorAll('.nm');
+      for (var i = 0; i < names.length; i++) names[i].textContent = tile.said[state];
+    });
+  }
+  function eject(tile) {
+    if (ejecting && ejecting.state !== 'failed') return;
+    var sequence = openSequence;
+    ejectSays(tile, 'busy');
+    // Left up until the TV has answered.
+    clearTimeout(idle);
+    var answered = false;
+    function done(ok) {
+      if (answered) return;
+      answered = true;
+      if (closing || sequence !== openSequence) return;
+      ejectSays(tile, ok ? 'done' : 'failed');
+      clearTimeout(idle);
+      idle = setTimeout(close, EJECTED_MS);
+    }
+    var x = new XMLHttpRequest();
+    x.open('POST', BASE + '/api/bar/eject', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 20000;
+    x.onload = function () { var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} done(!!r && r.ok === true); };
+    x.onerror = x.ontimeout = function () { done(false); };
+    x.send(JSON.stringify({ id: tile.eject }));
+  }
+  // The next opening starts from the server's list, not a drive that may be gone.
+  function forgetEject() {
+    if (!ejecting) return;
+    ejecting = null;
+    list = [];
+    tileNodes = [];
+    $('tiles').innerHTML = '';
+    document.body.className = '';
+    try { window.localStorage.removeItem(CACHE); } catch (e) {}
+  }
   var tileNodes = [], lastMove = 0;
   function tileClass(i) {
     return 'tile' + (i === focus ? ' focus' : '') + (isOn(list[i]) ? ' now' : '');
@@ -600,7 +673,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     list.forEach(function (e, i) {
       if (twoRow && i === cols) html += '<br>';
       var cls = tileClass(i);
-      var sub = e.previous || e.kind === 'dms' || e.kind === 'component' ? e.kindText
+      var sub = e.previous || e.eject || e.kind === 'dms' || e.kind === 'component' ? e.kindText
         : e.kind === 'usb' ? 'USB'
         : e.kind === 'av' ? 'AV'
         : (e.tuner || e.kind) ? ''
@@ -635,11 +708,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     stillThere();
     // Switch on OK (Inputs tab): stepping only picks an input (#1532).
-    if (byKey && !switchOnOk && !list[focus].previous && !isSoleOn(list[focus])) switchTimer = setTimeout(choose, SWITCH_MS);
+    if (byKey && !switchOnOk && !list[focus].previous && !list[focus].eject && !(ejecting && ejecting.state === 'busy') && !isSoleOn(list[focus])) switchTimer = setTimeout(choose, SWITCH_MS);
   }
   function choose() {
     clearTimeout(switchTimer);
     var d = list[focus];
+    if (d && d.eject) return eject(d);
     if (!d || isSoleOn(d)) return close();
     clearTimeout(idle);
     stopDrawingAgain();
@@ -769,6 +843,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!switching || seq !== openSequence) return;
       if (!data || !data.ok) return close();
       setTone(data.surfaceTone);
+      setSlides(data.animate);
+      hold();
       document.body.className = 'switching' + (data.transparent ? ' transparent' : '');
       strip.show(data);
     });
@@ -852,6 +928,26 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (list[0] && list[0].previous) return;
     for (var i = 0; i < list.length; i++) if (isLast(list[i])) { focus = i; break; }
   }
+  // Animations: a transition runs its time out in a window that is not up yet, so it is drawn out of place until it is.
+  // Where the TV does not say that it is up, it comes in all the same.
+  var HOLD_MS = 150, holdTimer = null;
+  function hold() {
+    var root = document.documentElement;
+    clearTimeout(holdTimer);
+    if (!root.classList.contains('slides')) return letGo();
+    // Laid out where it starts from.
+    void $('bar').offsetWidth;
+    if (!document.hidden) return letGo();
+    root.classList.add('held');
+    holdTimer = setTimeout(letGo, HOLD_MS);
+  }
+  function letGo() {
+    clearTimeout(holdTimer);
+    if (!document.documentElement.classList.contains('held')) return;
+    void $('bar').offsetWidth;
+    document.documentElement.classList.remove('held');
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) letGo(); });
   function show(reuse) {
     stepped.clear();
     lastMove = 0;
@@ -861,6 +957,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var shift = careShift();
       $('bar').style.marginLeft = shift + 'px';
       $('bar').style.marginRight = -shift + 'px';
+      hold();
     }
     document.body.className = bodyClass(true);
     // From the first time it is drawn, which can wait for the server.
@@ -880,6 +977,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var fresh = inputsFrom(cat).map(function (d) { return entry(d, words); });
     var previousEnabled = !!(cat.layout && cat.layout.inputBarPrevious);
     var back = previousEnabled && previousTile(now, fresh, cat.apps, words);
+    fresh = withEject(fresh, words);
     if (back) fresh.unshift(back);
     if (!fresh.length) return close();
     var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : now && now.kind === 'app' ? now.appId : null);
@@ -887,6 +985,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var under = !!now && now.behindHome === true;
     var tone = cat.layout && cat.layout.surfaceTone;
     setTone(tone);
+    var slides = !!cat.layout && cat.layout.animateOverlays === true;
+    setSlides(slides);
     // Black is always solid.
     var trans = !!(cat.layout && cat.layout.inputBarTransparent) && tone !== 'black';
     switchOnOk = !!(cat.layout && cat.layout.inputBarSwitchOnOk);
@@ -895,7 +995,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     // Never persist a viewing destination or accept OK on a stale shortcut.
     try {
       if (previousEnabled) window.localStorage.removeItem(CACHE);
-      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, tone: tone, switchOnOk: switchOnOk, pressCloses: pressCloses }));
+      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, slides: slides, tone: tone, switchOnOk: switchOnOk, pressCloses: pressCloses }));
     } catch (e) {}
     if (same && /\bon\b/.test(document.body.className)) return;
     // Moved already: the focus stays on the same input where it is still there.
@@ -925,6 +1025,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     moved = false;
     stopDrawingAgain();
     againDue = true;
+    forgetEject();
     // The kept-alive window already has the most recent row and its icons.
     if (cat && cat.layout && cat.layout.inputBarPrevious) {
       list = [];
@@ -948,6 +1049,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
           underHome = kept.underHome === true;
           setTone(kept.tone);
+          setSlides(kept.slides);
           isTransparent = kept.transparent === true;
           switchOnOk = kept.switchOnOk === true;
           pressCloses = kept.pressCloses === true;

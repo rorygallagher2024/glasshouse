@@ -47,6 +47,12 @@ does not send it. Whether the mode outlasts a reboot was not seen: Glasshouse
 sent it again 43 s after each of two boots, and the screen saver stayed up
 after both.
 
+webOS 9.2.2 does the same, with LG's screen saver still QML. A C3 went back to
+`Active` 0.5 to 0.9 s after Aerial started (#3068), and an OLED42C24LA 0.3 to
+0.4 s after a test screen saver looping a 1080p HEVC clip, twice in two starts.
+With `manual` sent at staging both starts on the C2 were still up after 12 s,
+and no pipeline of the screen saver's was left once the screen was woken.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing
@@ -197,6 +203,25 @@ describes them as visible and active and keeps written values, yet green at
 Expert the same adjustment did. A B8 (webOS 4.4.3) offers `dynamicColor` only
 `off` to `high`.
 
+### The two colour temperatures (B8, webOS 4.4.3; C2, webOS 9.2.2; CX, webOS 5)
+
+The `picture` category has `colorTemperature`, the slider (-50 to 50), and
+`whiteBalanceColorTemperature`, a list (`cool`, `medium`, `warm1`, `warm2`,
+`warm3`). Both TVs here report both keys, described as visible and active in
+every mode, so the flags do not say which one LG's menu shows.
+
+- **B8:** LG's Settings app hides the slider by picture mode, from a list in
+  its own code: `expert1`, `expert2`, `cinema`, `photo`, `hdrExternal`,
+  `hdrCinema`, `dolbyHdrCinema`, `dolbyHdrDarkAmazon`, `dolbyHdrCinemaBright`,
+  `technicolorHdrCinema`, `technicolor`, `hdrTechnicolor` and
+  `technicolorHdrTechnicolor`. The list is under White Balance in Expert
+  Controls, which these modes have instead of Advanced Controls. In Expert
+  (Dark Room) the slider read 0 while the list read `warm2`.
+- **C2:** its Settings app draws only the slider; nothing in it draws the list.
+- **CX:** LG's menu has the list in Game too (issue #3133, and a published CX
+  settings guide for SDR and HDR Game). Its other modes, Filmmaker included,
+  have not been checked, and neither has webOS 6 to 8.
+
 ### Picture mode Reset and LG's defaults (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 LG's Settings app (`com.palm.app.settings/main.js`, read on an OLED42C24LA
@@ -307,6 +332,39 @@ method, `whiteBalancePoint`, the gain and offset keys, `whiteBalanceCodeValue`,
 `whiteBalanceIre`, `whiteBalanceLuminance` and the four point lists; the C2
 adds the `10pt` keys and `colorTemperature`.
 
+### Picture settings act on video, not on pages (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Measured on 2 January 2027 on an OLED42C24LA and an OLED65B8SLC. A web app
+showed the same colours twice: on the left in a 1080p H.264 video, on the right
+drawn by the page over it. LG's capture service was read with `method: VIDEO`
+and, for the page, `GRAPHIC`, while one setting at a time was changed in the
+app's picture mode (Expert, Dark Room).
+
+| Setting | Video, mid grey (C2 / B8) | Page, mid grey |
+|---|---|---|
+| Contrast 85, Black level 50 | 117 / 117 | 128 |
+| Contrast 60 | 95 / 89 | 128 |
+| Black level 60 | 123 / 123 | 128 |
+
+Colour depth at 20 took the red of the video from 147 to 77 on the C2, and from
+166 to 85 on the B8, and left the page's at 191. So a test picture drawn on a
+page says nothing about these settings. Changes to sharpness do not show in
+these flat areas. With `DISPLAY`, the C2's capture has both layers and the B8's
+only the page.
+
+About still pictures as video, on both TVs:
+
+- An H.264 file made by macOS's VideoToolbox at quality 1.0 played as a broken
+  grey picture, though it decoded correctly on a Mac. At 0.95 it was right.
+- A looping 10 second clip restarts in 45 to 70 ms with no gap in the captures,
+  and does not keep the screen saver away: it came on after two minutes.
+- HEVC Main 10 with PQ, BT.2020 and HDR10 metadata in a page's `<video>` puts
+  the TV in HDR, with LG's HDR badge. `getSystemSettings` for the picture then
+  answers for input `default`, dynamic range `hdr`, in the mode last used there,
+  and goes back to `sdr` with the next SDR clip.
+- `tv.model.supportHDR` in `com.webos.service.config/getConfigs` is `true` on
+  both.
+
 ### Driver files that must not be read (B8, webOS 4.4.3)
 
 On an OLED65B8SLC, reading `/proc/lg/de/win0/status` while the picture mode
@@ -349,6 +407,23 @@ Checked on an OLED42C24LA, webOS 9.2.2, with the screen saver started by tvpower
 - LG's own screen saver (`com.webos.app.screensaver`, QML) ends when the pointer moves. Its `UIController` handles every key, including the `webOS.Key_webOS_CursorShow` the pointer appearing sends, by calling `com.webos.service.tvpower/power/turnOnScreen` through `WebOSServices`' `Service`; it has no `MouseArea`.
 - A screen saver mounted in its place with no key handler is not ended by the pointer moving. tvpower ends it on a remote key and, on this TV, on a click; on a C3 with webOS 11.2.0 a click did not end it either.
 - The pointer device (`ClickableMouse`, `/dev/input/event8` here) sends `EV_REL` movement and `BTN_LEFT` (272), which an evdev reader such as `remotebuttons.py` sees whatever is in front.
+
+## Idle time when opening the IPTV guide (C2, webOS 9.2.2)
+
+From HDMI 2, a dashboard guide request was followed 1.31 s later by
+tvpower launching LG’s screen saver, 185 ms before the guide became visible.
+tvpower resets the timer as the app changes, but on a measured launch
+that came 1.15 s after the request. With the timer due during launch,
+surface-manager sent `notifyExpireTimer` after 431 ms and tvpower started
+the saver 23 ms later.
+
+`com.webos.service.nop/getTimerInfo` with `{"subscribe":true}` lists
+`[TIMER]ScreenSaver:180` as a repeating 180 s timer. On this firmware
+tvpower calls `com.webos.service.nop/removeNopTimer` with
+`{"timerId":"[TIMER]ScreenSaver:180","option":"reset"}`. The option matters.
+Without support for it the call could remove the timer. A reset immediately
+before launch left the timer registered. With no further input, LG started
+the saver 177.5 s after the guide launch.
 
 ## Holding the screen saver off (tvpower)
 
@@ -447,6 +522,16 @@ deploys, sam rereads after hiding and showing tiles, a remote keys filter
 reload and a screen saver switch; none of these, repeated, lost it again, so
 the cause is not known. Start screensaver now checks `getAppInfo` first and
 rereads the apps where sam has lost it.
+
+## A second request during a direct launch (C1)
+
+In the [C1 log from #3017](https://github.com/rorygallagher2024/glasshouse/issues/3017)
+on 0.202.92, tvpower returned to Screen On and Glasshouse launched the saver
+app directly at 09:28:06 UTC. At 09:30:08 tvpower reported Request Screen Saver.
+There was no observed transition to Screen Saver before a key closed the app
+at 09:31:42. Both subsequent starts found Screen Saver Ready, still there after
+three seconds. This is consistent with a second idle start while the app is
+already showing. The log cannot establish when Ready began or what blocked it.
 
 ## tvpower dropping a screen saver request (webOS 9.2.2, G3)
 
@@ -863,6 +948,34 @@ with QMS on. `QMSMode[1]` and the QMS target followed each step; the video code
 - It keeps its last value with no signal: 5999 on a C4's sleeping and empty
   ports, whose `PHY Lock` is 0.
 - How it behaves with VRR on, and whether webOS 5 writes it, is not known.
+
+## Volume and loading rings on smaller panels
+
+On a 32LQ630BPSA (webOS 7, 1366×768, [#2895](https://github.com/rorygallagher2024/glasshouse/issues/2895)),
+the volume pill's outline, dial and spinner drawn with Qt Quick Canvas were
+offset from the native items behind them. Restoring the web app size fixed
+Quick Settings and Glasshouse Bar. It left these compositor items offset.
+
+In a standalone Qt Quick preview on an OLED65B8SLC (webOS 4.4.3), rotating
+the speaker's clipped wave items 45 degrees around their bottom left corner
+terminated `qml-runner` with signal 11. Keep those clips axis-aligned.
+The OLED42C24LA (webOS 9.2.2) drew both versions. A preview sized to
+1366×768 on these TVs checks geometry but still uses their own pixel ratio.
+
+On an OLED55C14LB (webOS 6.5.3, firmware `03.53.45`, [#3160](https://github.com/rorygallagher2024/glasshouse/issues/3160)),
+rotating the clipped `overlayring.js` items inside `barspinner.js`'s
+`RotationAnimation` terminated `surface-manager-daemon.service` with signal 11
+3.4 to 3.9 s after pressing Settings while `com.apple.appletv` was playing
+(where `com.tvweb.settingsbar` takes ~2.1 s to appear, past the 400 ms spinner
+delay). Drawing the loading ring without `clip: true` showed the rotating
+spinner and opened `com.tvweb.settingsbar` over Apple TV with no crash.
+
+The volume dial also rotates a clipped item, but only when the level changes.
+In isolated `qml-runner` windows on the B8 and C2 above, a sweep from 0 to
+100 and back in half steps, including mute, completed without a crash. The
+dial drew correctly at 0, 37.5 and 100 in 1280×720, 1366×768 and 1920×1080
+previews. Neither TV runs the C1's Qt build. A successful standalone test
+cannot establish that the same geometry is safe in the compositor.
 
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 

@@ -202,6 +202,7 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       screensaver: { mode: 'aquarium', level: 'bright' },
       screensaverPowerOff: 120,
       audioPauseHeadphones: false,
+      notificationSound: false,
       muteDim: false,
       haBar: []
     });

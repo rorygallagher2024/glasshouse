@@ -5,7 +5,9 @@ var fs = require('fs');
 var path = require('path');
 var util = require('./util');
 var readJson = util.readJson;
-var execFile = require('./children').execFile;
+var spawn = require('child_process').spawn;
+var children = require('./children');
+var execFile = children.execFile;
 
 var CATALOG = [
   {
@@ -272,6 +274,8 @@ var CATALOG = [
     unit: 'update.service',
     upstart: 'update',
     stub: '/usr/sbin/update',
+    // LG's Settings and Home Assistant wait for what it says of itself, so its stub answers that much (#2982).
+    standin: true,
     hidden: true
   }
 ];
@@ -296,6 +300,7 @@ var transientDir = '/run/systemd/transient';
 // Prefixed to a stub's path, and the mount table read, for the tests.
 var stubRoot = '';
 var mountsPath = '/proc/mounts';
+var mountInfoPath = '/proc/self/mountinfo';
 var run = execFile;
 /*
  * LG's lsm-ready.service (a C2 on webOS 9.2.2, a 55QNED82B on webOS 11)
@@ -422,6 +427,241 @@ function stubPath(item) {
   return paths[0] || '';
 }
 function stubTarget(item) { return stubRoot + stubPath(item); }
+
+/*
+ * The program held in an entry's place where a stub that only exits would
+ * leave its callers waiting: bin/standin (native/standin), which the hub
+ * starts for a call and which answers from standinAnswers()'s file. Mounted
+ * from a copy, as an update cannot write over a program that is running.
+ */
+var procRoot = '/proc';
+var standinBin = path.join(__dirname, '..', 'bin', 'standin');
+function standinFile() { return path.join(stateDir, 'service-standin'); }
+function answersFile() { return path.join(stateDir, 'standin-update.conf'); }
+
+function sameFile(a, b) {
+  try {
+    var x = fs.statSync(a), y = fs.statSync(b);
+    return x.dev === y.dev && x.ino === y.ino;
+  } catch (e) { return false; }
+}
+
+function writeIfChanged(file, data, mode) {
+  try { if (fs.readFileSync(file).toString('base64') === data.toString('base64')) return; } catch (e) {}
+  fs.writeFileSync(file + '.new', data);
+  fs.chmodSync(file + '.new', mode);
+  fs.renameSync(file + '.new', file);
+}
+
+/*
+ * What LG's updater says of itself, one method a line. A firmware of 05.50.70
+ * is major_ver 05, minor_ver 50.70 and version 0x05507001 to it. Without the
+ * firmware, only what needs none: the hub refuses the others at once.
+ */
+function standinAnswers(firmware) {
+  var lines = ['getExpertMode ' + JSON.stringify({ returnValue: true, expertMode: false })];
+  var v = /^(\d\d)\.(\d\d)\.(\d\d)$/.exec(String(firmware || ''));
+  if (v) {
+    lines.push('getVersion ' + JSON.stringify({ returnValue: true, version: parseInt(v[1] + v[2] + v[3] + '01', 16) }));
+    lines.push('getCurrentSWInformation ' + JSON.stringify({ returnValue: true, sw_type: 'FIRMWARE', major_ver: v[1], minor_ver: v[2] + '.' + v[3] }));
+  }
+  return lines.join('\n') + '\n';
+}
+
+// The copy to mount, or '' where this install has no stand-in or it could not be written.
+function readyStandin() {
+  try {
+    if (!fs.existsSync(stateDir)) fs.mkdirSync(stateDir, 493);
+    writeIfChanged(standinFile(), fs.readFileSync(standinBin), 493);
+    if (!fs.existsSync(answersFile())) fs.writeFileSync(answersFile(), standinAnswers());
+    return standinFile();
+  } catch (e) {
+    console.error('services: no stand-in for LG\'s updater, so calls to it get no answer: ' + e.message);
+    return '';
+  }
+}
+
+// The TV's firmware, into the answers: it changes with an update, and is read when the stand-in next starts.
+function fillAnswers() {
+  if (!lunaFn) return;
+  lunaFn('com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['firmwareVersion'] }, function (r) {
+    if (!r || typeof r.firmwareVersion !== 'string') return;
+    try { writeIfChanged(answersFile(), util.toBuffer(standinAnswers(r.firmwareVersion)), 420); } catch (e) {}
+  });
+}
+
+// Whether a process is the stand-in, which is left to run, and not LG's program.
+function isStandin(pid) { return sameFile(procRoot + '/' + pid + '/exe', standinFile()); }
+
+// By file: with its mount gone the TV no longer calls it by the name of LG's program, and it would go on answering.
+function stopStandins() {
+  var pids = [];
+  try { pids = fs.readdirSync(procRoot); } catch (e) { return; }
+  pids.forEach(function (pid) {
+    if (!/^\d+$/.test(pid) || !isStandin(pid)) return;
+    try { sendSignal(parseInt(pid, 10), 'SIGTERM'); } catch (e2) {}
+  });
+}
+
+/*
+ * LG's voice services, answered for while their units are held down. Opened
+ * again as its Network page is left, LG's Settings asks the assistant for the
+ * voice languages and reads voiceEngines from the answer. With none it failed,
+ * and stayed in front as an overlay nobody could see that took every key of the
+ * remote. It also waits up to 10 s for voiceinput to say whether voice is on,
+ * which a refusal ends at once (an OLED48C31LA, webOS 11.2.0). The hub does not
+ * start these for a call, so the stand-ins are started here, and stay. Each has
+ * its own copy of the program, so that it can be told from the others.
+ */
+var ANSWERED = [
+  {
+    unit: 'voiceconductor.service', bin: 'voiceconductor', program: '/usr/sbin/voiceconductor',
+    service: 'com.webos.service.voiceconductor',
+    answers: 'getSupportedLanguages ' + JSON.stringify({ returnValue: true, voiceLanguages: {}, voiceEngines: {} }) + '\n'
+  },
+  // Nothing to say: every call is refused.
+  { unit: 'voiceinput.service', bin: 'voiceinput', program: '/usr/sbin/voiceinput', service: 'com.webos.service.voiceinput', answers: '' }
+];
+var spawnFn = null;
+var lentUnits = []; // LG's own are needed for a moment (applyKept)
+var answerQueue = [], answerBusy = false;
+function copyFor(held) { return path.join(stateDir, held.bin + '-standin'); }
+function answersFor(held) { return path.join(stateDir, 'standin-' + held.bin + '.conf'); }
+function programFor(held) { return stubRoot + held.program; }
+
+function standinsFor(held) {
+  var pids = [];
+  try { pids = fs.readdirSync(procRoot); } catch (e) { return []; }
+  return pids.filter(function (pid) {
+    return /^\d+$/.test(pid) && sameFile(procRoot + '/' + pid + '/exe', copyFor(held));
+  }).map(Number);
+}
+
+function isMounted(target) {
+  try {
+    return fs.readFileSync(mountsPath, 'utf8').split('\n').some(function (line) { return line.split(' ')[1] === target; });
+  } catch (e) { return false; }
+}
+
+/*
+ * Whether the mount seen at target shows one of these files of Glasshouse's.
+ * Other tools hold the same programs down with mounts of their own, and only
+ * Glasshouse's are its to take off. By name, as the file may have been
+ * replaced or deleted since. Without a table to read, yes.
+ */
+function isOwnMount(target, files) {
+  var text, top = null;
+  try { text = fs.readFileSync(mountInfoPath, 'utf8'); } catch (e) { return true; }
+  // The fourth field is the file mounted, the fifth where; of a stack, the last is on top.
+  text.split('\n').forEach(function (line) {
+    var fields = line.split(' ');
+    if (fields[4] === target) top = fields[3].replace(/\/\/deleted$/, '');
+  });
+  return top !== null && files.some(function (file) {
+    var end = '/' + path.basename(stateDir) + '/' + path.basename(file);
+    return top === file || top.slice(-end.length) === end;
+  });
+}
+function isOwnStub(item) { return isOwnMount(stubTarget(item), [stubFile(), standinFile()]); }
+function isAnswered(held) { return isMounted(programFor(held)) && isOwnMount(programFor(held), [copyFor(held)]); }
+
+// Calls back once done() holds, or after a few seconds without it.
+function waitFor(done, cb) {
+  var tries = 0;
+  (function look() {
+    if (done() || ++tries > 10) return cb();
+    setTimeout(look, stopWaitMs);
+  })();
+}
+
+function endStandins(held) {
+  standinsFor(held).forEach(function (pid) { try { sendSignal(pid, 'SIGTERM'); } catch (e) {} });
+}
+
+// For the uninstall, which unmounts them with the other stubs.
+function endAnswering() { ANSWERED.forEach(endStandins); }
+
+function stopAnswering(held, cb) {
+  endStandins(held);
+  waitFor(function () { return !standinsFor(held).length; }, function () {
+    if (!isAnswered(held)) return cb();
+    run('umount', ['-l', programFor(held)], function (err) {
+      if (err) console.error('services: could not put LG\'s ' + held.bin + ' back: ' + err.message);
+      cb();
+    });
+  });
+}
+
+function startAnswering(held, cb) {
+  var program, current = false;
+  try { program = fs.readFileSync(standinBin); } catch (e) { return cb(); }
+  try { current = fs.readFileSync(copyFor(held)).toString('base64') === program.toString('base64'); } catch (e2) {}
+  // An update brought another: the one running is ended before its file is replaced.
+  if (!current && isMounted(programFor(held))) return stopAnswering(held, write);
+  write();
+  function write() {
+    try {
+      if (!fs.existsSync(stateDir)) fs.mkdirSync(stateDir, 493);
+      writeIfChanged(copyFor(held), program, 493);
+      writeIfChanged(answersFor(held), util.toBuffer(held.answers), 420);
+    } catch (e) {
+      console.error('services: no stand-in for LG\'s ' + held.bin + ': ' + e.message);
+      return cb();
+    }
+    if (isMounted(programFor(held))) return start();
+    run('mount', ['--bind', copyFor(held), programFor(held)], function (err) {
+      if (!err) return start();
+      console.error('services: could not answer for LG\'s ' + held.bin + ': ' + err.message);
+      cb();
+    });
+  }
+  function start() {
+    if (standinsFor(held).length) return cb();
+    // LG's own has the name on the hub until it has gone.
+    var gone = function () { return !(listRunning()[held.bin] || []).length; };
+    waitFor(gone, function () {
+      // Still there: enforce() tries again.
+      if (gone()) (spawnFn || spawnQuiet)(programFor(held), [answersFor(held), held.service]);
+      cb();
+    });
+  }
+}
+
+function spawnQuiet(program, args) {
+  children.launch(function () {
+    var guarded = children.withoutInherited(program, args);
+    var child = spawn(guarded.cmd, guarded.args, { detached: true, stdio: 'ignore' });
+    child.on('error', function (e) { console.error('services: ' + program + ' did not start: ' + e.message); });
+    child.unref();
+  });
+}
+
+// Each answered for while its unit is held, and otherwise LG's own put back. One at a time, in order.
+function syncAnswered(cb) {
+  answerQueue.push(cb || function () {});
+  if (answerBusy) return;
+  answerBusy = true;
+  (function next() {
+    var done = answerQueue.shift();
+    if (!done) { answerBusy = false; return; }
+    var left = ANSWERED.slice();
+    (function one() {
+      var held = left.shift();
+      if (!held) { done(); return next(); }
+      var wanted = !!getSystemctl() && unitExists(held.unit) && fs.existsSync(programFor(held)) &&
+        lentUnits.concat(keptUnits()).indexOf(held.unit) === -1 && unitHeldByOther(held.unit, null, readDisabledList());
+      // Held down by another tool, which looks after it: left as it is.
+      if (isMounted(programFor(held)) && !isAnswered(held)) {
+        if (!wanted) endStandins(held);
+        return one();
+      }
+      if (wanted) return startAnswering(held, one);
+      if (isMounted(programFor(held))) return stopAnswering(held, one);
+      one();
+    })();
+  })();
+}
+
 function startCallFor(item) {
   if (!item) return null;
   if (item.startCalls) return item.startCalls[stubPath(item)] || null;
@@ -540,6 +780,7 @@ function stopPrograms(item, cb) {
       var list = procs[bins[i]];
       if (list && list.length) pids = pids.concat(list);
     }
+    if (item.standin) pids = pids.filter(function (pid) { return !isStandin(pid); });
     if (!pids.length || tries > 6) return cb();
     pids.forEach(function (pid) {
       try { sendSignal(pid, tries === 6 ? 'SIGKILL' : 'SIGTERM'); } catch (e) {}
@@ -551,19 +792,27 @@ function stopPrograms(item, cb) {
 
 // The program found running is stopped after the mount, so the hub's next start is the stub.
 function stub(item, cb) {
+  var from = item.standin ? readyStandin() : '';
+  if (from) fillAnswers();
+  // Held by an earlier version's stub, or an earlier stand-in: this one takes its place.
+  if (isStubbed(item) && from && isOwnStub(item) && !sameFile(from, stubTarget(item))) {
+    return unstub(item, function (ok) { if (!ok) return cb(true); stub(item, cb); });
+  }
   if (isStubbed(item)) return stopPrograms(item, function () { cb(true); });
-  if (!writeStubFile()) return cb(false);
-  run('mount', ['--bind', stubFile(), stubTarget(item)], function (err) {
+  if (!from && !writeStubFile()) return cb(false);
+  run('mount', ['--bind', from || stubFile(), stubTarget(item)], function (err) {
     if (err) console.error('services: could not hold ' + item.id + ' down: ' + err.message);
     stopPrograms(item, function () { cb(!err); });
   });
 }
 
-// Each mount is undone; the hub starts the real program at the next call.
+// Each mount is undone; the hub starts the real program at the next call. Another tool's is left.
 function unstub(item, cb) {
-  if (!isStubbed(item)) return cb(true);
-  run('umount', [stubTarget(item)], function (err) {
+  if (!isStubbed(item) || !isOwnStub(item)) return cb(true);
+  // A stand-in may be running, which keeps its mount busy: it is let go and then ended.
+  run('umount', (item.standin ? ['-l'] : []).concat(stubTarget(item)), function (err) {
     if (err) console.error('services: could not put ' + item.id + ' back: ' + err.message);
+    if (!err && item.standin) stopStandins();
     cb(!err);
   });
 }
@@ -591,21 +840,25 @@ function switchStubUnits(item, disabled, cb) {
   cb();
 }
 
-// For the uninstall: the paths a stub may be mounted on.
+// For the uninstall: the paths a stub may be mounted on, less those another tool holds.
 function stubTargets() {
-  var out = [];
+  var out = [], files = [stubFile(), standinFile()];
   CATALOG.forEach(function (item) {
     stubPaths(item).forEach(function (p) { out.push(stubRoot + p); });
   });
-  return out;
+  ANSWERED.forEach(function (held) { out.push(programFor(held)); files.push(copyFor(held)); });
+  return out.filter(function (target) { return !isMounted(target) || isOwnMount(target, files); });
 }
 
 // The processes running, by program name, from each one's executable.
 function runningPrograms() {
   var out = {}, pids = [];
   try { pids = fs.readdirSync('/proc'); } catch (e) { return out; }
+  // Without those that answer in place of LG's.
+  var answeredPids = [];
+  ANSWERED.forEach(function (held) { answeredPids = answeredPids.concat(standinsFor(held).map(String)); });
   for (var i = 0; i < pids.length; i++) {
-    if (!/^\d+$/.test(pids[i])) continue;
+    if (!/^\d+$/.test(pids[i]) || answeredPids.indexOf(pids[i]) !== -1) continue;
     try {
       var name = path.basename(fs.readlinkSync('/proc/' + pids[i] + '/exe'));
       (out[name] = out[name] || []).push(parseInt(pids[i], 10));
@@ -626,6 +879,8 @@ function enforce() {
   if (!reloadHoldTimer) clearStaleReloadFlag();
   var disabled = readDisabledList();
   if (!disabled.length) return;
+  // The boot hook ends what runs by these names, the stand-ins too.
+  syncAnswered();
   var procs = runningPrograms(), systemctl = getSystemctl(), initctl = getInitctl();
   CATALOG.forEach(function (item) {
     if (hasStub(item) && disabled.indexOf(item.id) !== -1 && fs.existsSync(stubTarget(item)) && !isStubbed(item)) {
@@ -636,6 +891,7 @@ function enforce() {
     for (var b = 0; b < bins.length; b++) {
       if (procs[bins[b]] && procs[bins[b]].length) pids = pids.concat(procs[bins[b]]);
     }
+    if (item.standin) pids = pids.filter(function (pid) { return !isStandin(pid); });
     if (!pids.length || disabled.indexOf(item.id) === -1) return;
     console.log('services: ' + item.id + ' was running while switched off, stopping it');
     var units = targetUnits(item);
@@ -774,7 +1030,10 @@ function syncBootScript(disabledList) {
     if (!hasStub(item) || disabledList.indexOf(item.id) === -1) return;
     stubPaths(item).forEach(function (p) {
       var target = stubRoot + p;
-      lines.push('[ -e "' + target + '" ] && [ -x "' + stubFile() + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + stubFile() + '" "' + target + '"');
+      // The stand-in first, where there is one; the plain stub then finds the mount made.
+      (item.standin ? [standinFile(), stubFile()] : [stubFile()]).forEach(function (file) {
+        lines.push('[ -e "' + target + '" ] && [ -x "' + file + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + file + '" "' + target + '"');
+      });
     });
     // One already running is ended at once, before the slow reload below.
     if (Array.isArray(item.bins)) lines.push('killall -q ' + item.bins.map(function (b) { return '"' + b + '"'; }).join(' ') + ' 2>/dev/null');
@@ -872,6 +1131,7 @@ function init(options) {
   }
   if (options && options.stubRoot !== undefined) stubRoot = options.stubRoot;
   if (options && options.mounts) mountsPath = options.mounts;
+  mountInfoPath = options && options.mountInfo || '/proc/self/mountinfo';
   if (options && options.run) run = options.run;
   systemctlOverride = options && options.systemctl !== undefined ? options.systemctl : undefined;
   if (options && options.transientDir) transientDir = options.transientDir;
@@ -881,6 +1141,9 @@ function init(options) {
   keptFn = options && typeof options.kept === 'function' ? options.kept : null;
   lunaFn = options && options.luna ? options.luna : null;
   keepSettleMs = options && typeof options.keepSettleMs === 'number' ? options.keepSettleMs : 3000;
+  if (options && options.standinBin) standinBin = options.standinBin;
+  procRoot = options && options.procRoot || '/proc';
+  spawnFn = options && typeof options.spawn === 'function' ? options.spawn : null;
   if (options && options.lsmUnitPaths) lsmUnitPaths = options.lsmUnitPaths;
   if (options && options.lsmDropInDir) lsmDropInDir = options.lsmDropInDir;
   if (options && options.reloadFlag) reloadFlag = options.reloadFlag;
@@ -960,6 +1223,7 @@ function init(options) {
         });
       }
     } catch (e) {}
+    syncAnswered();
   }
 }
 
@@ -1109,10 +1373,9 @@ function switchService(id, disabled, cb, hiddenToo) {
        */
       daemonReload(systemctl, function () {
         run(systemctl, (bins.length ? ['stop', '--no-block'] : ['stop']).concat(units), function () {
-          if (bins.length) {
-            return stopPrograms(catItem, function () { cb({ ok: true, id: id, disabled: true, running: false }); });
-          }
-          cb({ ok: true, id: id, disabled: true, running: false });
+          stopPrograms(catItem, function () {
+            syncAnswered(function () { cb({ ok: true, id: id, disabled: true, running: false }); });
+          });
         });
       });
     } else {
@@ -1126,10 +1389,13 @@ function switchService(id, disabled, cb, hiddenToo) {
           if (fs.existsSync(unmaskFile)) fs.unlinkSync(unmaskFile);
         }
       } catch (e) {}
-      daemonReload(systemctl, function () {
-        run(systemctl, ['start'].concat(toStart), function () {
-          wakeServices(catItem.wakeAfterStart || [], function () {
-            cb({ ok: true, id: id, disabled: false, running: true });
+      // Put back first, so that the unit starts LG's own program.
+      syncAnswered(function () {
+        daemonReload(systemctl, function () {
+          run(systemctl, ['start'].concat(toStart), function () {
+            wakeServices(catItem.wakeAfterStart || [], function () {
+              cb({ ok: true, id: id, disabled: false, running: true });
+            });
           });
         });
       });
@@ -1201,7 +1467,8 @@ function applyKept(cb, restart) {
     try { fs.lstatSync(path.join(transientDir, unit)); return true; } catch (e) { return false; }
   });
   helperMasks.forEach(function (unit) { try { fs.unlinkSync(path.join(transientDir, unit)); } catch (e) {} });
-  daemonReload(systemctl, function () {
+  lentUnits = helpers;
+  syncAnswered(function () { daemonReload(systemctl, function () {
     var steps = [];
     if (helpers.length) steps.push(function (next) { run(systemctl, ['start'].concat(helpers), function () { next(); }); });
     if (start.length) steps.push(function (next) { run(systemctl, ['restart'].concat(start), function () { next(); }); });
@@ -1219,6 +1486,7 @@ function applyKept(cb, restart) {
       steps.push(function (next) { run(systemctl, ['stop', '--no-block'].concat(stop), function () { next(); }); });
       stopItems.forEach(function (item) { steps.push(function (next) { stopPrograms(item, next); }); });
     }
+    steps.push(function (next) { lentUnits = []; syncAnswered(next); });
     (function step(i) {
       if (i >= steps.length) {
         if (start.length) console.log('services: ' + start.join(', ') + ' kept running for what needs it');
@@ -1227,7 +1495,7 @@ function applyKept(cb, restart) {
       }
       steps[i](function () { step(i + 1); });
     })(0);
-  });
+  }); });
 }
 
 // Whether the TV has this catalog service, so that it can be switched off.
@@ -1253,6 +1521,8 @@ module.exports = {
   isDisabled: isDisabled,
   available: available,
   stubTargets: stubTargets,
+  standinAnswers: standinAnswers,
   releaseBlocked: releaseBlocked,
+  endAnswering: endAnswering,
   startEnforcing: startEnforcing
 };

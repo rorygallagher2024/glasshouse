@@ -1,6 +1,7 @@
 'use strict';
 // The TV's own sound (lib/tvspeaker): offered where mpg123 and PulseAudio's
 // ptts sink are there, a reply played with mpg123 on that sink, and stopped.
+// Glasshouse's own sounds play with paplay, also where mpg123 is missing (webOS 4).
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -13,6 +14,7 @@ var dir = path.join(os.tmpdir(), 'tvweb-tvspeaker-' + process.pid);
 fs.mkdirSync(dir);
 var mpg123 = path.join(dir, 'mpg123');
 var pactl = path.join(dir, 'pactl');
+var paplay = path.join(dir, 'paplay');
 var clip = path.join(dir, 'reply.mp3');
 fs.writeFileSync(mpg123, '');
 fs.writeFileSync(pactl, '');
@@ -30,7 +32,7 @@ function execFile(file, args, opts, cb) {
 }
 function init() {
   calls = []; pending = [];
-  tvSpeaker.init({ mpg123Bin: mpg123, pactlBin: pactl, clipFile: clip, execFile: execFile });
+  tvSpeaker.init({ mpg123Bin: mpg123, paplayBin: paplay, pactlBin: pactl, clipFile: clip, execFile: execFile });
 }
 
 var steps = [];
@@ -107,6 +109,47 @@ step(function (done) {
   assert.strictEqual(pending[0].killed, 'SIGTERM', 'the reply playing is stopped');
   assert.strictEqual(fs.readFileSync(clip, 'utf8'), 'second');
   pending[1].cb(null, '', '');
+});
+
+step(function (done) {
+  // lib/chime's sounds are kept, and a reply stops one.
+  var own = path.join(dir, 'chime.flac');
+  fs.writeFileSync(own, 'chime');
+  tvSpeaker.playSound(own, function (err) {
+    assert.strictEqual(err, '');
+    assert.ok(fs.existsSync(own), 'a file played is not deleted');
+    tvSpeaker.playSound(own, function (err2) {
+      assert.strictEqual(err2, '', 'stopped for a reply is not an error');
+      console.log('  \u2713 a file plays without being deleted, and gives way to a reply');
+    });
+    tvSpeaker.play(new Buffer('reply'));
+    assert.strictEqual(pending[1].killed, 'SIGTERM');
+    assert.ok(tvSpeaker.isPlaying(), 'the reply plays on');
+    fs.unlinkSync(own);
+    done();
+  });
+  assert.deepEqual(calls[0], { file: paplay, args: ['--device=ptts', own] }, 'paplay plays it on the ptts sink');
+  pending[0].cb(null, '', '');
+});
+
+step(function (done) {
+  // webOS 4 has no mpg123: Glasshouse's sounds play there, a reply does not.
+  sinks = '9\tptts\tmodule-alsa-sink.c\ts16le 2ch 44100Hz\tSUSPENDED\n';
+  fs.unlinkSync(mpg123);
+  tvSpeaker.soundAvailable(function (neither) {
+    assert.strictEqual(neither, false, 'nothing plays without paplay');
+    fs.writeFileSync(paplay, '');
+    tvSpeaker.soundAvailable(function (sound) {
+      tvSpeaker.available(function (reply) {
+        assert.deepEqual([sound, reply], [true, false], 'sounds, but no replies');
+        assert.strictEqual(calls.length, 1, 'PulseAudio is asked once for both');
+        fs.unlinkSync(paplay);
+        fs.writeFileSync(mpg123, '');
+        console.log('  \u2713 without mpg123, Glasshouse\'s own sounds still play');
+        done();
+      });
+    });
+  });
 });
 
 next();

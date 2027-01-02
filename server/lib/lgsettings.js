@@ -19,7 +19,8 @@
  *
  * unless: another key in the same category that, where the TV has it, takes
  * this row's place - a C2 keeps one Deep Colour for the input on screen, and
- * still reports the per-port keys a B8 uses, set to off and unused.
+ * still reports the per-port keys a B8 uses, set to off and unused. Colour
+ * temperature is the exception: see temperatureList.
  *
  * Choices and ranges differ between TVs - a B8 has six sound modes where a C2
  * has eight - so each is narrowed to what the TV's settings service describes
@@ -429,7 +430,7 @@ var ROWS = [
   picture({ id: 'colorTemperature', group: 'colour', key: 'colorTemperature', type: 'number', min: -50, max: 50, track: 'temperature',
     title: msg('srv.lgs.colorTemperature', 'Colour temperature'),
     desc: msg('srv.lgs.colorTemperature.desc', 'From warm, which is yellower, to cool, which is bluer. Filmmaker Mode starts at Warm 50.') }),
-  // The same setting as a list, on TVs older than the slider.
+  // The list LG's menu has under White balance on older TVs (see temperatureList).
   picture({ id: 'whiteBalanceColorTemperature', group: 'colour', key: 'whiteBalanceColorTemperature', type: 'choice', unless: 'colorTemperature',
     choices: [
       { value: 'cool', label: msg('srv.lgs.wbTemperature.cool', 'Cool') },
@@ -840,6 +841,7 @@ var lunaCached = null;
 var clearLunaCache = null;
 /** @type {typeof import('./telemetry').masterVolume | null} */
 var masterVolume = null;
+var webosMajor = 0;
 var expectEnergySavingFn = function () {};
 var heldFile = null;
 
@@ -848,6 +850,7 @@ function init(opts) {
   lunaCached = opts.lunaCached;
   clearLunaCache = opts.clearLunaCache;
   masterVolume = opts.masterVolume || null;
+  webosMajor = parseInt(opts.webosVersion, 10) || 0;
   expectEnergySavingFn = typeof opts.expectEnergySaving === 'function' ? opts.expectEnergySaving : function () {};
   heldFile = path.join(opts.stateDir || '/var/lib/tvweb', 'lgsettings-held.json');
 }
@@ -1125,6 +1128,24 @@ function ofColourSystem(r, v, cs) {
   return cs && typeof v[cs] === 'string' ? v[cs] : v;
 }
 
+/*
+ * webOS 4 and 5 keep two colour temperatures, the slider and the list under
+ * White balance, and report both as visible in every picture mode. LG's menu
+ * has the list in these modes and the slider in the others. The modes are the
+ * ones LG's Settings app names on a B8 (webOS 4.4.3); a CX (webOS 5) has the
+ * list in Game as well (#3133). A C2 (webOS 9.2.2) still reports the list, but
+ * its menu has only the slider.
+ */
+var LIST_MODES = ['expert1', 'expert2', 'cinema', 'photo', 'hdrExternal', 'hdrCinema', 'dolbyHdrCinema', 'dolbyHdrDarkAmazon',
+  'dolbyHdrCinemaBright', 'technicolorHdrCinema', 'technicolor', 'hdrTechnicolor', 'technicolorHdrTechnicolor'];
+var LIST_MODES_BY_WEBOS = { 4: LIST_MODES, 5: LIST_MODES.concat(['game', 'hdrGame']) };
+
+// Whether the list takes the slider's place for the picture on screen.
+function temperatureList(store, descs) {
+  var list = descs && descs.whiteBalanceColorTemperature;
+  return !!(list && list.visible) && (LIST_MODES_BY_WEBOS[webosMajor] || []).indexOf(store.pictureMode) !== -1;
+}
+
 // Every row in a section the TV has, with its value now, and the dimension LG
 // reports for each category: the game input and genre the game rows belong to,
 // and the input, picture mode and dynamic range the picture rows belong to.
@@ -1180,7 +1201,9 @@ function collect(section, cb, ttl, descTtl, only) {
 
   function finish() {
     var out = [];
+    var listed = temperatureList(values.picture || {}, descs.picture);
     rows.forEach(function (r) {
+      if (listed && r.id === 'colorTemperature') return;
       if (r.type === 'points' || r.type === 'pointsData') return;
       var store = values[storeOf(r)] || {};
       var v = r.at === undefined ? ofColourSystem(r, store[r.key], colourSystem) : bandsOf(store)[r.at];
@@ -1188,7 +1211,7 @@ function collect(section, cb, ttl, descTtl, only) {
       // an app's Video Range, which LG keeps for each colour system, where
       // the colour system on screen is not known.
       if (v === undefined || v === null || typeof v === 'object') return;
-      if (r.unless && store[r.unless] !== undefined) return;
+      if (r.unless && store[r.unless] !== undefined && !(listed && r.id === 'whiteBalanceColorTemperature')) return;
       var desc = descs[storeOf(r)] && descs[storeOf(r)][r.key];
       if (r.hideable && desc && !desc.visible) return;
       // A key the TV keeps but does not describe, where it describes the
@@ -1745,5 +1768,7 @@ module.exports = {
   resetPicture: resetPicture,
   resetWhiteBalance: resetWhiteBalance,
   reapply: reapply,
+  rowValue: rowValue,
+  temperatureList: temperatureList,
   ROWS: ROWS
 };

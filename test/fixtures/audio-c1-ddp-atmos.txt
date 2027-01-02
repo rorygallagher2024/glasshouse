@@ -1,0 +1,41 @@
+digraph {
+ rankdir="LR";
+ subgraph cluster_reform_ddc_02700002_0x60669270 {
+  label="reform_ddc:02700002";
+  reform_ddc_02700002_props [label=" thread-priority=(int)0\ldrop-output-data=(bool)false\ldrop-output-meta=(bool)false\l    block-module=(bool)false\l        log-mask=(int)7\l       log-level=0x00000007\ldo-chain-profile=(bool)false\l   chain-profile=0\l", style=dotted];
+  reform_ddc_02700002_0x60674e90_in0 [label="in0
+passed:731136
+flag:00000000
+flag_work:00000000
+
+first(1), prop 00000003\l", fillcolor=lightgrey];
+  reform_ddc_02700002_0x606660a8_out0 [label="out0
+passed:731136
+flag:00000001
+flag_work:00000000
+
+first(1), prop 00000003\l", fillcolor=lightgrey];
+ }
+ subgraph cluster_dec_ddp_02760002_0x6066d680 {
+  label="dec_ddp:02760002";
+  dec_ddp_02760002_props [label=" thread-priority=(int)0\ldrop-output-data=(bool)false\ldrop-output-meta=(bool)false\l    block-module=(bool)false\l        log-mask=(int)7\l       log-level=0x00000007\ldo-chain-profile=(bool)false\l   chain-profile=0\l     output_mode=(int)0\l    log_interval=(int)0\l          dec_id=(int)1\l", style=dotted];
+  dec_ddp_02760002_0x60669428_in0 [label="in0
+passed:731136
+flag:00000000
+flag_work:00000000
+
+first(1), prop 00000003\l", fillcolor=lightgrey];
+  dec_ddp_02760002_0x60666618_out0 [label="out0
+passed:11827260
+flag:00000001
+flag_work:00000000
+
+first(1), prop 00000003,\l        channels=(int)8,\l bits-per-sample=(int)32,\l            rate=(int)48000,\l           acmod=(int)28,\l           atmos=(bool)true\l", fillcolor=lightgrey];
+  dec_ddp_02760002_0x60666778_out1 [label="out1
+passed:5849088
+flag:00000001
+flag_work:00000000
+
+first(1), prop 00000003\l", fillcolor=lightgrey];
+ }
+}

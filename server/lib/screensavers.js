@@ -103,6 +103,7 @@ var showAgainTimer = null;
 // takes about 4 s at most; past this, its answer is not coming.
 var STARTING_MS = 15000;
 var starting = null;
+var lastSaverStep = '';
 var startingSince = 0;
 // screenmanager may not be up yet when the server starts at boot.
 var VIDEO_MODE_TRIES = 6;
@@ -231,8 +232,12 @@ var catalogCache = null;  // { list: [entries, stock first], byId: {} }
 var stagedEntities = null;
 var stagedEntityLabels = null;
 // What qmlcheck found in each QML file, kept while the file is unchanged, as
-// the list is read each time the tab asks: path -> { stamp, wrong, src }.
+// the list is read each time the tab asks: path -> { stamp, wrong } (plus
+// cautions for single-file app savers). Source text is never retained so
+// large unused savers do not stay pinned in Node's heap.
 var qmlChecked = {};
+// Folder-level caution results for non-builtin savers: dir -> { stamp, cautions }.
+var cautionsChecked = {};
 
 // A name or description: a string, or { en: ..., es: ... } with en.
 function manifestText(v) {
@@ -390,7 +395,8 @@ function readSaver(root, name) {
   }
   // A mistake that would leave it black, in any of its QML files. What one
   // added on the TV does past the screen is noted under it, not refused.
-  var sources = [];
+  var codeFiles = [];
+  var stampParts = [];
   for (var k = 0; k < files.length; k++) {
     var rel = files[k].rel;
     var isQml = /\.qml$/i.test(rel);
@@ -398,18 +404,39 @@ function readSaver(root, name) {
     if (!isQml && !isWebCode) continue;
     var full = path.join(dir, rel);
     var stamp = files[k].size + ':' + files[k].mtime + ':' + (have || 0);
-    var seen = qmlChecked[full];
-    if (!seen || seen.stamp !== stamp) {
+    codeFiles.push({ rel: rel, full: full, isQml: isQml, stamp: stamp });
+    if (!root.builtin) stampParts.push(rel + '=' + stamp);
+  }
+  var folderStamp = '';
+  if (!root.builtin) {
+    stampParts.sort();
+    folderStamp = stampParts.join('|');
+  }
+  var cachedCautions = !root.builtin ? cautionsChecked[dir] : null;
+  var needCautions = !root.builtin && (!cachedCautions || cachedCautions.stamp !== folderStamp);
+  var sources = needCautions ? [] : null;
+  for (var ci = 0; ci < codeFiles.length; ci++) {
+    var cf = codeFiles[ci];
+    var seen = cf.isQml ? qmlChecked[cf.full] : null;
+    var needProblem = cf.isQml && (!seen || seen.stamp !== cf.stamp);
+    if (needProblem || needCautions) {
       var src;
-      try { src = fs.readFileSync(full, 'utf8'); }
+      try { src = fs.readFileSync(cf.full, 'utf8'); }
       catch (err4) { return problem(msg('srv.saver.unreadable', 'Its folder could not be read: {error}', { error: err4.message })); }
-      seen = qmlChecked[full] = { stamp: stamp, wrong: isQml ? qmlcheck.problem(src, rel, have || 0) : '', src: root.builtin ? '' : src };
+      if (needProblem) {
+        seen = qmlChecked[cf.full] = { stamp: cf.stamp, wrong: qmlcheck.problem(src, cf.rel, have || 0) };
+      }
+      if (seen && seen.wrong) return problem(seen.wrong);
+      if (needCautions) sources.push(src);
+    } else if (seen && seen.wrong) {
+      return problem(seen.wrong);
     }
-    if (seen.wrong) return problem(seen.wrong);
-    sources.push(seen.src);
   }
   if (!root.builtin) {
-    e.cautions = qmlcheck.reaches(sources.join('\n'));
+    if (needCautions) {
+      cachedCautions = cautionsChecked[dir] = { stamp: folderStamp, cautions: qmlcheck.reachesFiles(sources) };
+    }
+    e.cautions = cachedCautions.cautions.slice();
     if (e.kind === 'web') {
       var netNote = msg('srv.saver.reachNetwork', 'It reaches the network.');
       if (e.cautions.indexOf(netNote) === -1) e.cautions.unshift(netNote);
@@ -739,10 +766,11 @@ function readAppSaver(root, appId) {
     var seen = qmlChecked[full];
     if (!seen || seen.stamp !== stamp) {
       src = fs.readFileSync(full, 'utf8');
-      seen = qmlChecked[full] = { stamp: stamp, wrong: qmlcheck.problem(src, path.basename(main), have || 0), src: src };
+      var wrong = qmlcheck.problem(src, path.basename(main), have || 0);
+      seen = qmlChecked[full] = { stamp: stamp, wrong: wrong, cautions: wrong ? [] : qmlcheck.reaches(src) };
     }
     if (seen.wrong) e.problem = seen.wrong;
-    else e.cautions = qmlcheck.reaches(seen.src);
+    else e.cautions = seen.cautions.slice();
   } catch (err) {
     e.problem = msg('srv.saver.unreadable', 'Its folder could not be read: {error}', { error: err.message });
   }
@@ -793,14 +821,18 @@ function savers() { return catalogCache || scanSavers(); }
 function invalidateCatalog() {
   catalogCache = null;
   qmlChecked = {};
+  cautionsChecked = {};
 }
 
 // Validate a candidate folder outside saverRoots without mutating catalogCache.
 function validateFolder(dir, name) {
   var savedCache = qmlChecked;
+  var savedCautions = cautionsChecked;
   qmlChecked = {};
+  cautionsChecked = {};
   var e = readSaver({ dir: path.dirname(dir), builtin: false }, name);
   qmlChecked = savedCache;
+  cautionsChecked = savedCautions;
   return { ok: !e.problem, saver: e, error: e.problem || null };
 }
 
@@ -903,6 +935,11 @@ var switchingSince = 0;
 // True while a screen saver started by launching its app may be showing:
 // tvpower stays Active under one started that way, so it cannot tell.
 var launchedDirectly = false;
+var directHold = require('./saverhold').create('glasshouse-direct-saver');
+// Bound the hold if the app disappears without a close event. Renew only
+// after sam has confirmed the same launch is still running.
+var DIRECT_HOLD_MS = 5 * 60 * 1000;
+var checkHoldAt = 0;
 var launchGeneration = 0;
 var closeCallbacks = [];
 /** @type {function(boolean): void} */
@@ -920,8 +957,13 @@ var radioFn = function () { return false; };
  * mode. An Aerial screen saver's QML plays video and does not ask for it, as
  * its own web page for these TVs does, at every start: its source has
  * screenmanager keep the mode in memory until it restarts. So it is sent at
- * every staging, which includes the server's start.
+ * every staging, which includes the server's start. webOS 9 does the same with
+ * LG's screen saver still QML: a C3 (webOS 9.2.2) ended Aerial 0.5 to 0.9 s
+ * after it started, and kept it up in manual mode (#3068).
  */
+function endsVideoSavers() {
+  return slowSwitch() || /^9\./.test(String(webosVersion || ''));
+}
 var videoModeHeld = null;
 var videoModeGeneration = 0;
 // Whether the staged screen saver plays video, whatever screenmanager made of it.
@@ -929,7 +971,7 @@ var stagedPlaysVideo = false;
 function setVideoMode(playsVideo) {
   var mine = ++videoModeGeneration;
   stagedPlaysVideo = !!playsVideo;
-  if (!lunaFn || !slowSwitch()) return;
+  if (!lunaFn || !endsVideoSavers()) return;
   var mode = playsVideo ? 'manual' : 'auto';
   var tries = 0;
   (function send() {
@@ -1148,6 +1190,8 @@ function init(opts) {
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
   radioFn = opts.radio || function () { return false; };
+  directHold.release();
+  directHold.init({ busSubscribe: opts.busSubscribe || null });
   launchedDirectly = false;
   launchGeneration++;
   closeCallbacks = [];
@@ -1156,6 +1200,7 @@ function init(opts) {
   launchSettleMs = opts.launchSettleMs !== undefined ? opts.launchSettleMs : LAUNCH_SETTLE_MS;
   randomConfigFile = (opts && opts.randomConfigFile) ? opts.randomConfigFile : RANDOM_CONFIG_FILE;
   wasInScreenSaver = false;
+  lastSaverStep = '';
   saverStartedAt = 0;
   saverInputAt = 0;
   stagedPlaysVideo = false;
@@ -1491,12 +1536,14 @@ function onPowerChange(rawState) {
   var raw = (rawState && typeof rawState === 'object') ? (rawState.raw || rawState.state || rawState) : rawState;
   var state = power.mapState(raw);
   var isSS = power.isScreenSaver(state);
-  var enteredSS = isSS && !wasInScreenSaver;
+  var changed = isSS !== wasInScreenSaver;
+  var enteredSS = isSS && changed;
+  wasInScreenSaver = isSS;
   if (previewSession && (isSS ? previewSession.shown : !state.screenOn)) {
     closePreview(function () {});
   }
   var now = Date.now();
-  if (wasInScreenSaver && !isSS) {
+  if (changed && !isSS) {
     // Closing a fallback overlay is not a video cut by screenmanager.
     var hadFallback = !!fallbackSession;
     closeFallback();
@@ -1515,12 +1562,17 @@ function onPowerChange(rawState) {
     }
   }
   if (enteredSS) {
+    // tvpower now owns the same app. Closing it directly can strand LG
+    // in Screen Saver Ready. Keep the current video fallback and random pick.
+    if (launchedDirectly) {
+      console.log('screensaver: tvpower took over the directly launched screen saver');
+      setLaunched(false, true);
+    }
     saverStartedAt = now;
     watchingVideoSaver = slowSwitch() && !launchedDirectly && stagedSaverPlaysVideo();
     if (watchingVideoSaver) watchKeysFn(true);
   }
-  if (isSS !== wasInScreenSaver) watchPointerFn(isSS && stagedScreensaver() !== 'stock');
-  wasInScreenSaver = isSS;
+  if (changed) watchPointerFn(isSS && stagedScreensaver() !== 'stock');
   // Cover a race where video/web/index.html polled before tvpower reported Screen Saver,
   // and handle video-playing app savers (such as WebOS Aerial) that do not poll Glasshouse.
   if (enteredSS && !previewSession && stagedSupportsVideoFallback() && resolveVideoFallback()) {
@@ -2586,6 +2638,11 @@ function stopFrontWatch() {
   frontUnder = null;
 }
 
+function holdDuplicateStart() {
+  directHold.hold(DIRECT_HOLD_MS);
+  checkHoldAt = Date.now() + DIRECT_HOLD_MS / 2;
+}
+
 function startFrontWatch() {
   stopFrontWatch();
   var generation = launchGeneration;
@@ -2604,7 +2661,15 @@ function startFrontWatch() {
             return closeLaunched(function () {});
           }
         }
-        look(frontPollMs);
+        if (Date.now() >= checkHoldAt) {
+          checkHoldAt = Date.now() + DIRECT_HOLD_MS / 2;
+          screensaverRunning(function (running) {
+            if (!launchedDirectly || generation !== launchGeneration) return;
+            if (running) holdDuplicateStart();
+            else if (running === false) setLaunched(false);
+          });
+        }
+        if (generation === launchGeneration) look(frontPollMs);
       });
     }, delay);
     // Not what keeps the server, or a test, running.
@@ -2612,17 +2677,17 @@ function startFrontWatch() {
   })(0);
 }
 
-function setLaunched(on) {
+function setLaunched(on, handedToTv) {
   var was = launchedDirectly;
   if (on) {
     try { fs.writeFileSync(LAUNCHED_MARKER, '1\n', 'utf8'); }
     catch (e) { console.error('screensaver: could not record the launched screen saver: ' + e.message); }
   } else {
     unlinkQuiet(LAUNCHED_MARKER);
-    closeFallback();
-    fallbackFailedId = null;
-    if (was && !previewSession && isRandomEnabled()) {
-      advanceRandomSaver();
+    if (!handedToTv) {
+      closeFallback();
+      fallbackFailedId = null;
+      if (was && !previewSession && isRandomEnabled()) advanceRandomSaver();
     }
   }
   if (launchedDirectly === on) return;
@@ -2630,8 +2695,15 @@ function setLaunched(on) {
   if (on) launchedAt = Date.now();
   launchGeneration++;
   watchKeysFn(on || !!(previewSession && previewSession.shown));
-  if (on) startFrontWatch();
-  else stopFrontWatch();
+  if (on) {
+    // On a C1 the idle request can stall before LG reports Screen Saver
+    // when the same app is already showing after a manual start.
+    holdDuplicateStart();
+    startFrontWatch();
+  } else {
+    directHold.release();
+    stopFrontWatch();
+  }
   for (var i = 0; i < launchedListeners.length; i++) launchedListeners[i](on);
 }
 
@@ -2640,6 +2712,7 @@ function closeLaunched(cb) {
   if (closeCallbacks.length > 1) return;
   var generation = launchGeneration;
   lunaFn('com.webos.applicationManager/closeByAppId', { id: SCREENSAVER_APP_ID }, function (r) {
+    if (!r || !r.returnValue) console.log('screensaver: direct close ' + (r ? 'refused' : 'unanswered'));
     if (r && r.returnValue && generation === launchGeneration) setLaunched(false);
     var callbacks = closeCallbacks;
     closeCallbacks = [];
@@ -3214,7 +3287,7 @@ function launchScreensaverApp(cb) {
         lunaFn('com.webos.applicationManager/launch', { id: SCREENSAVER_APP_ID }, function (r) {
           var ok = !!(r && r.returnValue);
           if (ok) {
-            setLaunched(true);
+            if (!wasInScreenSaver) setLaunched(true);
             if (!previewSession && stagedSupportsVideoFallback() && resolveVideoFallback()) {
               videoBusyForSaver(function () {});
             }
@@ -3252,6 +3325,25 @@ function refusedAfterRequest(cb) {
   })();
 }
 
+// A refused request can pass through several steps without changing the
+// power state. Limit the trace to the manual start and direct fallback.
+function saverStep(pw) {
+  if (!pw || pw.returnValue === false) return 'no reply';
+  if (power.isScreenSaver(power.mapState(pw.state))) return 'Screen Saver';
+  if (pw.processing === 'Screen Saver Ready' || pw.processing === 'Request Screen Saver' ||
+      pw.processing === 'Screen On') return pw.processing;
+  if (pw.processing) return 'other transition';
+  return pw.state === 'Active' ? 'Active' : 'other state';
+}
+
+function powerReply(pw) {
+  if (!starting && !launchedDirectly) return;
+  var step = saverStep(pw);
+  if (step === lastSaverStep) return;
+  lastSaverStep = step;
+  console.log('screensaver: tvpower ' + step + (launchedDirectly ? ' during direct launch' : ' during start'));
+}
+
 // tvpower at "Screen Saver Ready" with no screen saver showing: where it stays,
 // it refuses every request until the TV restarts.
 function readyLingers(pw) {
@@ -3274,10 +3366,15 @@ function trigger(cb, startOnly) {
   showAgainTimer = null;
   if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (first) {
+    lastSaverStep = saverStep(first);
+    console.log('screensaver: ' + (startOnly ? 'start' : 'toggle') + ', tvpower ' + lastSaverStep +
+                ', direct=' + launchedDirectly);
     if (!readyLingers(first)) return withPower(first);
     // tvpower passes through it for a moment on the way to a screen saver.
     setTimeout(function () {
       lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (again) {
+        console.log('screensaver: tvpower after ready check: ' + saverStep(again) +
+                    ', direct=' + launchedDirectly);
         if (readyLingers(again)) return cb({ ok: false, error: STUCK_ERROR });
         withPower(again);
       });
@@ -3344,6 +3441,7 @@ function trigger(cb, startOnly) {
             if (r && r.returnValue) {
               return refusedAfterRequest(function (refused) {
                 if (!refused) return cb({ ok: true });
+                console.log('screensaver: tvpower accepted the request but returned to Screen On');
                 idlesaver.restore();
                 launchScreensaverApp(function (ok, error) {
                   cb(ok ? { ok: true } : {
@@ -3355,6 +3453,9 @@ function trigger(cb, startOnly) {
               });
             }
             idlesaver.restore();
+            console.log('screensaver: tvpower start ' + (!r ? 'unanswered' :
+              /busy/i.test(r.errorText || '') ? 'busy' :
+              r.errorText === 'Invalid State change Request' ? 'invalid state' : 'refused'));
             if (r && (r.errorText === 'Invalid State change Request' ||
                       (r.errorText && r.errorText.indexOf('screenSaverEnabled') !== -1))) {
               return launchScreensaverApp(function (launched, error) {
@@ -3631,11 +3732,13 @@ module.exports = {
   defaultRandomPool: defaultRandomPool,
   pickNextRandomSaver: pickNextRandomSaver,
   advanceRandomSaver: advanceRandomSaver,
+  powerReply: powerReply,
   onPowerChange: onPowerChange,
   stagedScreensaver: stagedScreensaver,
   restageScreensaver: restageScreensaver,
   screensaverEntities: screensaverEntities,
   screensaverEntityLabel: screensaverEntityLabel,
+  directActive: function () { return launchedDirectly; },
   launchedShowing: launchedShowing,
   launchedRunning: launchedRunning,
   onLaunchedChange: onLaunchedChange,

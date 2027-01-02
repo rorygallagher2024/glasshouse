@@ -6,7 +6,7 @@ The HDMI overview shows the TV’s sockets in number order, even if you move or 
 
 ## Glasshouse Input bar
 
-A row of your inputs over the picture. Under **The Input key opens**, choose **Glasshouse Input bar** in place of LG's list.
+A row of your inputs over the picture. Under **The Input key opens**, choose **Glasshouse Input bar** in place of LG's list. The settings below appear while any remote button opens the bar, including on a long press. Glasshouse remembers them when switching back to LG’s list.
 
 ![Glasshouse Input bar along the bottom of the picture: Live TV, Apple TV in focus with a green dot under it, PlayStation 5, Laptop and AirPlay](../screenshots/inputs-bar.jpg)
 
@@ -22,13 +22,15 @@ All three are off to begin with. The bar's colours are on the [Appearance tab](a
 
 ![The Input bar with Back to YouTube selected and Apple TV on HDMI 2 marked as the current input](../screenshots/inputs-bar-previous.png)
 
+A USB drive has an **Eject** tile beside it. Press **OK** on it, and unplug the drive once it says **Safe to remove**.
+
+![The Input bar with a USB drive called Holiday photos and its Eject tile highlighted](../screenshots/inputs-bar-eject.png)
+
 With six inputs or more, the bar uses two rows.
 
 ??? note "Which TVs have it"
 
-    It works on webOS 4 to 10. On webOS 2, it opens from a [Magic Remote button](remote.md#webos-2). On webOS 11, the Input button can open the bar on [specific TV and firmware combinations](../features-by-version.md#why-some-versions-are-not-offered). Choosing it there restarts the TV's screen, which takes about 35 seconds, and this happens again each time the TV starts.
-
-    On any webOS 11 TV, the **AI**, **Alexa** and **Home Hub** buttons can [open the bar](remote.md#webos-11) without that.
+    It works on webOS 4 to 11. On webOS 2, it opens from a [Magic Remote button](remote.md#webos-2).
 
 ## Your inputs
 
@@ -62,6 +64,10 @@ For each HDMI device you can see:
 
 USB shows the devices the TV recognises, their speed and how much current they can draw. On supported TVs, **USB power** opens [System → Power](advanced.md#usb-power) to choose which sockets switch off. A light or charger on USB doesn't appear, as it only takes power.
 
+Each USB drive is listed under the sockets with an **Eject** button. Unplug the drive once it says **Safe to remove**.
+
+![A USB drive called Holiday photos under the sockets, with its Eject button](../screenshots/inputs-usb-eject.png)
+
 ## No Signal screen
 
 Open **Inputs → No Signal screen** and choose a card. **In use** marks the screen shown when the input loses its signal.
@@ -94,4 +100,4 @@ You see this section only where one of them works.
 
 ## If this tab is empty
 
-On webOS 11, or on TVs without the Input bar, there may be nothing to change here while **LG Home** is in use. Choosing a [Glasshouse launcher](launchers.md) brings back **Your inputs**.
+On TVs without the Input bar, there may be nothing to change here while **LG Home** is in use. Choosing a [Glasshouse launcher](launchers.md) brings back **Your inputs**.

@@ -292,6 +292,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return haBarModule.state(function (r) {
       if (r && homeModule && homeModule.surfaceTone) r.surfaceTone = homeModule.surfaceTone();
       if (r && homeModule && homeModule.transparentBars) r.transparentBars = homeModule.transparentBars();
+      if (r && homeModule && homeModule.animateOverlays) r.animate = homeModule.animateOverlays();
       if (r && homeModule && homeModule.smoothScroll) r.smoothScroll = homeModule.smoothScroll();
       if (r && barLocale !== null) r.text = haBarModule.barText(barLocale);
       // For the dates under a graph, which the browser words itself.
@@ -335,6 +336,13 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return send(res, 200, JSON.stringify({ ok: homebarModule.openLgHome() }));
   }
+  // The Input bar's Eject tile beside a USB drive.
+  if (pathname === '/api/bar/eject' && req.method === 'POST' && homeModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      homeModule.ejectDrive(String(body && body.id || ''), function (r) { send(res, 200, JSON.stringify(r)); });
+    });
+  }
   if (pathname === '/api/bar/closed' && req.method === 'GET' && barPressModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     barPressModule.closed(String(u.query.app || ''), Number(u.query.press));
@@ -367,6 +375,12 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
   if (pathname === '/api/remotekeys/sound-output' && req.method === 'POST' && remoteKeysModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     remoteKeysModule.soundOutputFromPress();
+    return send(res, 200, JSON.stringify({ ok: true }));
+  }
+  // The key filter's AirPlay key. The TV only.
+  if (pathname === '/api/remotekeys/airplay' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    remoteKeysModule.openAirPlayFromPress();
     return send(res, 200, JSON.stringify({ ok: true }));
   }
   // The key filter's Ambient light key: PicCap toggled here, as the dashboard does. The TV only.

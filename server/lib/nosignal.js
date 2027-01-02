@@ -373,6 +373,11 @@ function iconBlock(indent, dynamic) {
 // An input on screen, which restarting the input app would blank.
 var INPUT_IN_FRONT = /^com\.webos\.app\.(hdmi|externalinput|livetv|inputcommon|livemenuplayer|livezoom|acrhdmi|adhdmi)/;
 var RETRY_MS = 60000;
+// A player changing its video mode leaves the input empty for a second or two,
+// and one starting from off for about 25 s, so the input has to be empty at each
+// look for a minute before it is restarted (#3162).
+var EMPTY_AGAIN_MS = 10000;
+var EMPTY_LOOKS = 7;
 // After the restart on webOS 9, SAM learns the input closed about 1 s later and
 // opens Home; an input launched before then is closed with it (a C2). So the
 // input is opened again once Home is in front, or after REOPEN_WAIT_MS where
@@ -387,6 +392,7 @@ var stateDir = '/var/lib/tvweb';
 var userNoSignalsDir = USER_NOSIGNALS_DIR;
 var appQml = APP_QML;
 var retryMs = RETRY_MS;
+var emptyAgainMs = EMPTY_AGAIN_MS;
 var reopenPollMs = REOPEN_POLL_MS;
 var reopenWaitMs = REOPEN_WAIT_MS;
 var mountinfo = '/proc/self/mountinfo';
@@ -640,7 +646,7 @@ function readCustomDir(dir, id) {
     if (wrong) return problem(wrong);
     sources.push(src);
   }
-  entry.cautions = qmlcheck.reaches(sources.join('\n'));
+  entry.cautions = qmlcheck.reachesFiles(sources);
   return entry;
 }
 
@@ -823,6 +829,7 @@ function init(opts) {
   skipSavers = Array.isArray(opts.skipSavers) ? opts.skipSavers : [];
   saverCache = null;
   retryMs = opts.retryMs || RETRY_MS;
+  emptyAgainMs = opts.emptyAgainMs || EMPTY_AGAIN_MS;
   reopenPollMs = opts.reopenPollMs || REOPEN_POLL_MS;
   reopenWaitMs = opts.reopenWaitMs || REOPEN_WAIT_MS;
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
@@ -1123,6 +1130,8 @@ function restartWhenFree() {
     retryTimer = setTimeout(check, retryMs);
     if (retryTimer.unref) retryTimer.unref();
   };
+  // The input in front at the last look, where that found nothing coming in, and how many looks running.
+  var emptyInput = '', emptyLooks = 0;
   // reopen: the input in front. On webOS 9 (a C2) the input closes with the
   // input app and Home opens about 1 s later; an input launched before that is
   // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
@@ -1174,6 +1183,9 @@ function restartWhenFree() {
   };
   var check = function () {
     retryTimer = null;
+    var wasEmpty = emptyInput, looks = emptyLooks + 1;
+    emptyInput = '';
+    emptyLooks = 0;
     if (!restartPending) return;
     ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
       var appId = r && typeof r.appId === 'string' ? r.appId : '';
@@ -1201,6 +1213,15 @@ function restartWhenFree() {
           if (!restartPending) return;
           if (!inputs || !Array.isArray(inputs.devices)) return wait('the input manager has not said which inputs have a picture');
           if (!nothingComingIn(inputs, appId)) return wait(appId + ', in front, has a picture');
+          if (wasEmpty !== appId) looks = 1;
+          if (looks < EMPTY_LOOKS) {
+            if (retryTimer) return;
+            emptyInput = appId;
+            emptyLooks = looks;
+            retryTimer = setTimeout(check, emptyAgainMs);
+            if (retryTimer.unref) retryTimer.unref();
+            return;
+          }
           // Asked again just before: on a wake, Glasshouse Home opens over the
           // input a few seconds in, and reopening the input then puts it back
           // over Home, which a webOS 11.2 C3 left unable to open until the

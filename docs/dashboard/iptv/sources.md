@@ -1,10 +1,10 @@
 # TV and radio sources
 
-A source is where channels come from. Add as many as you like under **TV & Radio → Settings → Sources**.
+A source is where channels come from. Add up to eight under **TV & Radio → Settings → Sources**.
 
 | Source | What you need |
 | :-- | :-- |
-| **M3U link** | A playlist address from your provider, and a guide link if there is one |
+| **M3U link** | A playlist address from your provider, and a guide link if there is one. A link to a [single stream](#a-single-stream) works too. |
 | **Xtream login** | The server, user name and password. The guide is included. |
 | **[HDHomeRun](#hdhomerun)** | The tuner's address |
 | **[Satellite tuner](#satellite-tuner-enigma2)** | The address of an Enigma2 receiver |
@@ -18,6 +18,10 @@ Each source shows its number of channels and when it was last read. An Xtream lo
 
 > [!TIP]
 > Some free channels play only in their own country, or go offline. [Check channels](channels.md#hide-channels-that-do-not-work) finds and hides them. Glasshouse does not run or check the [Free-TV](https://github.com/Free-TV/IPTV) and [iptv-org](https://github.com/iptv-org/iptv) lists.
+
+## A single stream
+
+To add one channel, paste its `.m3u8` link as an **M3U link** and type the channel's name under **Name on the row**. It becomes a source with that one channel. For more than a few, put them in a playlist of your own, as each link uses one of the eight sources.
 
 ## Keeping sources up to date
 
@@ -57,7 +61,12 @@ If a playlist can't be reached, the channels you had stay. If a login is refused
 
 ## Internet radio
 
-Press **Add internet radio** and pick a country, or **Worldwide (top 200)**. Glasshouse adds up to 200 working stations from [Radio Browser](https://www.radio-browser.info/), with their logos, grouped by genre.
+Press **Add internet radio**. Stations come from [Radio Browser](https://www.radio-browser.info/), a free community directory, with their logos.
+
+* **Most popular** adds up to 1,000 working stations from one country, or from around the world, grouped by genre. Pick the ones you want in **Manage channels**. They stay in your lineup even when they are no longer among the most popular. If you add a whole genre, its stations change with the list.
+* **Choose your own** lets you search by name and add up to 200 stations one by one. They go straight into your lineup. Press **Edit** on the source to change them later.
+
+![Choosing your own radio stations](../../screenshots/iptv-radio-stations.jpg){ width="480" }
 
 ## HDHomeRun
 
@@ -105,7 +114,8 @@ They keep the TV's own numbers, and have a **Satellite**, **Aerial**, **Cable** 
 | :-- | :-: | :-: |
 | Channel up and down goes through all your channels | ➖ | ✅ |
 | Preview in the guide | ➖ | ✅ |
-| Subtitles and a choice of sound track | ✅ | ➖ |
+| Subtitles | ✅ | ✅ |
+| A choice of sound track | ✅ | ➖ |
 | Red button | ✅ | ➖ |
 | Your picture settings for TV channels | ✅ | ➖ |
 

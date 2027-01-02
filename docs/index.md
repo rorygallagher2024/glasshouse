@@ -61,7 +61,7 @@ Shorter bars mean less waiting. These are median opening times with Glasshouse S
 * **webOS**: 2.2 through 11 (LG's webOS 26) confirmed. [Compare LG’s version numbers and year names](tested-tvs.md#webos-version-numbers).
 * **Panels**: OLED and LCD. Panel readings and burn-in protections depend on the model. OLED Care is hidden on LCD TVs.
 * **Access**: A rooted TV with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) and SSH or telnet for installation. Local controls work without internet access.
-* **Tested hardware**: more than 120 TVs, from 2015 to 2026. [Find yours](tested-tvs.md)
+* **Tested hardware**: more than 150 TVs, from 2015 to 2026. [Find yours](tested-tvs.md)
 
 <div id="screenshots"></div>
 

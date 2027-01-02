@@ -7,6 +7,7 @@ var fs = require('fs');
 var os = require('os');
 var path = require('path');
 var services = require('../server/lib/services');
+var waitFor = require('./wait-for').waitFor;
 
 console.log('Running test-services.js ...');
 
@@ -136,7 +137,7 @@ console.log('Running test-services.js ...');
     if (cmd === 'umount') fs.writeFileSync(mounts, fs.readFileSync(mounts, 'utf8').split('\n').filter(function (l) { return l.split(' ')[1] !== args[0]; }).join('\n'));
     setImmediate(function () { cb(null, '', ''); });
   }
-  services.init({ stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, run: fakeRun });
+  services.init({ stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, mountInfo: path.join(dir, 'mountinfo'), run: fakeRun });
   assert.deepEqual(services.stubTargets().indexOf(target) !== -1, true, 'the uninstall knows where to unmount');
   services.getServices(function (r) {
     // Switched from the Devices section as Network device scans, beside LG's Auto device detection.
@@ -181,7 +182,7 @@ function testRetiredStub() {
     calls.push([cmd].concat(args).join(' '));
     setImmediate(function () { cb(null, '', ''); });
   }
-  services.init({ stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, run: fakeRun });
+  services.init({ stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, mountInfo: path.join(dir, 'mountinfo'), run: fakeRun });
   setImmediate(function () {
     assert.ok(calls.indexOf('umount ' + root + prog) !== -1, 'unmounted: ' + calls.join('; '));
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'disabled_services.json'), 'utf8')), ['iconnectivity'], 'taken off the switched-off list, the rest kept');
@@ -202,7 +203,7 @@ function testStartCall() {
   fs.writeFileSync(target, 'lg');
   fs.writeFileSync(mounts, '');
   services.init({
-    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, stopWaitMs: 5,
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, mountInfo: path.join(dir, 'mountinfo'), stopWaitMs: 5,
     luna: function (uri, params, cb) { did.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
     run: function (cmd, args, cb) {
       did.push(cmd);
@@ -223,7 +224,7 @@ function testStartCall() {
         assert.deepEqual(did, ['mount', 'umount', 'com.webos.service.sportsalarm/start'], 'called once it is back');
         services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
         console.log('  ✓ sports alerts are held down, and started again when switched back on');
-        testStopLeftoverUnitProcess();
+        testOthersMountsKept(testVoiceAnsweredFor);
       });
     });
   });
@@ -234,44 +235,284 @@ function testUpdaterHeldDown() {
   var dir = path.join(os.tmpdir(), 'tvweb-services-updater-' + process.pid);
   var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts'), tDir = path.join(dir, 'transient');
   [dir, initDir, root, root + '/usr', root + '/usr/sbin', root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system'].forEach(function (d) { fs.mkdirSync(d); });
-  var target = root + '/usr/sbin/update', mask = path.join(tDir, 'update.service'), cmds = [], pids = [77];
+  var target = root + '/usr/sbin/update', mask = path.join(tDir, 'update.service'), cmds = [], pids = [77], killed = [];
+  var standin = path.join(dir, 'service-standin'), answers = path.join(dir, 'standin-update.conf');
   fs.writeFileSync(target, 'lg');
+  fs.writeFileSync(path.join(dir, 'standin-bin'), 'answers');
   fs.writeFileSync(root + '/etc/systemd/system/update.service', '[Unit]\n');
   fs.writeFileSync(mounts, '');
   services.init({
-    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, transientDir: tDir,
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, mountInfo: path.join(dir, 'mountinfo'), transientDir: tDir,
     lsmUnitPaths: [], reloadFlag: path.join(dir, 'reload'), systemctl: '/fake/systemctl', stopWaitMs: 5,
+    standinBin: path.join(dir, 'standin-bin'), procRoot: path.join(dir, 'proc'),
+    luna: function (uri, params, cb) { cb({ returnValue: true, firmwareVersion: '05.50.70' }); },
     run: function (cmd, args, cb) {
       cmds.push([cmd].concat(args).join(' '));
-      if (cmd === 'mount') fs.writeFileSync(mounts, 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n');
-      if (cmd === 'umount') fs.writeFileSync(mounts, '');
+      // A bind mount shows the same file at both paths, as a hard link does.
+      if (cmd === 'mount') {
+        fs.writeFileSync(mounts, 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n');
+        fs.unlinkSync(args[2]);
+        fs.linkSync(args[1], args[2]);
+      }
+      if (cmd === 'umount') { fs.writeFileSync(mounts, ''); fs.unlinkSync(args[1]); fs.writeFileSync(args[1], 'lg'); }
       setImmediate(function () { cb(null, '', ''); });
     },
     running: function () { return pids.length ? { update: pids.slice() } : {}; },
-    kill: function () { pids = []; }
+    kill: function (pid) { killed.push(pid); pids = []; }
   });
   services.toggleService('lgupdater', true, function (listed) {
     assert.strictEqual(listed.ok, false, 'not one of the listed services');
     services.switchHidden('lgupdater', true, function (off) {
       assert.strictEqual(off.ok, true);
       assert.deepEqual(pids, [], 'the one running is stopped');
-      assert.deepEqual(cmds, ['mount --bind ' + path.join(dir, 'service-stub') + ' ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl stop --no-block update.service']);
+      assert.deepEqual(cmds, ['mount --bind ' + standin + ' ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl stop --no-block update.service']);
+      assert.strictEqual(fs.readFileSync(standin, 'utf8'), 'answers', 'a copy, so an update can replace the program');
+      assert.ok(fs.statSync(standin).mode & 64, 'that can run');
+      var says = {};
+      fs.readFileSync(answers, 'utf8').trim().split('\n').forEach(function (line) { says[line.split(' ')[0]] = JSON.parse(line.slice(line.indexOf(' ') + 1)); });
+      assert.strictEqual(says.getExpertMode.expertMode, false);
+      assert.strictEqual(says.getVersion.version, 89157633, 'as LG\'s own updater gives it for 05.50.70');
+      assert.strictEqual(says.getCurrentSWInformation.major_ver + '.' + says.getCurrentSWInformation.minor_ver, '05.50.70');
+      assert.strictEqual(services.standinAnswers('').trim().split('\n').length, 1, 'no made-up version without the firmware');
       assert.strictEqual(fs.readlinkSync(mask), '/dev/null', 'its unit masked');
       var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
       var held = hook.indexOf('mount --bind "'), ended = hook.indexOf('killall -q "update"');
+      assert.ok(hook.indexOf('mount --bind "' + standin + '" "' + target) === held && hook.indexOf('mount --bind "' + path.join(dir, 'service-stub')) > held, 'the stand-in first, the plain stub if it is missing');
       assert.ok(held !== -1 && ended > held && ended < hook.indexOf('daemon-reload'), 'at boot held first, then ended, before the slow reload: ' + hook);
       assert.ok(hook.indexOf('systemctl stop --no-block "update.service"') !== -1 && hook.indexOf('initctl stop "update"') !== -1, 'on systemd and on upstart');
+      // The stand-in running as pid 88, and something else as 99.
+      ['', '/88', '/99'].forEach(function (p) { fs.mkdirSync(path.join(dir, 'proc') + p); });
+      fs.linkSync(standin, path.join(dir, 'proc', '88', 'exe'));
+      fs.writeFileSync(path.join(dir, 'proc', '99', 'exe'), 'other');
       cmds = [];
+      killed = [];
       services.switchHidden('lgupdater', false, function (on) {
         assert.strictEqual(on.ok, true);
-        assert.deepEqual(cmds, ['umount ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl start --no-block update.service']);
+        assert.deepEqual(killed, [88], 'the stand-in is ended, so LG\'s own updater answers again');
+        assert.deepEqual(cmds, ['umount -l ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl start --no-block update.service']);
         assert.strictEqual(fs.existsSync(mask), false, 'unmasked');
         assert.strictEqual(fs.existsSync(path.join(initDir, '20-tvweb-services')), false, 'nothing left at boot');
-        services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
-        console.log('  ✓ LG\'s updater is held down with its unit, at the switch and at boot, and put back');
-        testStartCall();
+        console.log('  ✓ LG\'s updater is held down with its unit, at the switch and at boot, answered for, and put back');
+        testStandinReplacesStub(dir, target, mounts, cmds);
       });
     });
+  });
+}
+
+// A TV that starts this version with the plain stub of an earlier one still mounted gets the stand-in (#2982).
+function testStandinReplacesStub(dir, target, mounts, cmds) {
+  var old = path.join(dir, 'service-stub'), info = path.join(dir, 'mountinfo');
+  fs.writeFileSync(old, '#!/bin/sh\nexit 0\n');
+  fs.unlinkSync(target);
+  fs.linkSync(old, target);
+  fs.writeFileSync(mounts, 'tmpfs ' + target + ' tmpfs rw 0 0\n');
+  fs.writeFileSync(info, '100 56 179:55 ' + old + ' ' + target + ' rw,relatime shared:1 - ext4 /dev/root rw\n');
+  fs.writeFileSync(path.join(dir, 'disabled_services.json'), '["lgupdater"]');
+  cmds.length = 0;
+  services.init({ stateDir: dir, mountInfo: info, standinBin: path.join(dir, 'standin-bin') });
+  waitFor(function () {
+    return cmds.filter(function (c) { return /^u?mount/.test(c); }).length >= 2;
+  }, function () {
+    var mountsMade = cmds.filter(function (c) { return /^u?mount/.test(c); });
+    assert.deepEqual(mountsMade, ['umount -l ' + target, 'mount --bind ' + path.join(dir, 'service-standin') + ' ' + target]);
+    cmds.length = 0;
+    services.init({ stateDir: dir, mountInfo: info, standinBin: path.join(dir, 'standin-bin') });
+    setTimeout(function () {
+      assert.deepEqual(cmds.filter(function (c) { return /^u?mount/.test(c); }), [], 'and is left alone at the next start');
+      services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, luna: null, stopWaitMs: 500 });
+      console.log('  ✓ the plain stub of an earlier version gives way to the stand-in');
+      testStartCall();
+    }, 100);
+  }, 'stand-in replacing stub');
+}
+
+function removeTree(at) {
+  if (!fs.lstatSync(at).isDirectory()) return fs.unlinkSync(at);
+  fs.readdirSync(at).forEach(function (name) { removeTree(path.join(at, name)); });
+  fs.rmdirSync(at);
+}
+
+// Another tool's mounts over the same programs are not Glasshouse's to take off, whichever way its own switches are.
+function testOthersMountsKept(next) {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-others-' + process.pid), root = path.join(dir, 'root'), sbin = root + '/usr/sbin/';
+  var mounts = path.join(dir, 'mounts'), info = path.join(dir, 'mountinfo'), did = [];
+  [dir, root, root + '/usr', root + '/usr/sbin', root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', path.join(dir, 'proc')].forEach(function (d) { fs.mkdirSync(d); });
+  ['voiceconductor', 'voiceinput', 'sportsalarm'].forEach(function (n) { fs.writeFileSync(sbin + n, 'lg'); });
+  ['voiceconductor', 'voiceinput'].forEach(function (n) { fs.writeFileSync(root + '/etc/systemd/system/' + n + '.service', '[Unit]\n'); });
+  fs.writeFileSync(path.join(dir, 'standin-bin'), 'answers');
+  // Each program with the files mounted over it, the last on top.
+  function mounted(list) {
+    var lines = [], rows = [];
+    Object.keys(list).forEach(function (n) {
+      list[n].forEach(function (file, i) {
+        lines.push('/dev/root ' + sbin + n + ' ext4 rw 0 0');
+        rows.push((100 + i) + ' 56 179:55 ' + file + ' ' + sbin + n + ' rw,relatime shared:1 - ext4 /dev/root rw');
+      });
+    });
+    fs.writeFileSync(mounts, lines.concat('').join('\n'));
+    fs.writeFileSync(info, rows.concat('').join('\n'));
+  }
+  var theirs = '/var/lib/webosbrew/lifesgoodwithoutspying.stub', mine = '/var/lib/' + path.basename(dir) + '/';
+  function start() {
+    did = [];
+    services.init({
+      stateDir: dir, initDir: path.join(dir, 'init.d'), stubRoot: root, mounts: mounts, mountInfo: info, transientDir: path.join(dir, 'transient'),
+      procRoot: path.join(dir, 'proc'), lsmUnitPaths: [], reloadFlag: path.join(dir, 'reload'), systemctl: '/fake/systemctl', stopWaitMs: 2,
+      standinBin: path.join(dir, 'standin-bin'), running: function () { return {}; }, kill: function () {}, spawn: function (program) { did.push('started ' + path.basename(program)); },
+      run: function (cmd, args, cb) {
+        if (/mount$/.test(cmd)) did.push(path.basename(cmd) + ' ' + path.basename(args[args.length - 1]));
+        setImmediate(function () { cb(null, '', ''); });
+      }
+    });
+  }
+  function targets() { return services.stubTargets().map(function (t) { return path.basename(t); }); }
+  mounted({ voiceconductor: [theirs], voiceinput: [theirs], sportsalarm: [theirs] });
+  start();
+  setTimeout(function () {
+    assert.deepEqual(did, [], 'a start with nothing switched off leaves them');
+    assert.ok(targets().indexOf('voiceconductor') === -1 && targets().indexOf('sportsalarm') === -1, 'nor does an uninstall take them');
+    assert.ok(targets().indexOf('livepick') !== -1, 'the rest are still undone');
+    services.toggleService('voice', true, function () {
+      services.toggleService('voice', false, function () {
+        services.toggleService('sportsalarm', true, function () {
+          services.toggleService('sportsalarm', false, function () {
+            assert.deepEqual(did, [], 'switched on and off here, they stay too');
+            // Glasshouse's own, left by an earlier run: its file still there, or deleted since. Another's on top of one is left.
+            mounted({ voiceconductor: [mine + 'voiceconductor-standin'], voiceinput: [mine + 'voiceinput-standin//deleted'] });
+            start();
+            setTimeout(function () {
+              assert.deepEqual(did, ['umount voiceconductor', 'umount voiceinput']);
+              mounted({ voiceconductor: [mine + 'voiceconductor-standin', theirs], voiceinput: [theirs, mine + 'voiceinput-standin'] });
+              start();
+              setTimeout(function () {
+                assert.deepEqual(did, ['umount voiceinput'], 'only the one on top counts');
+                services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, luna: null, stopWaitMs: 500 });
+                removeTree(dir);
+                console.log('  \u2713 mounts of another tool over the same programs are left alone');
+                next();
+              }, 150);
+            }, 150);
+          });
+        });
+      });
+    });
+  }, 150);
+}
+
+// LG's voice services switched off are still answered for: without that LG's Settings fails behind its Network page.
+function testVoiceAnsweredFor() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-voice-answers-' + process.pid);
+  var root = path.join(dir, 'root'), sbin = root + '/usr/sbin/', mounts = path.join(dir, 'mounts'), proc = path.join(dir, 'proc');
+  [dir, proc, root, root + '/usr', root + '/usr/sbin', root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system'].forEach(function (d) { fs.mkdirSync(d); });
+  var names = ['voiceconductor', 'voiceinput'];
+  // What runs, and what is mounted, by name; the stand-ins are in proc.
+  var lg = { voiceconductor: [50], voiceinput: [60] }, mounted = {}, pid = 200, log = [], kept = [];
+  names.forEach(function (n) {
+    fs.writeFileSync(sbin + n, 'lg');
+    fs.writeFileSync(root + '/etc/systemd/system/' + n + '.service', '[Unit]\n');
+  });
+  fs.writeFileSync(mounts, '');
+  fs.writeFileSync(path.join(dir, 'standin-bin'), 'answers');
+  function standins() {
+    return fs.readdirSync(proc).map(function (p) { return fs.readFileSync(path.join(proc, p, 'name'), 'utf8'); }).sort().join(' ');
+  }
+  function writeMounts() { fs.writeFileSync(mounts, Object.keys(mounted).map(function (t) { return 'tmpfs ' + t + ' tmpfs rw 0 0\n'; }).join('')); }
+  function own() { return log.filter(function (l) { return !/systemctl/.test(l); }); }
+  // applyKept's settling wait alone does not keep Node running.
+  var awake = setInterval(function () {}, 1000);
+  var opts = {
+    stateDir: dir, initDir: path.join(dir, 'init.d'), stubRoot: root, mounts: mounts, mountInfo: path.join(dir, 'mountinfo'), transientDir: path.join(dir, 'transient'), procRoot: proc,
+    lsmUnitPaths: [], reloadFlag: path.join(dir, 'reload'), systemctl: '/fake/systemctl', stopWaitMs: 2, keepSettleMs: 2,
+    standinBin: path.join(dir, 'standin-bin'), kept: function () { return kept; },
+    luna: function (uri, params, cb) { cb({ returnValue: true }); },
+    run: function (cmd, args, cb) {
+      var what = [path.basename(cmd)].concat(args).join(' '), at = args[args.length - 1];
+      log.push(what.split(dir).join(''));
+      if (cmd === 'mount') { mounted[at] = true; fs.unlinkSync(at); fs.linkSync(args[1], at); writeMounts(); }
+      if (cmd === 'umount') { delete mounted[at]; fs.unlinkSync(at); fs.writeFileSync(at, 'lg'); writeMounts(); }
+      names.forEach(function (n) {
+        if (what.indexOf(n + '.service') === -1) return;
+        if (/ (re)?start /.test(what)) {
+          assert.strictEqual(fs.readFileSync(sbin + n, 'utf8'), 'lg', 'the unit starts LG\'s own ' + n);
+          lg[n] = [++pid];
+        }
+        // The first stop is left to the signals.
+        if (/ stop /.test(what) && lg[n][0] > 100) lg[n] = [];
+      });
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return lg; },
+    kill: function (p) {
+      var at = path.join(proc, String(p));
+      if (!fs.existsSync(at)) { names.forEach(function (n) { if (lg[n].indexOf(p) !== -1) { lg[n] = []; log.push('lg ended ' + n); } }); return; }
+      log.push('ended ' + fs.readFileSync(path.join(at, 'name'), 'utf8'));
+      fs.unlinkSync(path.join(at, 'exe'));
+      fs.unlinkSync(path.join(at, 'name'));
+      fs.rmdirSync(at);
+    },
+    spawn: function (program, args) {
+      var n = path.basename(program), at = path.join(proc, String(++pid));
+      assert.strictEqual(lg[n].length, 0, 'only once LG\'s own has let the name go');
+      assert.deepEqual([program].concat(args), [sbin + n, path.join(dir, 'standin-' + n + '.conf'), 'com.webos.service.' + n]);
+      log.push('started ' + n);
+      fs.mkdirSync(at);
+      fs.linkSync(program, path.join(at, 'exe'));
+      fs.writeFileSync(path.join(at, 'name'), n);
+    }
+  };
+  services.init(opts);
+  services.toggleService('voice', true, function () {
+    assert.strictEqual(standins(), 'voiceconductor voiceinput');
+    var line = fs.readFileSync(path.join(dir, 'standin-voiceconductor.conf'), 'utf8').trim();
+    assert.strictEqual(line.split(' ')[0], 'getSupportedLanguages');
+    assert.deepEqual(JSON.parse(line.slice(line.indexOf(' ') + 1)), { returnValue: true, voiceLanguages: {}, voiceEngines: {} });
+    assert.strictEqual(fs.readFileSync(path.join(dir, 'standin-voiceinput.conf'), 'utf8'), '', 'voiceinput refuses every call');
+    names.forEach(function (n) { assert.ok(services.stubTargets().indexOf(sbin + n) !== -1, n + ' unmounted by the uninstall'); });
+    log = [];
+    // The server starting again finds them there, and an update's program takes their place.
+    services.init(opts);
+    setTimeout(function () {
+      assert.deepEqual(own(), [], 'left alone at the next start');
+      fs.writeFileSync(opts.standinBin, 'newer');
+      services.init(opts);
+      waitFor(function () {
+        return standins() === 'voiceconductor voiceinput' &&
+          fs.readFileSync(sbin + 'voiceconductor', 'utf8') === 'newer' &&
+          fs.readFileSync(sbin + 'voiceinput', 'utf8') === 'newer';
+      }, function () {
+        assert.deepEqual(own().slice(0, 4), ['ended voiceconductor', 'umount -l /root/usr/sbin/voiceconductor',
+          'mount --bind /voiceconductor-standin /root/usr/sbin/voiceconductor', 'started voiceconductor']);
+        assert.strictEqual(standins(), 'voiceconductor voiceinput');
+        assert.strictEqual(fs.readFileSync(sbin + 'voiceinput', 'utf8'), 'newer');
+        log = [];
+        // Home Assistant voice needs LG's voiceinput, and the assistant beside it as that starts.
+        kept = ['voiceinput.service'];
+        services.applyKept(function () {
+          var order = log.join('; ');
+          var ended = order.indexOf('ended voiceconductor'), lent = order.indexOf('start voiceconductor.service'), back = order.indexOf('started voiceconductor');
+          assert.ok(ended !== -1 && ended < lent && lent < back, order);
+          assert.strictEqual(standins(), 'voiceconductor', 'voiceinput is LG\'s own');
+          kept = [];
+          services.applyKept(function () {
+            assert.strictEqual(standins(), 'voiceconductor voiceinput', 'answered for again: ' + log.join('; '));
+            // Remote keys holds the assistant as well: it is answered for until both let go.
+            services.switchHidden('voiceconductor', true, function () {
+              services.toggleService('voice', false, function () {
+                assert.strictEqual(standins(), 'voiceconductor', 'still held by Remote keys');
+                services.switchHidden('voiceconductor', false, function () {
+                  assert.strictEqual(standins(), '');
+                  names.forEach(function (n) { assert.strictEqual(fs.readFileSync(sbin + n, 'utf8'), 'lg', 'LG\'s own ' + n + ' is back'); });
+                  services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, luna: null, stopWaitMs: 500 });
+                  clearInterval(awake);
+                  console.log('  ✓ LG\'s voice services are answered for while they are held, and put back');
+                  testStopLeftoverUnitProcess();
+                });
+              });
+            });
+          });
+        });
+      }, 'voice stand-ins replaced with newer binary');
+    }, 100);
   });
 }
 
@@ -533,11 +774,11 @@ function testLsmReadyHeldOverReload() {
       assert.strictEqual(atReload[0].flag, true, 'the flag is up during the reload');
       assert.ok(/^ConditionPathExists=!.*tvweb-daemon-reload$/m.test(atReload[0].conf), atReload[0].conf);
       assert.strictEqual(fs.existsSync(flag), true, 'and still up just after it');
-      setTimeout(function () {
+      waitFor(function () { return !fs.existsSync(flag); }, function () {
         assert.strictEqual(fs.existsSync(flag), false, 'down once the hold is over');
         console.log('  ✓ LG\'s lsm-ready is held off while a reload of ours settles (#2080)');
         testUploaddBlockedHelper(done);
-      }, 80);
+      }, 'daemon-reload hold flag cleared');
     });
   });
 }
@@ -592,7 +833,7 @@ function testLivepickPlusStub(finish) {
   fs.writeFileSync(mounts, '');
   var did = [], pids = [91];
   services.init({
-    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, stopWaitMs: 5, systemctl: null,
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, mountInfo: path.join(dir, 'mountinfo'), stopWaitMs: 5, systemctl: null,
     luna: function (uri, params, cb) { did.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
     run: function (cmd, args, cb) {
       did.push([cmd].concat(args).join(' '));

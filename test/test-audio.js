@@ -571,6 +571,66 @@ add('Realtek reads HDMI incoming codec and kHz sample rate from driver files', f
   assert.deepEqual(st.live.input, { codec: 'PCM', sampleRate: 48000 });
 });
 
+[['an app', 'default', false], ['HDMI', 'hdmi1', true]].forEach(function (pair) {
+  add('webOS 6 without the input service: a silent HDMI driver while ' + pair[0] + ' is on', function () {
+    c9Setup();
+    responses['com.webos.service.settings/getSystemSettings'].dimension = { input: pair[1] };
+    mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=0\nAudioData=0\nCodec=UNKNOWN\nSamplingRate=0\n';
+    mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'AdecPortNum=1\nStart=0\nConnect=HDMI_PORT0\n';
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(st.live.input, null);
+    assert.strictEqual(st.live.inputReadable, pair[2]);
+  });
+});
+
+var c1Graph = fs.readFileSync(__dirname + '/fixtures/audio-c1-ddp-atmos.txt', 'utf8');
+function c1Setup(graph) {
+  c9Setup();
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { input: 'default' };
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=0\nAudioData=0\nCodec=UNKNOWN\nSamplingRate=0\n';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = graph;
+}
+add('C1 (webOS 6) graph without codec names still identifies Dolby Digital Plus with Atmos', function () {
+  c1Setup(c1Graph);
+}, function (code, st) {
+  assert.strictEqual(st.live.inputReadable, true);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital Plus', immersive: 'Dolby Atmos', sampleRate: 48000 });
+  assert.deepEqual(st.live.signal, { bitrateKbps: 760 });
+});
+add('a second C1 read straight after, with the byte counts reset, still shows it playing', function () {
+  c1Setup(c1Graph.replace(/passed:\d+/g, 'passed:0'));
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'Dolby Digital Plus');
+});
+add('a C1 decoder nothing passes through is not reported as playing', function () {
+  c1Setup(c1Graph.replace(/passed:\d+/g, 'passed:0').replace(/02760002/g, '02760003'));
+}, function (code, st) {
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, false);
+  assert.strictEqual(st.live.inputReadable, true, 'a loaded decoder with nothing passing is silence, as in a pause');
+});
+add('a C1 app with no decoder loaded leaves the input unknown', function () {
+  c1Setup('digraph {\n rankdir="LR";\n}\n');
+}, function (code, st) {
+  assert.strictEqual(st.live.inputActive, false);
+  assert.strictEqual(st.live.inputReadable, false);
+});
+// Decoder name and byte counts from a C1 playing YouTube, in dec_ddp's port labels.
+add('C1 dec_opus is named Opus', function () {
+  c1Setup(c1Graph.replace(/dec_ddp([_:])02760002/g, 'dec_opus$102650002').replace(/passed:731136/g, 'passed:125398')
+    .replace('passed:11827260', 'passed:11059200').replace(/,\\l +atmos=\(bool\)true/g, ''));
+}, function (code, st) {
+  assert.deepEqual(st.live.input, { codec: 'Opus', sampleRate: 48000 });
+  assert.deepEqual(st.live.signal, { bitrateKbps: 139 });
+});
+add('a C1 dec_ddp stream without Atmos plays in a format not reported', function () {
+  c1Setup(c1Graph.replace(/atmos=\(bool\)true/g, 'atmos=(bool)false'));
+}, function (code, st) {
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, true);
+});
+
 add('HDMI_PORT driver fallback preserves Hz sample rate', function () {
   c9Setup();
   mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=PCM\nSamplingRate=48000\nN=6144\nCTS=148500\n';
@@ -730,6 +790,17 @@ add('the HDMI driver path names no port and leaves ARC output codec to the guard
   assert.strictEqual(code, 200);
   assert.deepEqual(st.live.signal, { channels: 6 });
   assert.strictEqual(st.live.tvDelayMs, null, 'sndout delays were not measured');
+});
+
+[['5.1', 6], ['7.1', 8], ['2.0', 2], ['8', 8], ['5.1.2', null], ['17', null]].forEach(function (pair) {
+  add('HDMI PCM decoder SrcChannel ' + pair[0] + ' reports ' + pair[1] + ' channels', function () {
+    setupLgEarcCapabilities(true);
+    mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=PCM\nSamplingRate=48\n';
+    mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI3\nSrcChannel=' + pair[0] + '\nOutputChannel=2\n';
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(st.live.signal && st.live.signal.channels, pair[1]);
+  });
 });
 
 add('speakers come from the InfoFrame allocation only where it agrees with the live count', function () {
@@ -1077,7 +1148,7 @@ function next() {
   calls = [];
   Object.keys(fixture.files).forEach(function (key) { mock.files[key] = fixture.files[key]; });
   Object.keys(mock.files).forEach(function (key) {
-    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/)/.test(key)) delete mock.files[key];
+    if (/^\/(var\/lib\/lg-dts-|var\/lib\/webosbrew\/|run\/dts25\/|tmp\/dts_restore\.log|sys\/module\/(gh_dts_native|earc_route)|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/|media\/developer\/apps\/)/.test(key)) delete mock.files[key];
   });
   child.execFile = refuseLaunch;
   crypto.createHash = originalHash;
@@ -1105,4 +1176,37 @@ function next() {
     }, '/api/audio/now');
   });
 }
+add('DTS Enabler is reported separately without changing HDMI DTS advertisement', function () {
+  mock.files['/proc/lg/hdmi20/port2/edid'] = null;
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { audioInput: 'hdmi2' };
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    returnValue: true,
+    edidInfo: [{ inputType: 'hdmi', port: 2, SADs: '2c0f7f07570603150750670407' }]
+  };
+  mock.files['/var/lib/webosbrew/dts_restore'] = '';
+  mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, true);
+  assert.strictEqual(format(st, 'dts').advertised, false, 'HDMI DTS advertisement stays unchanged');
+});
+
+add('DTS Enabler disabled flag is not reported', function () {
+  mock.files['/var/lib/webosbrew/dts_restore'] = '';
+  mock.files['/var/lib/webosbrew/dts_restore/disabled'] = '';
+  mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, false);
+});
+
+add('DTS Enabler init stub with its log from this start is reported', function () {
+  mock.files['/var/lib/webosbrew/init.d/restore_dts'] = '#!/bin/sh\n';
+  mock.files['/tmp/dts_restore.log'] = '[dts_restore] active\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, true);
+});
+
+// Keep task setup isolated from earlier test runs.
 next();

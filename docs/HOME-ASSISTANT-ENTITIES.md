@@ -190,6 +190,7 @@ These four groups are off until you switch them on under [What Home Assistant ge
     | `number` | `number.lg_tv_color_depth` | Colour Depth | How saturated colours are. |
     | `number` | `number.lg_tv_tint` | Tint | The balance between red and green in the picture. |
     | `number` | `number.lg_tv_color_temperature` | Colour Temperature | From warm, which is yellower, to cool, which is bluer. |
+    | `select` | `select.lg_tv_white_balance_color_temperature` | White Balance Colour Temperature | Cool to Warm 3, on webOS 4 and 5 in the picture modes where LG's menu has this list instead of the slider. |
     | `select` | `select.lg_tv_color_gamut` | Colour Gamut | The range of colours shown. |
     | `select` | `select.lg_tv_color_adjustment` | Colour Adjustment | User Selection turns on the colour adjustments below. |
     | `number` | `number.lg_tv_skin_color` | Skin Colour | Fine-tunes one kind of colour without touching the rest. |

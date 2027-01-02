@@ -43,6 +43,10 @@ Select the preview to enlarge it, or collapse **Preview** to give the controls m
 
     ![Glasshouse Home with app icons filling their tiles](../../screenshots/home-icons-fill.jpg)
 
+=== "IPTV channels as square icons"
+
+    ![Glasshouse Home with app icons and IPTV channels filling their square tiles](../../screenshots/home-square-channels.jpg)
+
 The icon shapes come from the [Hearth](https://github.com/rudra-avatar/Hearth) launcher ([MIT](../../licenses/hearth-MIT.txt)).
 
 ## Shown on Home
@@ -55,6 +59,7 @@ The icon shapes come from the [Hearth](https://github.com/rudra-avatar/Hearth) l
 | **App labels** | Shows app names under the icons, and above Glasshouse Bar |
 | **App icons fill the tile** | Icons go right to the edge |
 | **Apps as cards** | Wide cards instead of square icons |
+| **IPTV channels as square icons** | IPTV and radio channels use square icons with their names below, like apps, instead of programme cards |
 | **Card transparency** | How see-through the cards are, up to 90% |
 | **Pulse on the app in focus** | The frame around the highlighted app glows gently |
 | **Picture details** | The picture mode, brightness and signal, such as 4K 120 Hz |
@@ -85,7 +90,6 @@ Go to **Rows and tiles → Apps** and click an app's icon. **Upload** adds your 
 
 | Setting | To begin with | What it does |
 | :-- | :-: | :-- |
-| **Fade in and out** | Off | Fades when you open or leave an app |
 | **Wallpaper drift** | On | Moves the picture very slightly, to look after an OLED panel |
 | **Wallpaper cross-fade** | On | Fades between the pictures for each time of day |
 | **Smooth scrolling** | On | Rows glide instead of jumping, on Glasshouse Bar and the Home Assistant bar too |

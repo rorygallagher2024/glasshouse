@@ -604,6 +604,33 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .ch.focus .bar i{background:#ece7df}
 .ch .next{font-size:17px;color:#bbb7b1;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* IPTV and radio channels can use the Apps row's square-icon shape. The
+   programme and progress lines stay out of these tiles; the channel's logo
+   is fitted to the square and its name sits below it. */
+.ch.square{width:168px;height:auto;padding:14px;text-align:center}
+.ch.square .glyph{display:-webkit-flex;display:flex;width:112px;height:112px;margin:0 auto;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  border-radius:14px;background:#2a2825;overflow:hidden;white-space:normal}
+.ch.square .glyph img{max-width:88px;max-height:64px;border-radius:8px}
+.ch.square .glyph img.plate,.ch.square .glyph img.lit{max-width:96px;max-height:96px;border-radius:12px;opacity:1}
+.ch.square .glyph:empty:after{content:attr(data-initial);display:block;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;line-height:112px;color:#ece7df}
+.ch.square .glyph .mono{font-size:44px;line-height:112px}
+.ch.square .nm{font-size:21px;font-weight:600;color:inherit;margin-top:12px}
+.ch.square .prog,.ch.square .bar,.ch.square .next{display:none}
+.ch.square.nologo .nm{display:block}
+.alternative .ch.square{width:160px;padding:12px}
+.alternative .ch.square .glyph{width:100px;height:100px;border-radius:20px}
+.alternative .ch.square .glyph:empty:after,.alternative .ch.square .glyph .mono{font-size:40px;line-height:100px}
+.alternative .ch.square .nm{font-size:20px;line-height:24px;margin-top:6px}
+.no-app-labels .ch.square{width:140px}
+.no-app-labels.alternative .ch.square{width:124px}
+.no-app-labels .ch.square .nm{display:none}
+.shape-square .ch.square .glyph{border-radius:4%}
+.shape-squircle .ch.square .glyph{border-radius:34%}
+.shape-circle .ch.square .glyph{border-radius:50%}
+.shape-leaf .ch.square .glyph{border-radius:50% 8%}
+.shape-arch .ch.square .glyph{border-radius:50% 50% 12% 12%}
+.shape-drop .ch.square .glyph{border-radius:50% 50% 50% 6%}
+
 /* The apps' recommendations: each app's own picture, 16:9 */
 /* border-box: the 240px picture and 10px each side, so the focus outline frames all of it */
 .rec{width:260px;padding:10px}
@@ -753,6 +780,13 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 .fill-icons .app img,.fill-icons .app .mono,.fill-icons .app .fold{width:140px;height:140px}
 .fill-icons:not(.shaped) .app img,.fill-icons:not(.shaped) .app .mono,.fill-icons:not(.shaped) .app .fold{border-radius:16px}
 .fill-icons .app .mono{line-height:140px;font-size:54px}
+.fill-icons .ch.square{width:140px;margin-right:12px;padding:0 0 8px}
+.fill-icons .ch.square .glyph{width:140px;height:140px}
+.fill-icons:not(.shaped) .ch.square .glyph{border-radius:16px}
+.fill-icons .ch.square .glyph img{max-width:112px;max-height:90px}
+.fill-icons .ch.square .glyph img.plate,.fill-icons .ch.square .glyph img.lit{max-width:140px;max-height:140px}
+.fill-icons .ch.square .glyph:empty:after,.fill-icons .ch.square .glyph .mono{font-size:54px;line-height:140px}
+.fill-icons .ch.square .nm{margin-top:8px;padding:0 6px}
 .fill-icons .app .fold{padding:12px}
 .fill-icons .app .fold i,.fill-icons .app .fold i img{width:54px;height:54px;border-radius:9px}
 .fill-icons .app .fold i{line-height:54px}
@@ -762,6 +796,11 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 .alternative.fill-icons .app{width:124px;padding:0 0 6px}
 .alternative.fill-icons .app img,.alternative.fill-icons .app .mono,.alternative.fill-icons .app .fold{width:124px;height:124px}
 .alternative.fill-icons .app .mono{line-height:124px}
+.alternative.fill-icons .ch.square{width:124px;padding:0 0 6px}
+.alternative.fill-icons .ch.square .glyph{width:124px;height:124px}
+.alternative.fill-icons .ch.square .glyph img{max-width:100px;max-height:80px}
+.alternative.fill-icons .ch.square .glyph img.plate,.alternative.fill-icons .ch.square .glyph img.lit{max-width:124px;max-height:124px}
+.alternative.fill-icons .ch.square .glyph:empty:after,.alternative.fill-icons .ch.square .glyph .mono{font-size:48px;line-height:124px}
 .alternative.fill-icons .app .fold i,.alternative.fill-icons .app .fold i img{width:46px;height:46px}
 .alternative.fill-icons .app .fold i{line-height:46px}
 .alternative.fill-icons .app .nm{margin-top:6px}
@@ -879,11 +918,13 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 html.fades #stage{-webkit-transition:opacity .35s ease;transition:opacity .35s ease}
 /* Coming on screen it eases out, once what it shows has been refreshed. */
 html.fades.in #stage{-webkit-transition:opacity .3s ease-out;transition:opacity .3s ease-out}
-html.faded #stage{opacity:0}
+/* Not 0: LG shows an app's window once something is painted, which 0 is not, and gave up
+   waiting only after 8 s on an OLED42C24LA (webOS 9.2.2). White at this is still black. */
+html.faded #stage{opacity:.0015}
 /* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
 html.guidewait #stage>*:not(#guide){visibility:hidden}
 /* The Glasshouse IPTV app: the guide's header (the clock, the programme in focus and its preview) without Home's weather, notes and board. */
-html.iptvapp #stage>*:not(#guide):not(#player):not(#adder):not(#pinpad):not(#lmenu):not(#iptvEmpty):not(#toast):not(#fault):not(#now){visibility:hidden}
+html.iptvapp #stage>*:not(#guide):not(#player):not(#adder):not(#finder):not(#pinpad):not(#lmenu):not(#iptvEmpty):not(#toast):not(#fault):not(#now){visibility:hidden}
 html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate{visibility:hidden}
 #iptvEmpty{position:absolute;top:0;left:0;right:0;bottom:0;display:none;background:#000;z-index:40;text-align:center;padding:38vh 10vw 0}
 #iptvEmpty.show{display:block}
@@ -895,7 +936,7 @@ html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate
   #band,#chlist,#adder,#preview.full,#rows{-webkit-transition:none;transition:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
-   On body, as the fade's classes take html's. */
+   On body, as they are written all at once. */
 body.no-crossfade #wall .layer{-webkit-transition:none;transition:none}
 body.no-slide #finder,body.no-slide #folder,body.no-slide #folderGrid,body.no-slide #hits{-webkit-transition:none;transition:none}
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope for text headings in Vietnamese. */
@@ -1046,6 +1087,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     inPlayer: function () { return false; },
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
+    backToGuide: noop,
+    guideAgain: noop,
     guideBack: noop,
     guideClick: noop,
     guideHold: noop,
@@ -1194,7 +1237,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       finder: finder,
       followPreview: function () { return followPreview.apply(null, arguments); },
       getJson: getJson,
-      guideGone: function () { guideOrigin = null; },
+      guideGone: function () { leftOrigin = guideOrigin; guideOrigin = null; },
+      guideToOrigin: function () { return guideToOrigin(); },
+      fadeAppOut: fadeAppOut,
       hm: hm,
       items: items,
       load: function () { return load.apply(null, arguments); },
@@ -1924,18 +1969,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     },
     radio: function (c, i) { return TILE.iptv(c, i); },
     iptv: function (c, i) {
+      var square = !!(layout && layout.squareChannels);
       if (c.guide) {
-        return '<div class="tile ch tv add" data-c="' + i + '"><div class="glyph"><svg viewBox="0 0 48 36" width="48" height="36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+        return '<div class="tile ch tv add' + (square ? ' square' : '') + '" data-c="' + i + '"><div class="glyph"><svg viewBox="0 0 48 36" width="48" height="36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
           '<path d="M2 6h10M18 6h28M2 18h22M30 18h16M2 30h6M14 30h32"/></svg></div>' +
           '<div class="nm">' + esc(c.name) + '</div></div>';
       }
       if (c.add) {
-        return '<div class="tile ch tv add" data-c="' + i + '"><div class="glyph"><span class="mono">+</span></div>' +
-          '<div class="nm">' + esc(c.name) + '</div><div class="prog quiet">' + esc(t('home.tv.addDesc', 'From your playlist')) + '</div></div>';
+        return '<div class="tile ch tv add' + (square ? ' square' : '') + '" data-c="' + i + '"><div class="glyph"><span class="mono">+</span></div>' +
+          '<div class="nm">' + esc(c.name) + '</div>' + (square ? '' : '<div class="prog quiet">' + esc(t('home.tv.addDesc', 'From your playlist')) + '</div>') + '</div>';
       }
       var bad = iptv.tvUnplayable(c), on = bad ? null : iptv.tvNow(c.id);
-      var cls = 'tile ch tv' + (bad ? ' gone' : '') + (iptv.hasLogo(c) ? '' : ' nologo');
-      var body = '<div class="glyph">' + iptv.glyphHtml(c, true) + '</div><div class="nm">' + esc(c.name) + '</div>';
+      var cls = 'tile ch tv' + (square ? ' square' : '') + (bad ? ' gone' : '') + (iptv.hasLogo(c) ? '' : ' nologo');
+      var body = '<div class="glyph" data-initial="' + esc(String(c.name || '').charAt(0)) + '">' +
+        iptv.glyphHtml(c, !square) + '</div><div class="nm">' + esc(c.name) + '</div>';
+      if (square) return '<div class="' + cls + '" data-c="' + i + '">' + body + '</div>';
       if (on) {
         body += '<div class="prog">' + esc(on.title) + '</div><div class="bar"><i></i></div>';
         barWidths.push(Math.round(iptv.pctOf(on) * 10) / 10 + '%');
@@ -3500,6 +3548,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var faded = false;
   var opening = false;
   var fadeBack = null;
+  var appLeaving = null;
+  // A page just started draws before LG's window for it is on screen: by about
+  // 0.45 s on an OLED42C24LA (webOS 9.2.2), long enough for the whole fade to
+  // pass unseen. So its first fade waits for the window's focus or, where the
+  // page has that from the start (webOS 4), for the page to have loaded, which
+  // both come as it is shown; at most this long once there is something to show.
+  var SCREEN_WAIT_MS = 300;
+  var onScreen = false;
+  var fadeWaits = null;
   try { fadeOn = window.localStorage.getItem(FADE_KEY) === '1'; } catch (e) {}
 
   function cancelDarken() {
@@ -3508,9 +3565,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     darkenTimer = null;
   }
 
-  // transition: 'out', 'in', or none, for at once.
+  // transition: 'out', 'in', or none, for at once. html carries other classes too (stageClass, rest, guideLaunch).
   function paintFade(transition) {
-    document.documentElement.className = (transition ? 'fades' + (transition === 'in' ? ' in' : '') : '') + (faded ? ' faded' : '');
+    var cl = document.documentElement.classList;
+    cl.toggle('fades', !!transition);
+    cl.toggle('in', transition === 'in');
+    cl.toggle('faded', faded);
   }
 
   function setFadeOn(on) {
@@ -3524,9 +3584,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Whether it fades in: true while the fade runs, for what waits on it.
   function fadeIn() {
     clearTimeout(fadeBack);
+    clearTimeout(appLeaving);
+    appLeaving = null;
     cancelDarken();
     opening = false;
     if (!faded) return false;
+    if (!onScreen) {
+      if (!fadeWaits) fadeWaits = setTimeout(cameOnScreen, SCREEN_WAIT_MS);
+      return true;
+    }
     // Dark without the transition first, so the fade starts from there.
     paintFade(false);
     void document.documentElement.offsetWidth;
@@ -3534,6 +3600,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     paintFade('in');
     return true;
   }
+
+  function cameOnScreen() {
+    if (onScreen) return;
+    onScreen = true;
+    clearTimeout(fadeWaits);
+    if (fadeWaits && !opening) fadeIn();
+    fadeWaits = null;
+  }
+  window.addEventListener('focus', cameOnScreen);
+  window.addEventListener('load', cameOnScreen);
 
   // Off screen: the stream lets go of the provider at once (an account may
   // allow one), and Home goes dark so that it comes back dark and fades in.
@@ -3587,6 +3663,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     faded = true;
     paintFade('out');
     setTimeout(function () { open(after); }, FADE_MS);
+  }
+
+  // The Glasshouse IPTV app, left with the guide or its empty page up, fades out
+  // and then closes. False where it does not fade, for the caller to leave as it would.
+  function fadeAppOut() {
+    if (!iptvAppMode || !fadeOn || document.hidden) return false;
+    if (opening) return true;
+    opening = true;
+    faded = true;
+    paintFade('out');
+    appLeaving = setTimeout(function () {
+      appLeaving = null;
+      iptv.closeGuide();
+      window.close();
+    }, FADE_MS);
+    return true;
   }
 
   // The guide from its tile, in IPTV's row or the Inputs row, or a channel of the TV's
@@ -3975,6 +4067,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // TV & Radio's banner, channel list and menus (home-iptv.css): their own choice, or the Appearance tab's Transparency. Black is always solid.
     var seen = !!layout && (typeof layout.menuOverlay === 'boolean' ? layout.menuOverlay : layout.inputBarTransparent === true);
     document.documentElement.classList.toggle('see-through', seen && !black);
+    // Animations: on, these and the entity card (ha-card.css) slide in. Off, they are there at once. Not offered on this TV, they move as they always have.
+    var slides = layout ? layout.animateOverlays : null;
+    document.documentElement.classList.toggle('tv-still', slides === false);
+    document.documentElement.classList.toggle('slides', slides === true);
     // TV & Radio's banner and menus on black (home-iptv.css), also where they were set to it on their own, before 0.193.0.
     document.documentElement.classList.toggle('on-black', black || !!layout && layout.playbackBanner === 'black');
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
@@ -3987,7 +4083,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         !recents.open && !finder.open && !folder.open && !iptv.adder.open ? (black ? ' black-tiles' : ' alt-tiles') : '') +
       (cardsOn() ? ' cards' : layout && layout.appIconFill === true ? ' fill-icons' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
-      (iptv.guide.open ? (layout && layout.guideView === 'detailed' ? ' guiding guide-detailed' : ' guiding guide-compact') : '') + previewSizeClass() +
+      (iptv.guide.open ? (layout && layout.guideView === 'detailed' ? ' guiding guide-detailed' : ' guiding guide-compact') +
+        ' guide-text-' + (layout && layout.guideTextSize || 'standard') : '') + previewSizeClass() +
       (newsShown ? ' has-news' : '') + snowClass();
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(iptv.player.open || iptv.guide.open);
@@ -4080,7 +4177,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // What the tile in focus would preview: a connected input or a TV channel.
   // Devices on one input share its key, so moving between them keeps the picture.
   function previewTarget() {
-    if (!layout || document.hidden || opening) return null;
+    if (!layout || document.hidden || opening || guideReturning) return null;
     if (iptv.guide.open && (layout.guidePreview === 'on' || layout.guidePreview === 'off')) {
       if (layout.guidePreview === 'off') return null;
     } else if (layout.livePreview !== true) return null;
@@ -4727,6 +4824,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     stageClass();
     applyFocus();
   }
+  // Search left for what is behind it: the guide again in a view open for it alone, which has no rows.
+  function leaveSearch() {
+    closeSearch();
+    if (!guideOnly) return;
+    iptv.guideAgain();
+    guideOrigin = leftOrigin;
+  }
 
   /*
    * Coming back to the view: the panel stays only for a return from its app.
@@ -4905,9 +5009,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (h.prog && h.prog.start > now) return iptv.toggleReminder(h.it, h.prog);
     var archived = h.prog && h.prog.end <= now;
     if (archived && !iptv.inArchive(h.it, h.prog)) return toast(h.prog.title, t('home.tv.finished', 'That has finished'), 'note');
-    closeSearch();
+    // LG's Live TV opens over the view, as from the guide.
+    if (iptv.inPlayer(h.it)) closeSearch(); else leaveSearch();
     state.rail = false;
     iptv.openPlayer(h.it, archived ? h.prog : null);
+    if (guideOnly) iptv.backToGuide();
   }
 
   function minutesText(m) {
@@ -5002,7 +5108,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (backDown) return true;
       backDown = true;
       if (finder.typing && rowCount()) stopTyping();
-      else closeSearch();
+      else leaveSearch();
       return true;
     }
     if (finder.opening) return true;
@@ -5060,11 +5166,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function finderClick(target) {
     // A click on Home, dimmed beside the panel, closes it.
-    if (!within(target, 'finder')) return closeSearch();
+    if (!within(target, 'finder')) return leaveSearch();
     if (finder.opening) return;
     if (within(target, 'ask')) return finder.typing ? null : startTyping();
     var el = chipAt(target);
-    if (!el || !/\bchip\b/.test(el.className)) return;
+    if (!el || !/\b(chip|tvhit)\b/.test(el.className)) return;
     finderPointer(target);
     if (finder.typing) { stopTyping(); finderPointer(target); }
     openHit();
@@ -5307,6 +5413,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   var guideInfoDismissKey = null;
   function onKeyDown(e) {
+    // On its way out, the app takes no more keys.
+    if (appLeaving) return e.preventDefault();
     guideTilePending = '';
     if (iptv.guide.info || (e.repeat && guideInfoDismissKey === e.keyCode)) {
       e.preventDefault();
@@ -5450,7 +5558,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (recents.open) return strip.key(k);
       if (state.arranging && state.held) { state.held = false; return toggleHidden(); }
       if (state.arranging) return setArranging(false);
-      if (iptvAppMode) return window.close();
+      if (iptvAppMode) return fadeAppOut() || window.close();
       if (data && data.supported && data.supported.standalone && !data.supported.lgHomeOnClose) {
         return leaveOrRecents();
       }
@@ -5639,7 +5747,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * finds the last launch's parameters still there.
    */
   var guideAsked = false, guideTilePending = '', playPending = '', LAST_TV = 'last-tv';
-  var guideOrigin = null, guideReturning = false;
+  // leftOrigin: the guide's when it was last closed, for the search opened from it.
+  var guideOrigin = null, leftOrigin = null, guideReturning = false;
   /*
    * Opened by the Guide key while Glasshouse Home is switched off (webOS 4,
    * lib/remotekeys) or by the standalone Glasshouse IPTV app (?mode=iptv): the
@@ -5657,9 +5766,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var iptvEmptyOpen = false;
   var guideOnly = iptvAppMode;
   var GUIDE_WAIT_MS = 5000;
+  // What the view was opened for is drawn: in with it.
   function guideShown() {
     document.documentElement.classList.remove('guidewait');
+    fadeIn();
   }
+  function guideAwaited() { return document.documentElement.classList.contains('guidewait'); }
   function showIptvEmpty(msg) {
     iptvEmptyOpen = true;
     $('iptvEmptyMsg').textContent = msg;
@@ -5672,7 +5784,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('iptvEmpty').className = '';
   }
   function guideOnlyLeft() {
-    return guideOnly && !guideReturning && !guideAsked && !playAsked && !iptvEmptyOpen && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
+    return guideOnly && !guideReturning && !guideAsked && !playAsked && !iptvEmptyOpen && !iptv.guide.open && !iptv.player.open && !iptv.adder.open && !finder.open;
   }
   // A channel Home Assistant or the IPTV tab asked to play: { pl, key, at }, opened once the lineup has it.
   var playAsked = null;
@@ -5715,9 +5827,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function launchParams() {
     try { return JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) { return {}; }
   }
-  // A Guide button's launch: the key filter's carries a press ID, and webOS
-  // 11's native one only the request. A dashboard or Home Assistant opening
-  // the guide is neither, and is not a press.
+  // A Guide button's launch carries a press ID; LG's library as patched on
+  // webOS 11 before 0.204.0 sent only the request. A dashboard or Home
+  // Assistant opening the guide is neither, and is not a press.
   function fromGuideKey(p) { return !!p.press || (!p.launchType && !iptvAppMode); }
   // Whether this launch is what brings the view to the front, also when the
   // page was shown just before the relaunch arrived.
@@ -5755,7 +5867,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // moment before it, and the rows after all should it not come.
     if (atLoad && (guideAsked || playAsked)) {
       document.documentElement.classList.add('guidewait');
-      setTimeout(guideShown, GUIDE_WAIT_MS);
+      setTimeout(function () { if (guideAwaited()) guideShown(); }, GUIDE_WAIT_MS);
     }
   }
   function clearForPlayer() {
@@ -5822,11 +5934,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.adder.open) iptv.closeAdder();
     // Asked for the guide: a search panel kept for a return from its app goes.
     if (finder.open) { closeSearch(); state.rail = false; }
-    if (!iptv.guide.open) {
-      var ri = layout.rows.indexOf(guideRow());
-      if (shown(ri)) state.row = ri;
-      iptv.openGuide(null);
-    }
+    if (!iptv.guide.open) iptv.openGuide(null);
     guideShown();
   }
   function readLaunchParams() {
@@ -6011,6 +6119,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!wallAvailable || anim.style !== 'off') return;
       if (shuffled ? wallChoice !== 'shuffle' || shuffle.id !== picture
         : wallChoice === 'shuffle' || wallRevision !== revision || wallSlot().key !== slot.key) return;
+      // Asked for again by a heartbeat while it loaded: a second change of layers would bring back the one before.
+      if (wallShown === id) return;
       wallShown = id;
       next.style.backgroundImage = 'url(' + src + ')';
       next.style.opacity = wallStrength();
@@ -7026,7 +7136,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Its own id: card-look is the Cards view's style, made above.
   (function loadHaCardLook() {
     var req = new XMLHttpRequest();
-    req.open('GET', '/assets/ha-card.css?r=2', true);
+    req.open('GET', '/assets/ha-card.css?r=3', true);
     req.onload = function () {
       if (req.status < 200 || req.status >= 300) return;
       var st = document.createElement('style');
@@ -7116,7 +7226,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (lastBoard) renderBoard(lastBoard);
       if (newsShown && (runSpeed !== newsSpeed() || runFlips !== newsFlips())) { newsAt = runAt; startNewsRun(); }
       preloadNavSounds();
-      if (!searchOn()) { closeSearch(); state.rail = false; }
+      // The guide's own search doesn't depend on Home's.
+      if (!searchOn()) { if (!finder.tvOnly) closeSearch(); state.rail = false; }
       setFadeOn(layout.fade === true);
       applyMotion(layout);
       applyColours(layout.colours, layout.tileHighlight);
@@ -7140,7 +7251,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         }
       }
       syncHaPolling(true);
-      if (firstLoad) { beat(); fadeIn(); }
+      // Opened for the guide, it fades in with that (guideShown).
+      if (firstLoad) { beat(); if (!guideAwaited()) fadeIn(); }
       if (deferIptv) loadIptv(function () {
         if (data !== r) return;
         iptv.loadLineup();
@@ -7524,6 +7636,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (playAsked) openAskedPlay();
         else if (guideAsked) openAskedGuide();
       }
+      // Dark from being off screen: in with what was asked for, or before long without it.
+      if (faded) setTimeout(function () { if (!opening && !document.hidden) fadeIn(); }, guideAsked || playAsked ? GUIDE_WAIT_MS : 0);
       return;
     }
     cancelDarken();
@@ -7613,7 +7727,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    */
   document.addEventListener('keyboardStateChange', function (e) {
     if (!finder.typing || !e.detail || e.detail.visibility !== false) return;
-    if (finder.results.length) stopTyping(); else closeSearch();
+    if (rowCount()) stopTyping(); else leaveSearch();
   });
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', onWheel);
   // webOS says when the pointer hides, after a few still seconds or a key.
@@ -7706,17 +7820,28 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     keysAtToggle = keysPressed;
     return false;
   }
-  function leaveGuideFromKey() {
-    if (iptv.pinpad.open || iptv.lmenu.open) return;
+  // The guide closed for the app or input it was opened over; false where that isn't known.
+  function guideToOrigin() {
     var from = guideOrigin && guideOrigin.id;
-    if (from) {
+    if (!from) return false;
+    // Home next comes up with the last picture it drew: where it fades, dark, not the rows under the guide.
+    fadeThenOpen(false, function (opened) {
+      // Left for Home or search during the fade.
+      if (!guideOrigin || guideOrigin.id !== from) return opened(false);
       guideReturning = true;
       iptv.closeGuide();
-      return postJson('/api/home/open', { kind: 'back', id: from }, function () {
+      postJson('/api/home/open', { kind: 'back', id: from }, function (r) {
         guideReturning = false;
-        if (guideOnlyLeft()) window.close();
+        if (guideOnlyLeft()) return window.close();
+        opened(!!(r && r.ok));
+        if (!r || !r.ok) followPreview();
       });
-    }
+    });
+    return true;
+  }
+  function leaveGuideFromKey() {
+    if (iptv.pinpad.open || iptv.lmenu.open) return;
+    if (guideToOrigin()) return;
     iptv.guideBack();
     if (guideOnlyLeft()) window.close();
   }
@@ -7791,7 +7916,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Started dark where fading is chosen; in at the first catalogue, or before
   // long without one.
   if (iptvAppMode) document.documentElement.classList.add('iptvapp');
-  else if (fadeOn) { faded = true; paintFade(false); setTimeout(fadeIn, 1500); }
+  if (fadeOn) {
+    faded = true;
+    paintFade(false);
+    setTimeout(function () { if (!opening && !guideAwaited()) fadeIn(); }, 1500);
+  }
   fit();
   if (!iptvAppMode) {
     renderNow();

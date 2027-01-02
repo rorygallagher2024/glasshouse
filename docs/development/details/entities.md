@@ -49,7 +49,7 @@ Every entity the TV publishes, by category. Which categories are published is se
 | `text` | `text.lg_tv_keyboard_text` | Keyboard Text | Types up to 100 characters into the focused text field, as LG's phone app does. Its state is always empty, so what is typed stays out of Home Assistant's history |
 | `button` | `button.lg_tv_keyboard_enter` | Keyboard Enter | Presses Enter in the focused text field |
 | `button` | `button.lg_tv_keyboard_backspace` | Keyboard Backspace | Deletes one character in the focused text field |
-| `event` | `event.lg_tv_remote_button` | Remote Button | Fires when a colored button (red, green, yellow, blue) or a streaming button (Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, Alexa) is pressed on the remote |
+| `event` | `event.lg_tv_remote_button` | Remote Button | Fires when a colored button (red, green, yellow, blue), a streaming button (Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, Alexa), or Volume up, Volume down or Mute (`volume_up`, `volume_down`, `mute`) is pressed on the remote |
 | `event` | `event.lg_tv_question_answer` | Question Answer | Fires with the answer to a question sent to `command/ask`: `answer` with the option in `choice`, or `dismissed`, `timeout`, `replaced`, `closed` or `failed` ([how to ask](../../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv)) |
 | `event` | `event.lg_tv_camera_answer` | Camera Answer | Fires when a camera card sent to `command/haCamera` ends: `answer` with the button in `choice`, or `dismissed`, `timeout`, `replaced`, `closed` or `failed` ([a doorbell camera on the TV](../../HOME-ASSISTANT.md#10-a-doorbell-camera-on-the-tv)) |
 | `button` | `button.lg_tv_play` | Play | Resume media playback |
@@ -198,6 +198,7 @@ Off unless **Picture settings** is on under **What Home Assistant gets** on the 
 | `number` | `number.lg_tv_color_depth` | Colour Depth | How saturated colours are. |
 | `number` | `number.lg_tv_tint` | Tint | The balance between red and green in the picture. |
 | `number` | `number.lg_tv_color_temperature` | Colour Temperature | From warm, which is yellower, to cool, which is bluer. |
+| `select` | `select.lg_tv_white_balance_color_temperature` | White Balance Colour Temperature | Cool to Warm 3, on webOS 4 and 5 in the picture modes where LG's menu has this list instead of the slider. |
 | `select` | `select.lg_tv_color_gamut` | Colour Gamut | The range of colours shown. |
 | `select` | `select.lg_tv_color_adjustment` | Colour Adjustment | User Selection turns on the colour adjustments below. |
 | `number` | `number.lg_tv_skin_color` | Skin Colour | Fine-tunes one kind of colour without touching the rest. |

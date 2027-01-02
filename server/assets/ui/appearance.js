@@ -1,4 +1,4 @@
-// The Appearance tab: the colour and transparency shared by the bars and Glasshouse Settings, and the Magic Remote pointer.
+// The Appearance tab: the colour, transparency and animations shared by the bars and Glasshouse Settings, and the Magic Remote pointer.
 
 // The status it was last drawn from, and whether a choice is on its way to the TV.
 let appearanceStatus = null;
@@ -13,6 +13,7 @@ function showAppearanceTab(st) {
 
 async function loadAppearance() {
   if (appearanceSaving) return;
+  loadNoticeSound();
   try {
     const st = await homeGet('/api/home');
     if (appearanceSaving) return;
@@ -41,6 +42,19 @@ function renderAppearance() {
   updateToggle(btn, { cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'), on: transparent });
   btn.disabled = locked || black;
   q('appearance-black-note').hidden = !black;
+  const fade = st.layout.fade === true, fadeBtn = q('appearance-fade');
+  updateToggle(fadeBtn, { cls: fade ? 'good' : 'idle', label: fade ? t('common.on', 'On') : t('common.off', 'Off'), on: fade });
+  fadeBtn.disabled = locked;
+  // Not offered on a TV where they are not smooth (compat.animates).
+  q('appearance-animate-row').hidden = typeof st.layout.animateOverlays !== 'boolean';
+  const animate = st.layout.animateOverlays === true, animateBtn = q('appearance-animate');
+  updateToggle(animateBtn, { cls: animate ? 'good' : 'idle', label: animate ? t('common.on', 'On') : t('common.off', 'Off'), on: animate });
+  animateBtn.disabled = locked;
+  // Nor this where LG's notices cannot be changed (compat.stylesNotices).
+  q('appearance-notices-row').hidden = typeof st.layout.styleNotices !== 'boolean';
+  const notices = st.layout.styleNotices === true, noticesBtn = q('appearance-notices');
+  updateToggle(noticesBtn, { cls: notices ? 'good' : 'idle', label: notices ? t('common.on', 'On') : t('common.off', 'Off'), on: notices });
+  noticesBtn.disabled = locked;
   const pointer = st.layout.showPointer !== false, pointerBtn = q('appearance-pointer');
   updateToggle(pointerBtn, { cls: pointer ? 'good' : 'idle', label: pointer ? t('common.on', 'On') : t('common.off', 'Off'), on: pointer });
   pointerBtn.disabled = locked;
@@ -67,6 +81,37 @@ function toggleAppearanceTransparent() {
   if (appearanceStatus) saveAppearance({ inputBarTransparent: appearanceStatus.layout.inputBarTransparent !== true });
 }
 
+function toggleAppearanceFade() {
+  if (appearanceStatus) saveAppearance({ fade: appearanceStatus.layout.fade !== true });
+}
+
+function toggleAppearanceAnimate() {
+  if (appearanceStatus) saveAppearance({ animateOverlays: appearanceStatus.layout.animateOverlays !== true });
+}
+
+function toggleAppearanceNotices() {
+  if (appearanceStatus) saveAppearance({ styleNotices: appearanceStatus.layout.styleNotices !== true });
+}
+
 function toggleAppearancePointer() {
   if (appearanceStatus) saveAppearance({ showPointer: appearanceStatus.layout.showPointer === false });
+}
+
+// The chime with notifications and camera cards (lib/chime.js). Not offered on a TV that cannot play it.
+let noticeSound = null;
+
+async function loadNoticeSound() {
+  try { noticeSound = await homeGet('/api/notification-sound'); } catch (e) { return; }
+  const btn = q('appearance-sound'), on = noticeSound.on;
+  q('appearance-sound-row').hidden = !noticeSound.available;
+  updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  btn.disabled = !noticeSound.writable;
+}
+
+async function toggleNoticeSound() {
+  const btn = q('appearance-sound');
+  btn.disabled = true;
+  await sendCommand('notificationSound', noticeSound.on ? 'off' : 'on', btn);
+  btn.disabled = false;
+  await loadNoticeSound();
 }

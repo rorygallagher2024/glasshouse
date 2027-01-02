@@ -28,14 +28,11 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "measured"
+        "screenremote": "measured"
       },
       "labels": {
         "voice": "AI",
         "multikey": "♥ button",
-        "multikeyhold": "♥ button, held",
         "vkvideo": "Видео",
         "premier": "Премьеры"
       },
@@ -75,9 +72,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -89,10 +84,53 @@
       "notes": "Every button in the owner's photo of the remote was pressed on 19 December 2026. The TV reports it under the same name as the Russian MR26GA, so the TV's country tells the two apart."
     },
     {
+      "id": "MR26GADE",
+      "title": "Magic Remote MR26GA (Germany/EU)",
+      "names": [
+        "LGE MR26GA"
+      ],
+      "countries": [
+        "de"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": false,
+      "complete": true,
+      "keys": {
+        "netflix": "assumed",
+        "amazon": "assumed",
+        "disneyplus": "assumed",
+        "youtube": "measured",
+        "lgchannels": "assumed",
+        "rakutentv": "assumed",
+        "channelup": "assumed",
+        "channeldown": "assumed",
+        "guide": "measured",
+        "voice": "measured",
+        "homehub": "measured",
+        "multikey": "assumed",
+        "screenremote": "measured"
+      },
+      "labels": {
+        "voice": "AI",
+        "multikey": "♥ button"
+      },
+      "sources": [
+        "OLED65G61LW.DEUQLJP (Germany), webOS 11.2.0, firmware 43.22.38 (#3100): the TV reports the remote as LGE MR26GA, the same name as the Russian and Brazilian MR26GA remotes, so the TV's country tells them apart; pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: 123 (KEY_SCREEN_REMOTE), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), the house in a circle (KEY_HOMEDASHBOARD) and YouTube (KEY_YOUTUBE)",
+        "The same TV's other.mapping_info lists youtube (youtube.leanback.v4) as active; YouTube sends Linux evdev code 1137 (uinput_code=1137) with no entry in /usr/share/X11/xkb/keycodes/lg",
+        "No number keys, no red, green, yellow or blue keys; Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, CH+, CH-, the ♥ button and its hold are assumed from the EU cluster and sibling MR26GA layouts until pressed individually",
+        "As for the MR25GA: the AI key arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs"
+      ],
+      "notes": "Reported by the TV under the same name as the Russian and Brazilian MR26GA remotes; country de selects this profile."
+    },
+    {
       "id": "MR26GC",
-      "title": "Magic Remote MR26GC",
+      "title": "Magic Remote MR26GC (Australia)",
       "names": [
         "LGE MR26GC"
+      ],
+      "countries": [
+        "au"
       ],
       "nameEvidence": "measured",
       "year": null,
@@ -111,9 +149,7 @@
         "voice": "measured",
         "homehub": "measured",
         "multikey": "measured",
-        "screenremote": "measured",
-        "ai": "documented",
-        "multikeyhold": "assumed"
+        "screenremote": "measured"
       },
       "labels": {},
       "sources": [
@@ -124,6 +160,44 @@
         "As for the MR25GA: the microphone arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs"
       ],
       "notes": "Every button in the owner's photos of the remote was pressed, and the owner confirmed on 27 November 2026 that the photos show every button it has."
+    },
+    {
+      "id": "MR26GCPL",
+      "title": "Magic Remote MR26GC (Poland)",
+      "names": [
+        "LGE MR26GC"
+      ],
+      "countries": [
+        "pl"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": false,
+      "complete": true,
+      "keys": {
+        "netflix": "measured",
+        "amazon": "measured",
+        "disneyplus": "measured",
+        "rakutentv": "measured",
+        "lgchannels": "measured",
+        "youtube": "measured",
+        "channelup": "measured",
+        "channeldown": "measured",
+        "guide": "measured",
+        "voice": "measured",
+        "homehub": "measured",
+        "multikey": "measured",
+        "screenremote": "measured"
+      },
+      "labels": {
+        "voice": "AI"
+      },
+      "sources": [
+        "OLED77C64LA.DEUQLJP (Poland), webOS 11.2.0, firmware 43.21.81, 1 January 2027: the TV reports the remote as LGE MR26GC, the same name as the Australian remote, so the TV's country tells them apart; every button but Power pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: ? (KEY_MULTIKEY), the house in a circle (KEY_HOMEDASHBOARD), Guide (KEY_GUIDE), the microphone / AI key (KEY_VOICE), 123 (KEY_SCREEN_REMOTE), Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON), Disney+ (KEY_DISNEY), Rakuten TV (KEY_RAKUTEN), LG Channels (KEY_LGCHANNELS) and YouTube (KEY_YOUTUBE); CH+ and CH- (KEY_CHANNELUP, KEY_CHANNELDOWN) from NL_NON_LIST_BUTTON_CLICK; also Home, Settings, OK, Back, the arrows and volume, which are on every remote",
+        "The streaming buttons, from top to bottom: Netflix and Prime Video, Disney+ and Rakuten TV, LG Channels and YouTube; no Stan button",
+        "No number keys, and no red, green, yellow or blue keys; holding ? was not tried"
+      ],
+      "notes": "Reported by the TV under the same name as the Australian MR26GC; country pl selects this profile."
     },
     {
       "id": "MR25GA",
@@ -147,10 +221,8 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "homehub": "measured",
         "multikey": "measured",
-        "multikeyhold": "measured",
         "screenremote": "measured"
       },
       "labels": {
@@ -188,7 +260,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",
@@ -228,7 +299,6 @@
         "channeldown": "measured",
         "guide": "measured",
         "voice": "measured",
-        "ai": "documented",
         "input": "measured",
         "screenremote": "measured",
         "red": "measured",

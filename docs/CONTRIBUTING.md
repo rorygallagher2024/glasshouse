@@ -6,7 +6,7 @@ Contributions are welcome. This guide outlines how to propose changes, write com
 * **New features and large changes:** open an issue or discussion and wait for maintainer feedback on the approach and scope before building it. Glasshouse has one maintainer. Checking first can save you time, even for an idea on the [roadmap](ROADMAP.md). A discussion doesn't guarantee a merge.
 * **Specialised features:** consider an [add-on](development/WRITING-ADDONS.md) or another [catalog contribution](#contributing-add-ons-to-the-catalog).
 
-For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
+For dashboard changes, start with [Dashboard design and live examples](development/dashboard-design.md). For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
 
 ## Core principles
 
@@ -27,6 +27,10 @@ Glasshouse aims to make LG TVs better to use while staying fast and compatible w
 * What would it take to maintain across TV models and generations of webOS?
 
 Even a feature that's off by default can add to package size, memory use, dashboard complexity, translation work and long-term maintenance. A well-implemented feature may still be declined to keep Glasshouse focused and maintainable.
+
+### Third-party device and manufacturer integrations
+
+Glasshouse does not accept further built-in integrations for external device manufacturers (such as additional soundbar, AVR, lighting or smart-home brands). Brand-specific protocols and cloud APIs add substantial code that cannot be tested across hardware by the maintainer. Use Home Assistant (which already maintains integrations for most devices) or an independent [add-on](development/WRITING-ADDONS.md) instead.
 
 ## Contributing add-ons to the catalog
 
@@ -73,7 +77,14 @@ and mark it ready for review once they are. Not every rule applies to every
 change: a docs-only change needs no TV testing or translation.
 
 * **Tried on a real TV,** with a [Testing section](#testing-details-in-the-pull-request)
-  in the description and a screenshot of anything that shows on a screen.
+  in the description.
+* **Screenshots for UI changes.** Any change to something visible on screen
+  needs screenshots in the pull request description so it can be reviewed
+  without building locally: dark theme, light theme and phone width for web
+  dashboard changes; a TV capture (`scripts/tv.sh <tv-ip> capture out.jpg`) or
+  emulator screenshot for the TV app, Glasshouse Home, overlays or TV screen.
+  Pull requests with UI changes and no screenshots will be asked for them
+  before review.
 * **All checks pass:** `scripts/check-all.sh`.
 * **Translated.** Every new or changed string has its translation in each
   language file in `server/assets/i18n/` that covers the page it is on: Arabic,
@@ -104,6 +115,15 @@ Some supported TVs are more than a decade old. Improvements that simplify code o
 * Load optional functionality when needed. Consider the impact on startup, package size, memory and dashboard loading time, including when the feature is off.
 * If a change could noticeably affect performance, include before-and-after measurements where practical. See the [performance baseline](development/performance.md).
 
+### Qt Quick overlays
+
+Keep items with `clip: true` axis-aligned. Rotating the item or any of its
+parents can crash LG's compositor and close the app in front. This includes
+rotations driven by a setting or animation. Use unclipped shapes for moving
+parts. Test unfamiliar geometry in a separate `qml-runner` process before
+putting it in the compositor. Check alignment at 1280×720, 1366×768 and
+1920×1080. See [volume and loading rings on smaller panels](development/tv-research/screensavers-and-display.md#volume-and-loading-rings-on-smaller-panels).
+
 ### The dashboards' design
 
 * **Reuse what is there.** Buttons, dropdowns, rows, headings and notes use
@@ -113,12 +133,15 @@ Some supported TVs are more than a decade old. Improvements that simplify code o
 * **Keep the design language.** Spacing, type sizes and lines between rows
   follow the sections around a change. Check it in the dark and light themes
   and at phone width.
-* **Colour means something.** Green is for the action that turns something on
-  or connects it, and red (`pill bad`) only for removing something. Other
-  buttons stay neutral.
+* **Colour means something.** Use green for enabled toggles and positive status.
+  Connect, Sign in, Save and other actions stay neutral. Reserve red buttons
+  for removal or deletion.
 * **Every press gets an answer.** A button responds when pressed, and every
   state says what is happening: loading, empty, in progress, failed. A button
   is never greyed out without a visible reason.
+* **Errors use the error box.** A failure is shown with `noteError` or
+  `errorBox`, where the owner pressed, and never as plain text
+  ([how to show an error](development/dashboard-design.md#show-an-error)).
 * **Say what the owner needs, not how it works.** Text on screen leaves out
   services, timings and other mechanics.
 
@@ -323,7 +346,7 @@ Add a short **Testing** section to the pull request description:
 * the TV's model and webOS version, for example "OLED42C24LA, webOS 9.2";
 * what you did and what you saw;
 * what you didn't test, such as other webOS versions or something that needs hardware you don't have;
-* where the change shows on a screen, a screenshot of it: the dashboard, the TV app, Glasshouse Home or the TV's own screen. `scripts/tv.sh <tv-ip> capture out.jpg` takes one from the TV.
+* where the change shows on a screen, screenshots of it: dark theme, light theme and phone width for web dashboard changes, or a TV capture (`scripts/tv.sh <tv-ip> capture out.jpg`) or emulator screenshot for the TV app, Glasshouse Home, overlays or TV screen.
 
 For example:
 

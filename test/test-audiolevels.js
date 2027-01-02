@@ -165,6 +165,25 @@ test('a TV whose devices are named only by number reads the first lg115x capture
   audiolevels.stop();
 });
 
+test('a MARS card reads its first PCM capture device (43NANO793NE, webOS 5.6.2)', function () {
+  // /proc/asound/pcm on a 43NANO793NE. The DSNOOP and ES capture devices were not taken.
+  var list = [
+    '00-00: MARS PCM : MARS PCM : playback 1',
+    '00-08: MARS ES : MARS ES : playback 1',
+    '00-10: MARS PCM : MARS PCM : capture 1',
+    '00-11: MARS ES : MARS ES : capture 1',
+    '00-12: MARS DSNOOP : MARS DSNOOP : capture 1'
+  ].join('\n') + '\n';
+  audiolevels.init({ readPcmList: function () { return list; }, webos: '5.6.2' });
+  assert.strictEqual(audiolevels.available(), true);
+  clock += 20000;
+  var before = spawned.length;
+  audiolevels.read();
+  assert.strictEqual(spawned.length, before + 1);
+  assert.ok(spawned[before].indexOf('hw:0,10') !== -1, 'reads hw:0,10: ' + spawned[before].join(' '));
+  audiolevels.stop();
+});
+
 test('a TV without the capture device says so and starts nothing', function () {
   audiolevels.init({ readPcmList: function () { return '00-08: Audio1 playback Game audio1-8 :  : playback 1\n'; } });
   clock += 20000;

@@ -15,7 +15,7 @@ var dir = path.join(os.tmpdir(), 'gh-tuner-' + process.pid + '-' + Date.now());
 fs.mkdirSync(dir);
 var file = path.join(dir, 'tuner.json');
 var NOW = Date.UTC(2026, 11, 22, 13, 0, 0);
-var refuseTune = false, video = null, current = { returnValue: true };
+var refuseTune = false, video = null, current = { returnValue: true }, channelState = null;
 var clock = NOW, supported = true, calls = [], changes = 0, moved = {}, choices = null, channelList, offset = -new Date(NOW).getTimezoneOffset() * 60000;
 
 function two(n) { return (n < 10 ? '0' : '') + n; }
@@ -59,6 +59,7 @@ function luna(uri, params, cb) {
     if (/getEventList$/.test(uri)) return cb(epg(params));
     if (/changeChannel$/.test(uri)) return cb({ returnValue: !refuseTune });
     if (/getVideoInfo$/.test(uri)) return cb(video);
+    if (/getChannelState$/.test(uri)) return cb(channelState);
     if (/getCurrentChannel$/.test(uri)) return cb(current);
     cb({ returnValue: true });
   }, 2);
@@ -313,19 +314,28 @@ test('a channel for the page\'s own player: its address, or the stream it has op
 test('whether it shows a picture', function (done) {
   var media = 'a4Dc9988e157aFcE0e9BB9f7fBE35e5';
   video = { returnValue: true, videoInfo: { video: { width: 0, height: 0 } } };
-  tuner.picture(media, function (none) {
-    assert.deepEqual(none, { picture: false });
-    video.videoInfo.video = { width: 1920, height: 1080 };
-    tuner.picture(media, function (some) {
-      assert.deepEqual(some, { picture: true, width: 1920, height: 1080 });
-      current = { returnValue: true, isLocked: true };
-      tuner.picture(media, function (locked) {
-        current = { returnValue: true };
-        assert.equal(locked.picture, false, 'one locked on the TV is LG\'s to ask the PIN of');
-        video = { returnValue: false };
-        tuner.picture(media, function (unknown) {
-          assert.equal(unknown.picture, null, 'a TV that does not say');
-          done();
+  channelState = { returnValue: true, channelState: { channelScreensaverType: 'AUDIO_ONLY' } };
+  tuner.picture(media, function (radio) {
+    assert.deepEqual(radio, { picture: false, audioOnly: true }, 'sound alone is radio');
+    channelState = { returnValue: true, channelState: { channelScreensaverType: 'VIDEO' } };
+    tuner.picture(media, function (none) {
+      assert.deepEqual(none, { picture: false, audioOnly: false });
+      channelState = { returnValue: false };
+      tuner.picture(media, function (noState) {
+        assert.deepEqual(noState, { picture: false, audioOnly: false }, 'a TV that does not say is not radio');
+        video.videoInfo.video = { width: 1920, height: 1080 };
+        tuner.picture(media, function (some) {
+          assert.deepEqual(some, { picture: true, width: 1920, height: 1080 });
+          current = { returnValue: true, isLocked: true };
+          tuner.picture(media, function (locked) {
+            current = { returnValue: true };
+            assert.deepEqual(locked, { picture: false, locked: true }, 'one locked on the TV is LG\'s to ask the PIN of');
+            video = { returnValue: false };
+            tuner.picture(media, function (unknown) {
+              assert.equal(unknown.picture, null, 'a TV that does not say');
+              done();
+            });
+          });
         });
       });
     });

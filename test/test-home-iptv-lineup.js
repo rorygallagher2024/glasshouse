@@ -52,7 +52,7 @@ function home(keys, numbers, configure) {
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
-      return { state: stream, lease: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
+      return { state: stream, lease: noop, releaseMse: noop, syncTvText: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
         startPause: function () {
           stream.pauseJob = { opening: true, startedAt: x.now };
           stream.paused = true;
@@ -106,6 +106,7 @@ function home(keys, numbers, configure) {
   h.within = function (node, id) { while (node && node.id !== id) node = node.parentNode; return !!node; };
   h.items = function () { return []; };
   h.toast = function (s) { x.toasts.push(s); };
+  h.iptvApp = function () { return !!x.app; };
   h.layout = function () { return x.layout; };
   h.data = function () { return { iptv: x.row, order: { iptv: x.row.map(function (c) { return c.id; }) },
     onTv: x.onTv, iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1, tunerHere: true } }; };
@@ -1094,6 +1095,50 @@ function menu(x) {
   y.api.guideKey(1007);
   assert.deepEqual([y.api.guide.open, y.api.player.open, y.toasts.length], [true, false, 1], 'nothing watched yet');
   console.log('  \u2713 the previous-channel button goes back to the channel before, from the guide and the lists as well');
+})();
+
+// Back over a channel picked in the guide: the guide, and straight after it neither. In a guide used since, or the Guide button's, Back goes to the channel.
+(function () {
+  var x = home(['a', 'b']), guide = x.api.guide, both = [true, true], channel = [false, true];
+  x.layout.guideOverlay = true;
+  function back() {
+    if (guide.open) x.api.guideKey(461);
+    else { x.el('player').className = ''; x.key('back'); }
+    return [guide.open, x.api.player.open];
+  }
+  x.api.openGuide(null);
+  x.api.guideKey(13);
+  assert.deepEqual(back(), both, 'Back brings the guide up over the channel');
+  x.api.guideKey(40);
+  assert.deepEqual(back(), channel, 'Back in a guide browsed since returns to the channel');
+  assert.deepEqual(back(), both);
+  x.api.guideClick({ getAttribute: function (n) { return n === 'data-gt' ? '0' : null; }, parentNode: { id: 'guide' } });
+  assert.deepEqual(back(), channel, 'and in one clicked in');
+  assert.deepEqual(back(), both);
+  guide.byDay['p:a'] = { d: [{ start: x.now - 1000, end: x.now + 1000, title: 'On now', desc: '' }] };
+  x.api.programmeInfo();
+  assert.ok(guide.info);
+  assert.deepEqual(back(), both, 'Back closes the programme window alone');
+  assert.deepEqual(back(), channel);
+  assert.deepEqual(back(), both);
+  guide.byDay['p:a'] = { d: [{ start: x.now - 1000, end: x.now + 1000, title: 'On now', desc: '' }] };
+  x.api.programmeInfo();
+  x.api.programmeInfo();
+  assert.deepEqual(back(), channel, 'and in one whose programme window was open');
+  assert.deepEqual(back(), both);
+  x.api.togglePlayerGuide();
+  x.api.togglePlayerGuide();
+  assert.deepEqual(back(), channel, 'Back in the Guide button\'s guide returns to the channel, also after one Back brought up');
+  // Back goes to the previous channel, with none watched before: Home leaves the app.
+  x.app = x.layout.iptvBackPrevious = true;
+  assert.deepEqual(back(), both);
+  assert.deepEqual(back(), channel, 'Back never leaves the app');
+  x.app = x.layout.iptvBackPrevious = false;
+  assert.deepEqual(back(), both);
+  x.api.guideKey(1537);
+  x.api.guideKey(1536);
+  assert.deepEqual(back(), [false, false], 'Back twice in a row leaves the guide and the channel, also where the pointer went and came between');
+  console.log('  \u2713 Back twice in a row leaves a channel picked in the guide; in a guide used since it goes to the channel');
 })();
 
 function programme(x, duration) {

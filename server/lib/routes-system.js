@@ -28,6 +28,8 @@ var authed = null;
 /** @type {typeof import('./backup') | null} */
 var backupModule = null;
 var checkAlwaysOnSupport = null;
+/** @type {typeof import('./chime') | null} */
+var chimeModule = null;
 var clockHour12 = null;
 /** @type {typeof import('./clock') | null} */
 var clockModule = null;
@@ -39,6 +41,8 @@ var fromTV = null;
 var getSettingsPayload = null;
 /** @type {typeof import('./history') | null} */
 var historyModule = null;
+/** @type {typeof import('./home') | null} */
+var homeModule = null;
 var hostPort = null;
 var huesyncStatusFn = null;
 /** @type {typeof import('./idlepoweroff') | null} */
@@ -84,7 +88,6 @@ var remoteKeysModule = null;
 var restartSoon = null;
 /** @type {typeof import('./screencolour') | null} */
 var screenColourModule = null;
-var screenGlowAllowed = null;
 /** @type {typeof import('./screenshots') | null} */
 var screenshotsModule = null;
 /** @type {typeof import('./screentime') | null} */
@@ -141,8 +144,10 @@ function init(ctx) {
   if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.getSettingsPayload !== undefined) getSettingsPayload = ctx.getSettingsPayload;
   if (ctx.historyModule !== undefined) historyModule = ctx.historyModule;
+  if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostPort !== undefined) hostPort = ctx.hostPort;
   if (ctx.huesyncStatusFn !== undefined) huesyncStatusFn = ctx.huesyncStatusFn;
+  if (ctx.chimeModule !== undefined) chimeModule = ctx.chimeModule;
   if (ctx.idlePowerOffModule !== undefined) idlePowerOffModule = ctx.idlePowerOffModule;
   if (ctx.installBusyRefusal !== undefined) installBusyRefusal = ctx.installBusyRefusal;
   if (ctx.isSetupEmulated !== undefined) isSetupEmulated = ctx.isSetupEmulated;
@@ -170,7 +175,6 @@ function init(ctx) {
   if (ctx.remoteKeysModule !== undefined) remoteKeysModule = ctx.remoteKeysModule;
   if (ctx.restartSoon !== undefined) restartSoon = ctx.restartSoon;
   if (ctx.screenColourModule !== undefined) screenColourModule = ctx.screenColourModule;
-  if (ctx.screenGlowAllowed !== undefined) screenGlowAllowed = ctx.screenGlowAllowed;
   if (ctx.screenshotsModule !== undefined) screenshotsModule = ctx.screenshotsModule;
   if (ctx.screentimeModule !== undefined) screentimeModule = ctx.screentimeModule;
   if (ctx.send !== undefined) send = ctx.send;
@@ -201,7 +205,22 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   }
 
   if (pathname === '/api/usb' && usbPowerModule) {
-    return usbPowerModule.connected(function (r) { send(res, 200, JSON.stringify(r)); });
+    return usbPowerModule.connected(function (r) {
+      var all = r.sockets.reduce(function (list, s) { return list.concat(s.devices); }, r.devices);
+      // Only with a drive in is the TV asked for its own list of them, to eject from.
+      if (!homeModule || !config.allowControl || !all.some(function (d) { return d.kind === 'drive'; })) return send(res, 200, JSON.stringify(r));
+      homeModule.usbDrives(function (drives) {
+        r.drives = drives;
+        send(res, 200, JSON.stringify(r));
+      });
+    });
+  }
+
+  if (pathname === '/api/usb/eject' && req.method === 'POST' && homeModule) {
+    if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    return readJsonBody(req, res, function (body) {
+      homeModule.ejectDrive(String(body && body.id || ''), function (r) { send(res, 200, JSON.stringify(r)); });
+    });
   }
 
   if (pathname === '/api/servicemenu') {
@@ -642,12 +661,12 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     var facts = sysinfoModule.read();
     for (var sk in facts) si[sk] = facts[sk];
     si.ok = true;
+    si.flashWritten = sysinfoModule.flashWritten(Date.now());
     si.powerOns = powerModule && typeof powerModule.powerOns === 'function' ? powerModule.powerOns() : null;
     return send(res, 200, JSON.stringify(si));
   }
   // The colours on screen, for the dashboard's glow: colours only, no picture.
   if (pathname === '/api/screen-colour' && screenColourModule) {
-    if (!screenGlowAllowed()) return send(res, 200, JSON.stringify({ ok: false, off: true }));
     /*
      * PicCap and Hue Sync stream from the TV's capture hardware themselves, and
      * a capture of ours beside theirs could stall their stream. While either is
@@ -1064,6 +1083,14 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     return;
   }
 
+  // The chime with notifications, for the Appearance tab; switched by the notificationSound command.
+  if (pathname === '/api/notification-sound' && req.method === 'GET' && chimeModule) {
+    var chime = chimeModule;
+    return chime.available(function (yes) {
+      send(res, 200, JSON.stringify({ ok: true, on: chime.enabled(), available: yes, writable: !!config.allowControl }));
+    });
+  }
+
   if (pathname === '/api/control' && req.method === 'POST') {
     if (!postGuard(req, res, 'application/json', false)) return;
     var body = '';
@@ -1081,7 +1108,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       }
       // A command from the dashboard is someone using the TV.
       if (idlePowerOffModule) idlePowerOffModule.used();
-      doControl(j.action, j.value, function (r) { send(res, 200, JSON.stringify(r)); });
+      doControl(j.action, j.value, function (r) {
+        // Here and not in doControl: Glasshouse's own notices stay silent.
+        if (j.action === 'toast' && r && r.ok && chimeModule) chimeModule.play(j.value && j.value.sound);
+        send(res, 200, JSON.stringify(r));
+      });
     });
     return;
   }

@@ -23,42 +23,20 @@
  *
  * Mounted from the boot hook too (50-tvweb.sh), about 25 s into a cold start;
  * LG's Home has started by then, in the background, and is stopped the same
- * way. Until then the TV shows LG's Home for anything that opens it. Where the
- * owner chooses, LG's Home is given an empty layout to start with: it reads
- * /mnt/lg/cmn_data/manifest at its start, 5 s into boot, before anything of
- * Glasshouse's runs, and draws a black screen (a G3, webOS 9.2.2). That file
- * outlives Glasshouse: a TV where it no longer runs keeps a black LG Home until
- * the file is removed over SSH, so it is off unless chosen. The files there
- * before, LG's or the Home screen layout feature's (lib/homescreen-webos9.js),
- * are kept aside and put back, with LG's Home's checkpoints cleared so it
- * starts fresh and reads them, whenever LG's Home gets its place back or the
- * choice is undone.
+ * way. Until then the TV shows LG's Home for anything that opens it. Hide LG's
+ * Home has the TV start on the Glasshouse Home input instead (lib/homeinput.js).
  *
- * On webOS 11 a copy of the app also goes in LG's writable system-app folder
- * (startCopy), with a version above LG's. sam reads that folder when it
- * starts, before bootd opens Home 14 s into a cold start, and takes the copy
- * in place of LG's Home: the Glasshouse mark shows from then on, rather than
- * LG's Home until the boot hook, and LG's Home never starts (a G4, webOS
- * 11.2). sam then counts Home as no system app and refuses a block and
- * release of it, so while sam runs the copy nothing is mounted or reread.
- * sam goes on opening the copy's files until it next starts, so a copy no
- * longer wanted is not deleted but versioned below LG's Home, which sam then
- * starts again; the copy left over goes once sam no longer runs it.
- *
- * Some firmware refuses to open the copy: on a C6 (webOS 11.0.0, #2242) sam
- * ran it from the folder but every launch of Home stopped at prelaunch, with
- * "APP_LAUNCH_ERR ... handle_drm_status" ("Failed to identify a proper DRM
- * file") in the system log, so the Home key did nothing. That TV never
- * opened Home as it started, only at a press of Home, and its log rotates
- * within a minute, so the line is looked for both when take() finds sam
- * running the copy and, from then on, in each new line of the log, read every
- * 3 s (the file open before a rotation read to its end first). Where it is
- * found, the copy is retired, the webOS version is kept in refusedFile so no
- * copy is put there again on it, and onCopyRefused() is called, for the
- * caller to take() again: Glasshouse Home is then mounted over LG's app as on
- * webOS 10, which sam took within the same start on that C6. Where sam still
- * refuses the reread, the mount takes from the next start, which opens LG's
- * Home as before.
+ * Releases up to 0.202.0 could hide LG's Home while the TV started by changing
+ * what it starts with: an empty layout in /mnt/lg/cmn_data/manifest on webOS 9,
+ * and on webOS 11 a copy of this app in LG's writable system-app folder, which
+ * sam starts in LG's Home's place. Both outlived Glasshouse, so a TV where it
+ * no longer ran had no Home until they were removed over SSH. Neither is
+ * written any more. Where one is found, LG's layout kept aside is put back,
+ * with LG's Home's checkpoints cleared so it starts fresh and reads it, and
+ * the copy is versioned below LG's Home, which sam then starts again. sam
+ * goes on opening the copy's files until it next starts, and counts Home as
+ * no system app and refuses a block and release of it, so until then nothing
+ * is mounted or reread; the copy goes once sam no longer runs it.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -67,7 +45,6 @@ var path = require('path');
 var execFile = require('./children').execFile;
 var mkdirp = require('./util').mkdirp;
 var toBuffer = require('./util').toBuffer;
-var allocBuffer = require('./util').allocBuffer;
 var say = require('./say');
 var appsize = require('./appsize');
 var msg = say.msg;
@@ -76,12 +53,9 @@ var clock = require('./clock');
 var LG_HOME = 'com.webos.app.home';
 var APP_DIR = '/usr/palm/applications/' + LG_HOME;
 var LG_HOME_EXE = '/usr/bin/' + LG_HOME;
-// Marks the empty layout; lib/homescreen-webos9.js leaves a file with it alone.
+// Marks the empty layout an earlier release wrote; lib/homescreen-webos9.js leaves a file with it alone.
 var BLANK_MARK = '<!-- glasshouse-home-starting -->';
 var LAYOUT_FILES = ['home_layoutShelfView.xml', 'home_layout.xml'];
-var BLANK_LAYOUT = '<?xml version="1.0" encoding="utf-8"?>\n' + BLANK_MARK + '\n' +
-  '<home version="2.0">\n    <layout type="ShelfView" bgColor="#000000">\n        <firstPage>\n' +
-  '        </firstPage>\n    </layout>\n</home>\n';
 
 var lunaFn = null;
 var samrescan = null;
@@ -92,31 +66,20 @@ var serverPort = 8080;
 var PORT_LINE = /(var PORT = )\d+(;\s*\/\/ tvweb:port)/;
 var SLOW_LINE = /(var SLOW_TEXT = ).*(;\s*\/\/ tvweb:slow)/;
 var appDir = APP_DIR;
-// LG's writable system-app folder: sam takes an app there over a built-in one.
+// LG's writable system-app folder: sam takes an app there over a built-in one. An earlier release put a copy there.
 var sysAppDir = '/media/system/apps/usr/palm/applications/' + LG_HOME;
 // In the copy there, so one of LG's in the same place is never taken for it.
 var COPY_MARK = '.glasshouse-home';
-// Above any version of LG's Home, which sam would otherwise keep (2.0.0 on a G4, webOS 11.2).
+// The copy's version, above any of LG's Home (2.0.0 on a G4, webOS 11.2).
 var COPY_VERSION = '99.0.0';
 // Below it: sam starts LG's Home again, and the copy stays for the start under way.
 var RETIRED_VERSION = '0.0.1';
-var groupFile = '/etc/group';
-var startCopyWanted = function () { return false; };
-// The webOS version that refused the copy, and the log that says so.
-var refusedFile = '/var/lib/tvweb/home-start-copy-refused';
-var systemLog = '/var/log/messages';
-var osVersion = function () { return ''; };
-var onCopyRefused = function () {};
-var REFUSAL_POLL_MS = 3000;
-var refusalWatch = null;
-var DRM_REFUSAL = /APP_LAUNCH_ERR[^\n]*"app_id":\s*"com\.webos\.app\.home"[^\n]*handle_drm_status/;
 var procDir = '/proc';
 var layoutDir = '/mnt/lg/cmn_data/manifest';
 var keptDir = '/var/lib/tvweb/home-takeover-lg-layout';
 var checkpointDirs = ['/tmp/checkpoint', '/mnt/lg/cmn_data/checkpoint'];
 var execFn = execFile;
 var killFn = function (pid) { process.kill(pid, 'SIGTERM'); };
-var blankWanted = function () { return false; };
 var blockFirst = function () { return false; };
 // Whether sam may be restarted when it takes neither the nudge nor a block and release.
 var restartAllowed = function () { return false; };
@@ -135,22 +98,25 @@ function init(opts) {
   if (opts.checkpointDirs) checkpointDirs = opts.checkpointDirs;
   if (opts.exec) execFn = opts.exec;
   if (opts.kill) killFn = opts.kill;
-  if (opts.blankAtStart) blankWanted = opts.blankAtStart;
   if (opts.blockFirst) blockFirst = opts.blockFirst;
   if (opts.restartAllowed) restartAllowed = opts.restartAllowed;
   if (opts.sysAppDir) sysAppDir = opts.sysAppDir;
-  if (opts.groupFile) groupFile = opts.groupFile;
-  if (opts.startCopy) startCopyWanted = opts.startCopy;
-  if (opts.refusedFile) refusedFile = opts.refusedFile;
-  if (opts.systemLog) systemLog = opts.systemLog;
-  if (opts.osVersion) osVersion = opts.osVersion;
-  if (opts.onCopyRefused) onCopyRefused = opts.onCopyRefused;
-  if (opts.refusalPollMs) REFUSAL_POLL_MS = opts.refusalPollMs;
 }
 
 function luna(uri, payload, cb) {
   if (!lunaFn) return cb(null);
   lunaFn(uri, payload, function (r) { cb(r || null); });
+}
+
+// The TV draws a tuner channel's subtitles in a window of its own, which joins
+// these layers of the app the channel plays in. In an app without them it opens
+// as an app itself and closes the player (#3145). In front of the page, as
+// a picture hides what is behind it, so lib/layerfocus keeps the remote with the
+// page. Two layers at one depth stop the TV's web engine.
+// The same in home-app and iptv-app's appinfo.json.
+function subtitleLayers(id) {
+  return { name: id, owner: true, ownerInfo: { allowAnonymous: false,
+    layers: [{ name: 'ttxSubtitleLayer', z: 2 }, { name: 'subtitleLayer', z: 1 }] } };
 }
 
 /*
@@ -175,7 +141,8 @@ function manifest() {
     resolution: appsize.size(),
     visible: false,
     disableBackHistoryAPI: true,
-    appCategory: ['home']
+    appCategory: ['home'],
+    windowGroup: subtitleLayers(LG_HOME)
   };
 }
 
@@ -198,10 +165,7 @@ function stage() {
     mkdirp(path.join(stageDir, 'assets'));
     // The page cannot read config.json, so it carries the port the server is on,
     // and the line it shows while the server is silent, in the TV's menu language.
-    // Started by sam from the copy (startCopy), the page stays Home until the TV restarts.
-    var slow = say.forLocale(startCopyWanted()
-      ? msg('srv.home.notAnsweringRestart', 'Glasshouse is not answering yet. If it stays silent, restart the TV.')
-      : msg('srv.home.notAnswering', 'Glasshouse is not answering yet. LG\u2019s Home comes back if it stays silent.'), clock.qtLocale());
+    var slow = say.forLocale(msg('srv.home.notAnswering', 'Glasshouse is not answering yet. LG\u2019s Home comes back if it stays silent.'), clock.qtLocale());
     var changed = copyFile(path.join(sourceDir, 'index.html'), path.join(stageDir, 'index.html'), function (html) {
       return html.replace(PORT_LINE, '$1' + serverPort + '$2').replace(SLOW_LINE, function (line, head, tail) {
         return head + JSON.stringify(slow).replace(/</g, '\\u003c') + tail;
@@ -236,34 +200,6 @@ function blankInPlace() {
 }
 
 /*
- * The empty layout in place, what was there kept aside first: a file each, or
- * a .none marker where there was none. Kept once, so a second take does not
- * keep the empty layout as LG's.
- */
-function blankLayout() {
-  try {
-    if (!blankInPlace()) {
-      mkdirp(keptDir);
-      LAYOUT_FILES.forEach(function (f) {
-        // A previous partial restore still owns this backup.
-        if (fs.existsSync(path.join(keptDir, f)) || fs.existsSync(path.join(keptDir, f + '.none'))) return;
-        var t = null;
-        try { t = fs.readFileSync(path.join(layoutDir, f), 'utf8'); }
-        catch (e) { if (e.code !== 'ENOENT') throw e; }
-        if (t === null) fs.writeFileSync(path.join(keptDir, f + '.none'), '');
-        else fs.writeFileSync(path.join(keptDir, f), t);
-      });
-    }
-    mkdirp(layoutDir);
-    LAYOUT_FILES.forEach(function (f) { fs.writeFileSync(path.join(layoutDir, f), BLANK_LAYOUT); });
-    return true;
-  } catch (e) {
-    console.error('home: could not give LG\'s Home its starting layout: ' + e.message);
-    return false;
-  }
-}
-
-/*
  * LG's layout back, and its checkpoints gone: the copy made when it started at
  * boot holds the empty layout, and a restore from it would show that again.
  */
@@ -294,32 +230,14 @@ function restoreLayout() {
 }
 
 /*
- * The layout LG's Home starts on while Glasshouse Home has its place: the
- * empty one where it is chosen, LG's own otherwise. LG's Home is not running
- * then, so either can be written under it. { ok, error, blank }.
+ * What an earlier release left for LG's Home to start with, undone as the
+ * place is taken. A layout that cannot be put back stays kept aside, and is
+ * tried again at the next take and whenever LG's Home gets its place back.
  */
-function startLayout() {
-  if (!blankWanted()) {
-    var r = restoreLayout();
-    r.blank = false;
-    return r;
-  }
-  if (blankLayout()) return { ok: true, blank: true };
-  return { ok: false, blank: true, error: 'could not prepare LG\'s Home\'s starting layout' };
-}
-
-/*
- * Taking the place fails only where the empty layout was wanted and could not
- * be written. LG's that could not be put back stays kept aside, and is tried
- * again whenever LG's Home gets its place back.
- */
-function layoutForTake() {
-  var r = startLayout();
-  if (!r.ok && !r.blank) {
-    console.error('home: ' + r.error);
-    return { ok: true };
-  }
-  return r;
+function clearStartChanges() {
+  var r = restoreLayout();
+  if (!r.ok) console.error('home: ' + r.error);
+  retireStartCopy();
 }
 
 // The empty layout, or LG's kept aside from it, is still on the TV.
@@ -351,174 +269,6 @@ function copyVersion() {
 
 // A copy sam takes over LG's Home at its next start.
 function hasStartCopy() { return ownCopy() && copyVersion() === COPY_VERSION; }
-
-// Whether this webOS version has refused to open the copy (#2242).
-function copyRefused() {
-  var v = String(osVersion() || '');
-  return !!v && (readText(refusedFile) || '').trim() === v;
-}
-
-// Whether this start's system log has sam refusing to open Home (the last 1 MB).
-function refusalLogged() {
-  var text = '';
-  try {
-    var fd = fs.openSync(systemLog, 'r');
-    try {
-      var size = fs.fstatSync(fd).size, len = Math.min(size, 1024 * 1024);
-      var buf = allocBuffer(len);
-      fs.readSync(fd, buf, 0, len, size - len);
-      text = buf.toString('utf8');
-    } finally { fs.closeSync(fd); }
-  } catch (e) { return false; }
-  return DRM_REFUSAL.test(text);
-}
-
-// The copy given up on this webOS version: retired, and not put there again.
-function refuseCopy() {
-  console.error('home: the TV would not open Glasshouse Home from where sam starts it (handle_drm_status), so it is mounted over LG\'s Home instead, as it is before webOS 11');
-  try { fs.writeFileSync(refusedFile, String(osVersion() || '') + '\n'); } catch (e) {}
-  retireStartCopy();
-}
-
-/*
- * The system log followed while sam runs the copy, from its end: what was
- * there already, refusalLogged() has read. A rotation is noticed by the path
- * naming another file; the one open is read to its end, then the new one from
- * its start. A line split between two reads is kept until it is whole.
- */
-function openLog(atEnd) {
-  var w = refusalWatch;
-  try {
-    var fd = fs.openSync(systemLog, 'r');
-    var st = fs.fstatSync(fd);
-    w.fd = fd;
-    w.ino = st.ino;
-    w.pos = atEnd ? st.size : 0;
-  } catch (e) {
-    w.fd = null;
-    w.ino = null;
-  }
-}
-
-function readNew() {
-  var w = refusalWatch, out = '';
-  if (w.fd === null) return out;
-  var size = fs.fstatSync(w.fd).size;
-  if (size < w.pos) w.pos = 0;
-  while (w.pos < size) {
-    var len = Math.min(size - w.pos, 256 * 1024);
-    var buf = allocBuffer(len);
-    var n = fs.readSync(w.fd, buf, 0, len, w.pos);
-    if (n <= 0) break;
-    w.pos += n;
-    out += buf.toString('utf8', 0, n);
-  }
-  return out;
-}
-
-function pollRefusal() {
-  var w = refusalWatch;
-  if (!w) return;
-  var text = '';
-  try {
-    text = readNew();
-    var ino = null;
-    try { ino = fs.statSync(systemLog).ino; } catch (e) {}
-    if (ino !== w.ino) {
-      if (w.fd !== null) { try { fs.closeSync(w.fd); } catch (e) {} }
-      w.fd = null;
-      if (ino !== null) {
-        openLog(false);
-        text += readNew();
-      }
-    }
-  } catch (e) {}
-  var lines = w.carry + text;
-  if (DRM_REFUSAL.test(lines)) {
-    stopRefusalWatch();
-    refuseCopy();
-    onCopyRefused();
-    return;
-  }
-  var nl = lines.lastIndexOf('\n');
-  w.carry = (nl === -1 ? lines : lines.slice(nl + 1)).slice(-4096);
-}
-
-function startRefusalWatch() {
-  if (refusalWatch || copyRefused()) return;
-  refusalWatch = { fd: null, ino: null, pos: 0, carry: '', timer: null };
-  openLog(true);
-  var timer = setInterval(pollRefusal, REFUSAL_POLL_MS);
-  if (timer && timer.unref) timer.unref();
-  refusalWatch.timer = timer;
-}
-
-function stopRefusalWatch() {
-  var w = refusalWatch;
-  if (!w) return;
-  refusalWatch = null;
-  clearInterval(w.timer);
-  if (w.fd !== null) { try { fs.closeSync(w.fd); } catch (e) {} }
-}
-
-// The jailer group the TV's web apps run under, or null where there is none.
-function jailerGid() {
-  var m = /^jailer:[^:]*:(\d+):/m.exec(readText(groupFile) || '');
-  return m ? Number(m[1]) : null;
-}
-
-function copyTree(from, to, gid) {
-  mkdirp(to);
-  if (gid !== null) fs.chownSync(to, 0, gid);
-  fs.readdirSync(from).forEach(function (f) {
-    var src = path.join(from, f), dst = path.join(to, f);
-    if (fs.statSync(src).isDirectory()) return copyTree(src, dst, gid);
-    copyFile(src, dst);
-    if (gid !== null) fs.chownSync(dst, 0, gid);
-  });
-}
-
-/*
- * The staged app as the copy sam starts with, or that copy brought up to date.
- * Left alone where LG has put an update of its Home in the folder, and where
- * there is no such folder. { ok, placed, error }.
- */
-function placeStartCopy() {
-  // Not wanted, or no longer: one left from before is retired.
-  if (!startCopyWanted()) { retireStartCopy(); return { ok: true, placed: false }; }
-  if (copyRefused()) { retireStartCopy(); return { ok: true, placed: false, refused: true }; }
-  var parent = path.dirname(sysAppDir);
-  try {
-    if (!fs.statSync(parent).isDirectory()) return { ok: true, placed: false };
-  } catch (e) { return { ok: true, placed: false }; }
-  var ours = ownCopy(), active = hasStartCopy();
-  if (!ours && fs.existsSync(sysAppDir)) {
-    console.log('home: LG has an update of its Home in ' + parent + ', so Glasshouse Home is not put there');
-    return { ok: true, placed: false };
-  }
-  try {
-    var gid = jailerGid();
-    copyTree(stageDir, sysAppDir, gid);
-    var info = manifest();
-    info.version = COPY_VERSION;
-    var json = JSON.stringify(info, null, 2) + '\n';
-    var file = path.join(sysAppDir, 'appinfo.json');
-    if (readText(file) !== json) fs.writeFileSync(file, json);
-    var mark = path.join(sysAppDir, COPY_MARK);
-    if (!ours) fs.writeFileSync(mark, '');
-    if (gid !== null) {
-      fs.chownSync(file, 0, gid);
-      fs.chownSync(mark, 0, gid);
-    }
-    if (!active) console.log('home: Glasshouse Home put where sam starts it, from the next start');
-    return { ok: true, placed: true };
-  } catch (e) {
-    // Never one half written: sam would start it.
-    if (!ours) rmrf(sysAppDir);
-    else retireStartCopy();
-    return { ok: false, error: e.message };
-  }
-}
 
 /*
  * The copy versioned below LG's Home, so sam starts LG's again at its next
@@ -668,15 +418,12 @@ function take(cb) {
   var st = stage();
   if (!st.ok) return giveBack('could not stage the app: ' + st.error);
   function placed(r) {
-    var copy = placeStartCopy();
-    if (!copy.ok) console.error('home: could not put Glasshouse Home where sam starts it: ' + copy.error);
+    clearStartChanges();
     cb(r);
   }
   function settle() {
     reread(true, function (ok) {
       if (ok) {
-        var layout = layoutForTake();
-        if (!layout.ok) return giveBack(layout.error);
         var stopped = stopLgHome();
         return placed({ ok: true, stoppedLg: stopped > 0 });
       }
@@ -689,16 +436,8 @@ function take(cb) {
   // sam started with the copy: it is the Home already, and would refuse the reread.
   samRunsCopy(function (runs) {
     clearRetiredCopy(runs);
-    if (runs && !copyRefused() && refusalLogged()) refuseCopy();
-    // Refused now or earlier in this start: sam still runs the copy, until the reread.
-    if (!runs || copyRefused()) {
-      stopRefusalWatch();
-      return mountAndSettle();
-    }
-    var layout = layoutForTake();
-    if (!layout.ok) return giveBack(layout.error);
+    if (!runs) return mountAndSettle();
     stopLgHome();
-    startRefusalWatch();
     placed({ ok: true, already: true, startCopy: true });
   });
   function mountAndSettle() {
@@ -707,8 +446,6 @@ function take(cb) {
     // after a restart between staging and rereading, or a failed reread.
     return samHasManifest(function (ok) {
       if (!ok) return settle();
-      var layout = layoutForTake();
-      if (!layout.ok) return giveBack(layout.error);
       stopLgHome();
       placed({ ok: true, already: true });
     });
@@ -733,7 +470,6 @@ function unmount(cb) {
  * once sam has LG's manifest: where it was in front, the TV opens LG's Home.
  */
 function release(cb) {
-  stopRefusalWatch();
   var restored = restoreLayout();
   if (!restored.ok) return cb(restored);
   samRunsCopy(function (runsCopy) {
@@ -775,14 +511,10 @@ module.exports = {
   release: release,
   releaseIfActive: releaseIfActive,
   hasStartCopy: hasStartCopy,
-  placeStartCopy: placeStartCopy,
   retireStartCopy: retireStartCopy,
   dropStartCopy: dropStartCopy,
   runsStartCopy: samRunsCopy,
-  startCopyRefused: copyRefused,
-  stopRefusalWatch: stopRefusalWatch,
   stopLgHome: stopLgHome,
-  startLayout: startLayout,
   blankKept: blankKept,
   BLANK_MARK: BLANK_MARK
 };

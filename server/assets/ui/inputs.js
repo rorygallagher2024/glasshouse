@@ -96,6 +96,15 @@ function renderInputs() {
   q('inputs-none').hidden = shown.some(Boolean);
 }
 
+// Whether any remote button opens an app, pressed or held.
+function remoteOpens(rk, id) {
+  return !!rk?.keys?.some(k => (k.action === 'open' && k.id === id) || k.hold?.id === id);
+}
+
+function inputBarInUse(rk) {
+  return remoteOpens(rk, INPUT_BAR);
+}
+
 /*
  * Glasshouse Home's Inputs row, which the input bar follows, here so it can be
  * arranged with Glasshouse Home switched off. Each change is saved to that
@@ -107,7 +116,7 @@ function renderInputList() {
   const byId = inputTiles(cat);
   const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(d => d.id)).filter(id => byId[id]) : [];
   const rk = appsData && appsData.remoteKeys;
-  const barUsed = !!(rk && rk.keys && rk.keys.some(k => k.action === 'open' && k.id === INPUT_BAR));
+  const barUsed = inputBarInUse(rk);
   const homeUsed = !!(cat && cat.enabled) || !!(typeof homeLauncherActive !== 'undefined' && homeLauncherActive);
   const show = order.length > 0 && (barUsed || homeUsed);
   grp.hidden = !show;
@@ -117,6 +126,7 @@ function renderInputList() {
   const writable = !!(inputsData && inputsData.writable);
   const layout = cat.layout || {};
   const hidden = (layout.hidden && layout.hidden.dev) || [];
+  q('inputs-bar-order').hidden = !(layout.barOrder || []).length;
   const unusedOff = layout.hideUnused === true;
   const showMedia = layout.showMediaServers === true;
   const sort = layout.sort && layout.sort.dev === 'recent' ? 'recent' : 'custom';
@@ -307,9 +317,9 @@ function renderInputBar() {
   if (!offered) return false;
   const writable = !!(appsData.writable && inputsData.writable);
   // Not yet reported working on this webOS (lib/compat): said so, with links to report how it went.
-  q('inputs-bar-compat').innerHTML = (bar.standing === 'untried' && bar.report
+  q('inputs-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
     ? homeCompatNote(t('inputs.compat.untried', 'The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG\u2019s list.', { version: bar.webos || '?' }), bar.report)
-    : '') + (input.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : '');
+    : '';
   const layout = (inputsCat && inputsCat.layout) || {};
   const pressCloses = layout.inputBarPressCloses === true;
   const ours = opens(input), lg = input.action === 'lg';
@@ -322,6 +332,7 @@ function renderInputBar() {
   note.hidden = lg || ours;
   note.textContent = lg || ours ? ''
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: input.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
+  q('inputs-bar-opts').hidden = !inputBarInUse(rk);
   const onOk = layout.inputBarSwitchOnOk === true;
   const previous = layout.inputBarPrevious === true;
   q('inputs-bar-opts').innerHTML = `<div class="prot-row">

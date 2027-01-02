@@ -58,7 +58,8 @@ with its icon. A C2 (webOS 9.2.2) shows all three.
 
 ## Silencing or restyling LG's notifications (C2, webOS 9.2.2)
 
-Neither is worth building on what LG offers. Tried on an OLED42C24LA.
+Silencing is not worth building on what LG offers. Restyling works from inside
+the compositor (below). Tried on an OLED42C24LA.
 
 - **`notification/disable` is not a switch for LG's messages.** It stops
   toasts, alerts (the dialogs with buttons, warnings among them), PIN prompts
@@ -80,8 +81,25 @@ Neither is worth building on what LG offers. Tried on an OLED42C24LA.
 - **The look is read once.** The colours, corners and sizes are in
   `SystemUI/Notification/NotificationStyle.qml`. With a changed copy
   bind-mounted over it, a new toast still had LG's colours: the compositor had
-  the file loaded. A theme would need the compositor restarted at every start
-  of the TV, which closes what is on screen.
+  the file loaded. A theme made that way would need the compositor restarted at
+  every start of the TV, which closes what is on screen.
+- **The loaded style can be changed in place.** The key filter runs inside the
+  compositor. From `views.starfishVolume` it can go up to the top item and down
+  to the one with `objectName` `toastView`, whose `style.toast` holds LG's
+  values as writable properties: `lightBackgroundColor`, `backgroundColor`,
+  `lightOpacity`, `backgroundRadius`, `lightIconSize`, `lightTextColor` and the
+  rest. Set there, the next toast of each type had the new colours, corners and
+  icon size, with nothing restarted. `Toast.qml` fixes the thin border's colour
+  and the slide, so those stay LG's. The Appearance tab offers this
+  as a switch. Not tried after a restart of the TV, on webOS 4, or on webOS 11,
+  whose key filters are native.
+- **Light toast shadows on webOS 5.6.2:** `Toast.qml` draws three fixed image slices over the background. They retain LG’s original shape when the background radius changes. The filter clears their image paths while restyling and restores them with LG’s other values.
+- **Dolby Vision opacity on webOS 5.6.2:** The audio service sends its light toast with `opacity: 0.7`. `ToastView.qml` applies that opacity to the whole toast, independently of the background style. While restyling is on, the filter sets the model opacity to 1 so the chosen background transparency takes effect; it restores the original value when switched off.
+- **The HDR and Dolby Vision notices look like ordinary light toasts.**
+  `/usr/sbin/pqcontroller` names `createToast` and `light_toast_icon_hdr.png`,
+  and `/usr/share/pqcontroller/images` has that picture and
+  `light_toast_icon_dolby.png`. Light toasts sent with those pictures took the
+  changed style. A notice set off by a real HDR source has not been watched.
 
 What Glasshouse sends itself, such as messages from Home Assistant, it could
 draw in a window of its own instead of as a toast.
@@ -111,7 +129,9 @@ switch: without a firewall, only leaving out the port switch, which needs
 WebAppMgr restarted, or turning Developer Mode off closes it.
 
 A 50NANO753PR on firmware 03.53.45 (webOS 6.5.3, kernel 4.4.84) has no
-`ip_tables` either, and no `tcpdump` or `strace`.
+`ip_tables` either, and no `tcpdump` or `strace`. A 50QNED87A6D on firmware
+43.22.74 (webOS 11.2.0, #3048) also lacks `ip_tables` in its kernel, leaving
+port 9998 open to the network.
 
 ## LG's device scans (webOS 9.2.2, C2; #244)
 
@@ -632,6 +652,18 @@ wake-word listening does not run in standby.
   `com.webos.service.update.service`; `update.service`, wanted by
   `webos-mbd.target`, only pings it once. On a B8 (webOS 4.4.3) the upstart job
   `update` runs it at `minimal-boot-done`, with no respawn.
+- **Holding a hub service down leaves its callers waiting.** For a
+  `Type=dynamic` service the hub starts its program at a call and sends no error
+  when that exits, so with a stub over `/usr/sbin/update` a call to
+  `com.webos.service.update` is never answered (over 5 s on a B8, webOS 4.4.3).
+  LG's Settings waits for `getExpertMode`, needing a success and not only an
+  error, before its Bluetooth list (webOS 5.6.2), and Home Assistant's
+  `webostv` for `getCurrentSWInformation` before it connects (#2982). A program
+  of ours mounted there can answer: the role files tie the name to the path, and
+  `/proc/<pid>/exe` of a bind-mounted program is the path it is mounted on. A
+  script cannot, as its `exe` is the shell. `native/standin` answers in 0.02 s
+  and takes 1.4 MB while it runs. `getVersion` gives the firmware as hex digits
+  and `01`: 05.50.70 is `0x05507001`.
 - **Automatic standby.** `time.automaticStandBy` in the settings service, in
   hours: `0`, `2`, `4`, `6` or `8`. `nopd` counts it from
   `/etc/palm/nop-conf.json`, with a message 5 minutes before and an alert 1

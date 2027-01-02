@@ -180,7 +180,7 @@ async function loadWatchTime() {
     }
   } catch (e) {
     q('watch-list').innerHTML =
-      `<div class="sub">${esc(t('metrics.watch.failed', 'Could not read watch time — {error}', { error: e.message }))}</div>`;
+      errorBox(t('metrics.watch.failed', 'Could not read watch time — {error}', { error: e.message }));
   }
 }
 
@@ -240,7 +240,7 @@ async function loadTvActivity() {
         <time class="prot-status num" datetime="${when.toISOString()}">${esc(when.toLocaleString())}</time></div>`;
     }).join('') || `<p class="sub">${esc(t('metrics.activity.empty', 'No activity recorded yet.'))}</p>`;
   } catch (e) {
-    list.innerHTML = `<div class="pv-note bad" role="alert">${esc(t('metrics.activity.failed', 'Could not load TV activity.'))}</div>`;
+    list.innerHTML = errorBox(t('metrics.activity.failed', 'Could not load TV activity.'));
   } finally {
     tvActivityReading = false;
   }

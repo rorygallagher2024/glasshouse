@@ -13,12 +13,11 @@
  * seen through applicationManager/running. A preloaded app has no window,
  * takes no keys and leaves the input in front as it was.
  *
- * Offered on webOS 4 to 10, where surface-manager loads JS key filters
- * (lib/remotekeys.js): with no warning where it has been tried, and with one,
- * and links to report how it went, elsewhere (lib/compat). webOS 11's remote
- * keys are LG's own, so it is not offered there, or before webOS 4, apart from
- * the Input key on a TV whose key handler lib/guidepatch can change: the key
- * then launches the bar's app, and a further press reaches it as a relaunch.
+ * Offered on webOS 4 to 11, where surface-manager loads JS key filters or the
+ * native Weston key filter (lib/remotekeys.js, lib/nativekeyfilter.js): with no
+ * warning where it has been tried, and with one, and links to report how it
+ * went, elsewhere (lib/compat). Not offered before webOS 4 (apart from webOS 2
+ * Magic Remote buttons via lib/homerelay).
  * The app also draws Home Assistant voice's card on webOS 11 (lib/havoice), and
  * is preloaded for that too: on a QNED85 (webOS 11.2) the first press after a
  * restart had the card up about 3 s late, and each later one within 0.1 s.
@@ -45,8 +44,10 @@ var wantedFn = function () { return false; };
 var onFn = function () { return true; };
 // Whether voice's card needs the app on webOS 11, where no key opens the bar.
 var voiceFn = function () { return false; };
-// Whether the Input key can open the bar through LG's native key handler (webOS 11).
+// Whether the Input key can open the bar via the native key filter (webOS 11) or relay (webOS 2).
 var nativeFn = function () { return false; };
+// Whether Glasshouse is allowed to use the TV's remote key filter (on webOS 11, Full remote keys).
+var keysAllowedFn = function () { return true; };
 // The TV, for lib/compat's report links.
 var tvInfoFn = null;
 var webosVersion = null;
@@ -102,6 +103,7 @@ function init(opts) {
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.voice === 'function') voiceFn = opts.voice;
   if (typeof opts.native === 'function') nativeFn = opts.native;
+  keysAllowedFn = typeof opts.keysAllowed === 'function' ? opts.keysAllowed : function () { return true; };
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
 }
 
@@ -112,10 +114,10 @@ function standing() {
 
 // Whether this TV is offered the input bar: wherever it can work.
 function allowed() {
-  return standing() !== 'unsupported';
+  return standing() !== 'unsupported' && keysAllowedFn();
 }
 
-// Whether the input bar itself is offered: where it can work, and the Input key on webOS 11 where the handler can be changed.
+// Whether the input bar itself is offered: where it can work, or via webOS 11's native key filter / webOS 2's relay.
 function offered() {
   return allowed() || nativeFn();
 }

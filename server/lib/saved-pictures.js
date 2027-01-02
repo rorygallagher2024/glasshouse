@@ -9,7 +9,9 @@
  *
  * What a saved picture replaces is kept once, for undo.
  *
- * One can have a time of day (at), which picture-times.js uses it at.
+ * One can have a time of day (at), which picture-times.js uses it at: a clock
+ * time, or sunrise or sunset with an offset. Those need a place, kept once for
+ * all of them, or the weather's on Glasshouse Home.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -18,11 +20,15 @@ var path = require('path');
 var util = require('./util');
 var names = require('./names');
 var lgSettings = require('./lgsettings');
+var pictureTimes = require('./picture-times');
 var msg = require('./say').msg;
 
 var GET = 'com.webos.service.settings/getSystemSettings';
 var SET = 'com.webos.service.settings/setSystemSettings';
 var DESC = 'com.webos.service.settings/getSystemSettingDesc';
+var FACTORY = 'com.webos.service.settings/getSystemSettingFactoryValue';
+// The four every card shows; the rest are in more.
+var LEVELS = ['backlight', 'contrast', 'color', 'sharpness'];
 var MAX = 20;
 var NAME_MAX = 40;
 // A mode change is written back by the TV: 136 ms on a C2, 41 ms on a B8.
@@ -34,6 +40,9 @@ var luna = null;
 /** @type {any} */
 var lunaCached = null;
 var clearLunaCache = function () {};
+// The weather's place on Glasshouse Home, or null.
+/** @type {function(): any} */
+var homePlace = function () { return null; };
 var file = '';
 var timer = setTimeout;
 
@@ -41,6 +50,7 @@ function init(opts) {
   luna = opts.luna;
   lunaCached = opts.lunaCached;
   clearLunaCache = opts.clearLunaCache || clearLunaCache;
+  if (opts.homePlace) homePlace = opts.homePlace;
   file = path.join(opts.stateDir || '/var/lib/tvweb', 'saved-pictures.json');
   if (opts.setTimeout) timer = opts.setTimeout;
 }
@@ -62,7 +72,7 @@ function readFile() {
   d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
   return { pictures: Array.isArray(d.pictures) ? d.pictures.filter(usable) : [], undo: d.undo && usable(d.undo.picture) ? d.undo : null,
     // When a picture was last chosen on each input, by hand or by its time.
-    handled: d.handled && typeof d.handled === 'object' ? d.handled : {} };
+    handled: d.handled && typeof d.handled === 'object' ? d.handled : {}, place: placeOf(d.place) };
 }
 
 function usable(p) {
@@ -101,7 +111,74 @@ function matches(p, now) {
 // called, as the name is the owner's: say.js translates a label or a name that
 // reads as one of Glasshouse's own words, such as Night. detail is the mode's.
 function shown(p) {
-  return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null, at: isClock(p.at) ? p.at : '' };
+  return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null, at: isTime(p.at) ? p.at : '' };
+}
+
+/*
+ * The other settings a profile carries, for its card: each with its name and its
+ * value as a switch (on), a number (value) or a choice (label), and changed where
+ * it was not LG's default when saved. White balance and colour management are
+ * one line each ({ group }), whatever the number of sliders.
+ */
+function more(p) {
+  var out = [], groups = {};
+  var listed = lgSettings.temperatureList({ pictureMode: p.mode }, { whiteBalanceColorTemperature: { visible: true } });
+  CARRIED.forEach(function (r) {
+    var v = p.settings[r.key];
+    if (v === undefined || v === null || LEVELS.indexOf(r.key) !== -1) return;
+    var changed = Array.isArray(p.changed) && p.changed.indexOf(r.key) !== -1;
+    if (r.group === 'whiteBalance' || r.group === 'cms') {
+      groups[r.group] = groups[r.group] || changed;
+      return;
+    }
+    if (typeof v === 'object') return;
+    // webOS 4 and 5 keep two colour temperatures, and the menu has one of them.
+    if (r.id === (listed ? 'colorTemperature' : 'whiteBalanceColorTemperature') &&
+      p.settings[listed ? 'whiteBalanceColorTemperature' : 'colorTemperature'] !== undefined) return;
+    var row = lgSettings.rowValue(r, v), x = { title: row.title, changed: changed };
+    if (row.type === 'switch') x.on = row.on;
+    else if (row.type === 'number') { x.value = row.value; x.min = row.min; x.track = row.track; }
+    else row.choices.forEach(function (c) { if (c.value === v) x.label = c.label; });
+    out.push(x);
+  });
+  ['whiteBalance', 'cms'].forEach(function (g) { if (groups[g] !== undefined) out.push({ group: g, changed: groups[g] }); });
+  return out;
+}
+
+// cb(the keys of settings that are not LG's default in the mode on screen, or
+// null where the TV gives no defaults).
+function changedFrom(settings, cb) {
+  var keys = CARRIED.filter(function (r) { return r.modified && settings[r.key] !== undefined; }).map(function (r) { return r.key; });
+  luna(FACTORY, { category: 'picture', keys: keys }, function (f) {
+    var was = f && f.settings;
+    if (!was || typeof was !== 'object' || !Object.keys(was).length) return cb(null);
+    var out = keys.filter(function (k) { return was[k] !== undefined && !same(was[k], settings[k]); });
+    // Not one of a mode's own settings, so without a default there; LG has it off.
+    if (settings.eyeComfortMode === 'on') out.push('eyeComfortMode');
+    cb(out);
+  });
+}
+
+// A place to one decimal, which is a town: sunset moves by a minute at most.
+function placeOf(v) {
+  function within(n, limit) { return typeof n === 'number' && isFinite(n) && Math.abs(n) <= limit; }
+  if (!v || !within(v.latitude, 90) || !within(v.longitude, 180)) return null;
+  return { latitude: Math.round(v.latitude * 10) / 10, longitude: Math.round(v.longitude * 10) / 10 };
+}
+
+// Where the sun is followed from. The weather's place while Glasshouse Home
+// shows the weather for it (live, with its name), then the one typed here.
+function placeFor(kept) {
+  var home = homePlace(), there = placeOf(home);
+  if (there && (home.live || !kept.place)) return { latitude: there.latitude, longitude: there.longitude, live: !!home.live, name: home.live ? home.name : '' };
+  return kept.place && { latitude: kept.place.latitude, longitude: kept.place.longitude, live: false, name: '' };
+}
+
+// A profile's time as picture-times.js reads it, or null for one it cannot use.
+function ruleOf(p, place) {
+  if (!isTime(p.at)) return null;
+  if (typeof p.at === 'string') return p.at;
+  return place && { event: p.at.event, offset: p.at.offset, latitude: place.latitude, longitude: place.longitude };
 }
 
 // For the dashboards: each saved picture, whether it is what is on screen now
@@ -112,17 +189,22 @@ function list(cb) {
   lunaCached(GET, { category: 'picture' }, 4000, function (r) {
     var now = onScreen(r);
     var undo = kept.undo;
+    var sun = kept.pictures.some(function (p) { return isTime(p.at) && typeof p.at !== 'string'; });
+    var place = sun ? placeFor(kept) : null;
     cb({
+      place: place,
       pictures: kept.pictures.map(function (p) {
         var out = shown(p);
-        // Only the four scalar levels compared by the dashboard, never calibration arrays.
         out.levels = {};
-        ['backlight', 'contrast', 'color', 'sharpness'].forEach(function (key) {
+        LEVELS.forEach(function (key) {
           var v = p.settings[key];
           if (typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))) out.levels[key] = Number(v);
         });
+        out.more = more(p);
         out.on = matches(p, now);
         out.fits = !!now && now.range === (p.range || null);
+        // When the sun next brings it, so a wrong place shows.
+        if (place && typeof out.at === 'object') out.next = pictureTimes.next(ruleOf(p, place), Date.now());
         return out;
       }),
       undo: undo && now && undo.input === now.input && undo.picture.range === now.range
@@ -198,10 +280,14 @@ function save(called, cb) {
         if (at === -1 && kept.pictures.length >= MAX) {
           return done({ ok: false, error: msg('srv.savedPic.full', 'There is room for {n} profiles. Delete one first.', { n: MAX }) });
         }
+        /** @type {any} */
         var out = { id: at === -1 ? newId(kept.pictures) : kept.pictures[at].id, called: called, mode: p.mode, range: p.range, settings: p.settings };
         if (at !== -1 && kept.pictures[at].at) { out.at = kept.pictures[at].at; out.atSet = kept.pictures[at].atSet; }
-        if (at === -1) kept.pictures.push(out); else kept.pictures[at] = out;
-        done(writeFile(kept) ? { ok: true, id: out.id } : unkept());
+        changedFrom(p.settings, function (changed) {
+          if (changed) out.changed = changed;
+          if (at === -1) kept.pictures.push(out); else kept.pictures[at] = out;
+          done(writeFile(kept) ? { ok: true, id: out.id } : unkept());
+        });
       });
     });
   }, cb);
@@ -229,9 +315,17 @@ function remove(id, cb) {
 
 function isClock(v) { return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
 
-// The time of day a saved picture is used at, or '' for none.
+function isTime(at) {
+  if (typeof at === 'string') return isClock(at);
+  if (!at || typeof at !== 'object' || Array.isArray(at)) return false;
+  return (at.event === 'sunrise' || at.event === 'sunset') &&
+    typeof at.offset === 'number' && Math.abs(at.offset) <= 120 && at.offset % 1 === 0;
+}
+
+// A local clock time, a solar event with a signed minute offset, or '' for none.
 function setTime(id, at, cb) {
-  if (at !== '' && !isClock(at)) return cb({ ok: false, error: 'the time expected as HH:MM' });
+  if (at !== '' && !isTime(at)) return cb({ ok: false, error: 'invalid picture time' });
+  if (typeof at === 'object') at = { event: at.event, offset: at.offset };
   inTurn(function (done) {
     var kept = readFile(), p = byId(kept.pictures, id);
     if (!p) return done(gone());
@@ -240,8 +334,24 @@ function setTime(id, at, cb) {
   }, cb);
 }
 
-// Those with a time.
-function timed() { return readFile().pictures.filter(function (p) { return isClock(p.at); }); }
+// The place for sunrise and sunset: { latitude, longitude }.
+function setPlace(v, cb) {
+  var place = placeOf(v);
+  if (!place) return cb({ ok: false, error: msg('srv.savedPic.place', 'Enter a latitude from -90 to 90 and a longitude from -180 to 180.') });
+  inTurn(function (done) {
+    var kept = readFile();
+    kept.place = place;
+    done(writeFile(kept) ? { ok: true } : unkept());
+  }, cb);
+}
+
+// Those with a time, for picture-times.js. One for sunrise waits for a place.
+function timed() {
+  var kept = readFile(), place = placeFor(kept);
+  return kept.pictures.map(function (p) {
+    return { id: p.id, called: p.called, range: p.range, at: ruleOf(p, place), atSet: p.atSet };
+  }).filter(function (p) { return !!p.at; });
+}
 
 // cb({ input, range, id, handled }) of the picture on screen: id of the saved
 // one it is, or null, and when one was last chosen there. null where not known.
@@ -412,6 +522,7 @@ module.exports = {
   undo: undo,
   remove: remove,
   setTime: setTime,
+  setPlace: setPlace,
   timed: timed,
   screen: screen,
   handled: handled

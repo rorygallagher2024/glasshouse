@@ -132,7 +132,7 @@ function list(opts, cb) {
     }
     cb({ ok: true, cards: cards, target: target || null,
       backTo: target ? say.textForLocale('home.recents.backTo', 'Back to {name}', locale).replace('{name}', function () { return target.name; }) : '',
-     surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent && layout.surfaceTone !== 'black',
+     surfaceTone: layout.surfaceTone, animate: layout.animateOverlays === true, transparent: layout.inputBarTransparent && layout.surfaceTone !== 'black',
       title: say.textForLocale('srv.remoteKeys.appSwitcher', 'App switcher', locale),
       empty: say.textForLocale('home.recents.none', 'Nothing is open', locale),
       closeAll: say.textForLocale('home.recents.closeAll', 'Close all', locale),

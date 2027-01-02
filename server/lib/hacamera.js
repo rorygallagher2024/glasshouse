@@ -24,6 +24,8 @@
  * screen. "size": "full" fills the screen with the picture, the title over
  * its top.
  *
+ * "sound" is whether the card comes with a chime, or which (lib/chime.js).
+ *
  * "extend": false leaves out the button that starts the card's timeout again.
  *
  * "polite": true leaves a camera the viewer opened to watch where it is: the
@@ -93,6 +95,9 @@ var tvAppFn = null;
 var haReadyFn = function () { return true; };
 // Called as a card goes up: the TV shows one overlay of this kind at a time.
 var onShowFn = function () {};
+// Plays what a card's "sound" asks for, once the card is up.
+/** @type {function(*): void} */
+var chimeFn = function () {};
 /** @type {function(Object): void} */
 var publishFn = function () {};
 // The TV's webOS version's major number, for videoOnTv().
@@ -169,6 +174,7 @@ function parse(raw, longestS) {
       keyDelay: keyDelay,
       extend: c.extend !== false,
       polite: c.polite === true,
+      sound: c.sound,
       video: c.video !== false,
       // Asked for by name: played even where it blacks out the TV's picture.
       alwaysVideo: c.video === true
@@ -302,6 +308,8 @@ function show(raw, cb, quiet) {
     launch(c, function (ok, r) {
       if (ok) {
         if (pending === c && !silence) waitForWord(c, OPEN_MS);
+        // Not for a camera the viewer opened.
+        if (pending === c && !c.quiet) chimeFn(c.sound);
         return cb({ ok: true });
       }
       console.log('hacamera: launch refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer'));
@@ -583,6 +591,7 @@ function init(opts) {
   if (typeof opts.publish === 'function') publishFn = opts.publish;
   if (typeof opts.haReady === 'function') haReadyFn = opts.haReady;
   if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
+  if (typeof opts.chime === 'function') chimeFn = opts.chime;
   if (opts.stateFile) stateFile = opts.stateFile;
   if (typeof opts.software === 'function') softwareFn = opts.software;
   if (opts.webos) webosMajor = parseInt(String(opts.webos), 10) || 0;

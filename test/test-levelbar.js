@@ -307,8 +307,8 @@ step('a speaker level is written to configd one at a time, only the latest waiti
   assert.strictEqual(writes[2].level, -1, 'below 0 clears it');
   assert.ok(!('muted' in writes[2]), 'mute and all');
   answers[2]({ returnValue: true });
-  levelBar.setSpeakerVolume(20, null, true);
-  assert.deepEqual([writes[3].level, writes[3].muted], [20, true], 'a muted one says so');
+  levelBar.setSpeakerVolume(20.5, null, true);
+  assert.deepEqual([writes[3].level, writes[3].muted], [20.5, true], 'a muted speaker keeps its half step');
   answers[3]({ returnValue: true });
   levelBar.setSpeakerVolume(21, null, false, true);
   assert.deepEqual([writes[4].level, writes[4].at], [21, 0], 'one for the next key is written as long ago, so it is not drawn');
@@ -345,9 +345,9 @@ step('switched on, the filter draws a speaker level written just now, keeps an o
   assert.deepEqual(shown, [], 'an old level is kept, not drawn');
   assert.strictEqual(vm.runInContext('glasshouseOsdBar.speakerLevel', sandbox), 30);
   assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeBar', sandbox), volumeBar, 'told LG\'s volume bar, whose exterior says the sound goes out over ARC');
-  sandbox.p = payload(28, Date.now());
+  sandbox.p = payload(28.5, Date.now());
   vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
-  assert.deepEqual(shown, [[28, 'lg', 'volume']], 'a level written just now is drawn as a volume');
+  assert.deepEqual(shown, [[28.5, 'lg', 'volume']], 'a level written just now is drawn as a volume');
   vm.runInContext('var value = { speakerBar: true };\n' + levelBar.filterConfig(), sandbox);
   assert.strictEqual(vm.runInContext('glasshouseOsdBar', sandbox) !== null, true, 'clearing the keys keeps the bar while a speaker level is known');
   var before = shown.length;
@@ -437,7 +437,7 @@ step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it 
   assert.ok(/onOpening: bar\.giveWay\(false\); onOpened: bar\.giveWay\(true\)/.test(qml), 'LG\'s mute icon still makes it give way');
   assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume" && !bar\.muted && status === Image\.Ready/.test(qml), 'a volume shows LG\'s speaker where it loads');
   assert.ok(/visible: bar\.kind === "volume" && \(bar\.muted \|\| speakerImage\.status !== Image\.Ready\)/.test(qml), 'and a drawn one where it does not, or while muted');
-  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 7, 'the pill, slim bar and glass pill draw their speaker, the dial its ring and, muted, a speaker, and the glass pill its rim');
+  assert.ok(!/Canvas\s*\{/.test(qml), 'all speaker icons, the glass rim and the dial stay in Qt Quick coordinates');
   assert.ok(!/\bcomponent \w+:/.test(qml), 'no inline component, which needs Qt 5.15');
   done();
 });
@@ -484,11 +484,23 @@ step('the glass pill sits at the top, without blur, and leaves LG\'s bar to clos
   done();
 });
 
-step('compositor canvases clear with clearRect rather than reset, keeping Qt scale transforms on non-1080p panels', function (done) {
-  assert.ok(!/\.reset\(\)/.test(levelBar.COMPOSITOR_BAR_QML), 'levelbar Canvas onPaint avoids c.reset()');
+step('the dial tracks the volume in two halves at each display size', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  var dial = qml.split('id: ring')[1].split('Text {')[0];
+  var sweep = new Function('ring', 'rotation', 'return ' + /property real sweep: (.*)/.exec(dial)[1]);
+  var size = new Function('bar', 'return ' + /width: ([^;]+); height: width/.exec(dial)[1]);
+  assert.ok(/property real progress: bar\.fill/.test(dial));
+  [1280, 1366, 1920].forEach(function (width) {
+    var s = width / 1920;
+    var diameter = size({ s: s });
+    assert.strictEqual(diameter % 2, 0, 'aligned seam');
+    assert.ok(Math.abs(diameter - 116 * s) <= 1, 'diameter scales with the face');
+  });
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (progress) {
+    var ring = { progress: progress };
+    assert.strictEqual(Math.max(0, sweep(ring, 0)) + Math.max(0, sweep(ring, 180)), 360 * progress);
+  });
   assert.ok(!/\.reset\(\)/.test(voiceCard.CARD_QML), 'voicecard Canvas onPaint avoids c.reset()');
-  var dial = levelBar.COMPOSITOR_BAR_QML.split('id: dialRing')[1].split('Text {')[0];
-  assert.ok(/c\.clearRect\(0, 0, width, height\);\s*\n\s*c\.globalAlpha = 1;/.test(dial), 'dialRing clears and restores full alpha before the background ring');
   done();
 });
 
@@ -558,6 +570,92 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   assert.strictEqual(bar.volumeStyle, 'glass');
   vm.runInContext('cfg({ volumeStyle: "round" })', sandbox);
   assert.strictEqual(vm.runInContext('glasshouseVolumeStyle', sandbox), 'lg', 'an unknown look is LG\'s');
+  done();
+});
+
+step('LG\'s notices take the bars\' look, and get LG\'s own values back, even from another copy of the filter', function (done) {
+  function lgLook() {
+    return { lightBackgroundColor: '#000000', backgroundColor: '#787f86', lightOpacity: 0.5, opacity: 1, lightTextColor: '#e6e6e6',
+      textColor: '#ffffff', backgroundRadius: 24, lightIconSize: 72, lightIconLeftMargins: 36 };
+  }
+  var toast = lgLook(), kept = [], searched = 0;
+  var items = [], model = { count: 0, get: function (i) { return items[i]; }, setProperty: function (i, n, value) { items[i][n] = value; } };
+  var view = { objectName: 'toastView', width: 3840, style: { toast: toast, image: {
+    lightToastShadowLeft: 'left.png', lightToastShadowMiddle: 'middle.png', lightToastShadowRight: 'right.png', other: 'other.png'
+  } }, model: model };
+  var top = { get children() { searched++; return [{ children: [view] }, host]; } };
+  var host = { children: [], parent: top };
+  function filter() {
+    var sandbox = vm.createContext({
+      console: console, JSON: JSON, Date: Date, Math: Math,
+      views: { starfishVolume: { parent: host, children: [] } },
+      Qt: { createQmlObject: function (qml, parent, name) {
+        assert.strictEqual(name, 'glasshouseNotices', 'nothing else is made for them');
+        assert.ok(qml.indexOf('import QtQuick 2.0; Item {') === 0);
+        var item = { objectName: name, lg: '', originalOpacity: '', retries: 0, retry: function () { this.retries++; },
+          again: { connect: function (f) { item.run = f; } },
+          adjust: { connect: function (f) { item.inserted = f; } },
+          destroy: function () { host.children.splice(host.children.indexOf(item), 1); } };
+        kept.push(item);
+        host.children.push(item);
+        return item;
+      } },
+      lunaCall: { subscribe: function () {} }, applicationManager: { launch: function () {} }
+    });
+    vm.runInContext(levelBar.filterShow('com.tvweb.inputbar'), sandbox);
+    vm.runInContext('function cfg(value) {\n' + levelBar.filterConfig() + '\n}', sandbox);
+    return function (value) { vm.runInContext('cfg(' + JSON.stringify(value) + ')', sandbox); };
+  }
+  var cfg = filter();
+  cfg({});
+  assert.ok(!searched && !kept.length, 'switched off, nothing is looked for or made');
+  cfg({ notices: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#222224', 'solid graphite');
+  assert.strictEqual(toast.lightOpacity, 1);
+  assert.strictEqual(toast.backgroundRadius, 52, 'sized for the screen');
+  assert.strictEqual(view.style.image.lightToastShadowLeft, '', 'LG\'s fixed-shape shadow is hidden');
+  assert.strictEqual(view.style.image.other, 'other.png', 'other images remain');
+  items.push({ message: 'Dolby Vision', sourceId: 'audio', opacity: 0.7 }); model.count = 1;
+  kept[kept.length - 1].inserted();
+  assert.strictEqual(items[0].opacity, 1, 'per-notice opacity cannot make black transparent');
+  cfg({ notices: true, noticesTransparent: true });
+  assert.strictEqual(toast.backgroundColor, '#B8222224', 'transparent graphite');
+  cfg({ notices: true, black: true, noticesTransparent: true });
+  assert.strictEqual(toast.backgroundColor, '#000000', 'black stays solid even with transparency requested');
+  // configd hands the compositor a new copy of the filter.
+  cfg = filter();
+  cfg({ notices: true, blueGrey: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#1B242E', 'solid blue-grey');
+  cfg({ notices: true, blueGrey: true, noticesTransparent: true });
+  assert.strictEqual(toast.lightBackgroundColor, '#B81B242E', 'transparent blue-grey');
+  assert.strictEqual(host.children.length, 1, 'one item holds LG\'s values');
+  cfg = filter();
+  cfg({});
+  assert.strictEqual(items[0].opacity, 0.7, 'the notice gets its original opacity back');
+  assert.deepEqual(toast, lgLook(), 'LG\'s own values are back');
+  assert.strictEqual(view.style.image.lightToastShadowLeft, 'left.png', 'LG\'s shadow is restored');
+  assert.strictEqual(view.style.image.lightToastShadowMiddle, 'middle.png');
+  assert.strictEqual(view.style.image.lightToastShadowRight, 'right.png');
+  assert.strictEqual(host.children.length, 0, 'the observer is removed when the look is off');
+  items[0] = { message: 'HDR', sourceId: 'picture', opacity: 0.4 };
+  cfg({ black: true, noticesTransparent: true });
+  assert.strictEqual(items[0].opacity, 0.4, 'later notices keep their own opacity while off');
+  assert.deepEqual(toast, lgLook(), 'appearance choices do not affect LG\'s look while off');
+  toast.backgroundRadius = 18;
+  cfg({ notices: true });
+  cfg({});
+  assert.strictEqual(toast.backgroundRadius, 18, 'each activation saves LG\'s current values');
+  toast.backgroundRadius = 24;
+  // The TV starting: LG's view comes after the filter.
+  host.children = [];
+  view.objectName = '';
+  cfg = filter();
+  cfg({ notices: true });
+  assert.strictEqual(kept[kept.length - 1].retries, 1, 'tried again later');
+  assert.deepEqual(toast, lgLook());
+  view.objectName = 'toastView';
+  kept[kept.length - 1].run();
+  assert.strictEqual(toast.lightBackgroundColor, '#222224', 'and found then');
   done();
 });
 

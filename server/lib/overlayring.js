@@ -1,0 +1,48 @@
+'use strict';
+
+// The Canvas rings appear offset from the native faces on a 32LQ630BPSA (#2895).
+// Two clipped semicircles give Qt Quick 2.4 a clockwise arc in the same
+// coordinate system as the face. Rotate the left half into the right half,
+// then repeat from 180 degrees. Only the transforms change with the level.
+module.exports = [
+  'Rectangle {',
+  '    anchors.fill: parent; radius: width / 2; color: "transparent"',
+  '    border.width: ring.line; border.color: ring.track; antialiasing: true',
+  '}',
+  'Repeater {',
+  '    model: 2',
+  '    Item {',
+  '        anchors.fill: parent',
+  '        rotation: index * 180',
+  '        property real sweep: Math.min(180, ring.progress * 360 - rotation)',
+  '        visible: sweep > 0',
+  '        Item {',
+  '            x: ring.width / 2; width: ring.width / 2; height: ring.height; clip: true',
+  '            Item {',
+  '                x: -width / 2; width: ring.width; height: width',
+  '                rotation: parent.parent.sweep',
+  '                Item {',
+  '                    width: ring.width / 2; height: ring.height; clip: true',
+  '                    Rectangle {',
+  '                        width: ring.width; height: width; radius: width / 2',
+  '                        color: "transparent"; antialiasing: true',
+  '                        border.width: ring.line; border.color: ring.ink',
+  '                    }',
+  '                }',
+  '            }',
+  '        }',
+  '    }',
+  '}',
+  'Repeater {',
+  '    model: 2',
+  '    Item {',
+  '        anchors.fill: parent; rotation: index * ring.progress * 360',
+  '        visible: ring.progress > 0 && ring.progress < 1',
+  '        Rectangle {',
+  '            anchors.horizontalCenter: parent.horizontalCenter',
+  '            width: ring.line; height: width; radius: width / 2',
+  '            color: ring.ink; antialiasing: true',
+  '        }',
+  '    }',
+  '}'
+].join('\n');

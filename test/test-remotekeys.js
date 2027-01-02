@@ -1383,7 +1383,7 @@ step(function (next) {
           fs.unlinkSync(path.join(filtersDir, 'channel.js'));
           // A B8 (webOS 4.4): no filter names them, but the WebOS module defines them.
           var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-          fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000Key_webOS_ChannelDash\u0000');
+          fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000Key_webOS_LiveTVMenu\u0000');
           rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
           rk.getRemoteKeys(guard(function (fromPlugin) {
             assert.deepEqual(channelKeys(fromPlugin), ['channelup', 'channeldown'], 'offered from the WebOS module where no filter names them');
@@ -2151,7 +2151,7 @@ step(function (next) {
   fs.writeFileSync(view, 'text: LS.audioService.volume');
   function init(file) {
     rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
-      cecLog: function () { return false; }, sonosPaired: function () { return paired; }, starfishVolume: file,
+      cecLog: function () { return false; }, soundbarPaired: function () { return paired; }, starfishVolume: file,
       speakerBarChanged: function (on) {
         told.push(on);
         if (told.length === 2) removed();
@@ -2218,6 +2218,34 @@ step(function (next) {
       next();
     }));
   }));
+});
+
+// LG's notices in the bars' look: the filter goes in with no key set, and is told the colour.
+step(function (next) {
+  freshTv();
+  var on = true, tone = 'black', transparent = false;
+  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, notices: function () { return on; }, surfaceTone: function () { return tone; }, transparentBars: function () { return transparent; } });
+  rk.noticesChanged();
+  setTimeout(guard(function () {
+    assert.ok(ours(), 'the filter goes in with no key set');
+    assert.strictEqual(tv.keys.notices, true);
+    assert.strictEqual(tv.keys.black, true, 'in the colour chosen');
+    tone = 'blue-grey';
+    transparent = true;
+    rk.surfaceToneChanged();
+    setTimeout(guard(function () {
+      assert.strictEqual(tv.keys.blueGrey, true, 'and another as it is chosen');
+      assert.strictEqual(tv.keys.noticesTransparent, true, 'transparency reaches the filter');
+      on = false;
+      rk.noticesChanged();
+      setTimeout(guard(function () {
+        assert.strictEqual(tv.keys.notices, undefined, 'switched off, the filter puts LG\'s look back');
+        console.log('  \u2713 LG\'s notices take the bars\' look with no key set, follow the colour, and go back');
+        next();
+      }), 50);
+    }), 50);
+  }), 50);
 });
 
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
@@ -2665,6 +2693,55 @@ step(function (next) {
   }));
 });
 
+// AirPlay (#3099): offered only where the TV has it, and opened by the server, by its app if its page is refused.
+step(function (next) {
+  var posted = [], sent = [], there = false, refuse = false;
+  rk.init({ stateDir: stateDir, filtersDir: filtersDir, luna: function (uri, params, cb) {
+    if (uri === 'airplay.service/showAirplayPage') { sent.push(uri); return cb(refuse ? { returnValue: false } : { returnValue: true }); }
+    if (uri === 'com.webos.applicationManager/launch' && params.id === 'airplay') { sent.push('launch airplay'); return cb({ returnValue: true }); }
+    luna(uri, params, uri !== 'com.webos.applicationManager/listApps' ? cb : function (r) {
+      cb(there ? { returnValue: true, apps: r.apps.concat([{ id: 'airplay', title: 'AirPlay', visible: false }]) } : r);
+    });
+  } });
+  var offered = function (r) { return r.choices.filter(function (c) { return c.id === 'action:airplay'; }).length; };
+  rk.getRemoteKeys(guard(function (without) {
+    assert.strictEqual(offered(without), 0, 'not offered on a TV without AirPlay');
+    rk.setRemoteKey('red', 'open', 'action:airplay', guard(function (no) {
+      assert.strictEqual(no.ok, false, 'nor accepted there');
+      there = true;
+      rk.getRemoteKeys(guard(function (withIt) {
+        assert.strictEqual(offered(withIt), 1);
+        rk.setRemoteKey('red', 'open', 'action:airplay', guard(function (r) {
+          assert.ok(r.ok, r.error);
+          function FakeXhr() {}
+          FakeXhr.prototype.open = function (method, url) { this.url = method + ' ' + url; };
+          FakeXhr.prototype.setRequestHeader = function () {};
+          FakeXhr.prototype.send = function (body) { posted.push(this.url + ' ' + body); };
+          var f = loadFilter(null, { XMLHttpRequest: FakeXhr });
+          assert.strictEqual(f.handle(1004, true, false), 'accepted');
+          assert.strictEqual(f.handle(1004, true, true), 'accepted');
+          assert.strictEqual(f.handle(1004, false, false), 'accepted');
+          assert.deepEqual(posted, ['POST http://127.0.0.1:8080/api/remotekeys/airplay {}']);
+          rk.openAirPlayFromPress();
+          assert.deepEqual(sent, ['airplay.service/showAirplayPage']);
+          refuse = true;
+          rk.openAirPlayFromPress();
+          assert.deepEqual(sent.slice(1), ['airplay.service/showAirplayPage', 'launch airplay']);
+          there = false;
+          rk.getRemoteKeys(guard(function (after) {
+            assert.strictEqual(after.keys.filter(function (k) { return k.key === 'red'; })[0].opens, 'AirPlay', 'a saved key keeps its name');
+            rk.setRemoteKey('red', 'lg', '', guard(function () {
+              rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+              console.log('  \u2713 AirPlay is offered where the TV has it, and opened by the server once for each press');
+              next();
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
 // Sound output (#1136): the filter only tells the server, once for each press, and the outputs to tick come with the keys.
 step(function (next) {
   var presses = 0, posted = [];
@@ -2736,13 +2813,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelBack'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList', 'ChannelDash', 'ChannelBack'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist', 'dash', 'previouschannel'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

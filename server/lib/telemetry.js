@@ -2190,9 +2190,12 @@ function withSoundSystemLevel(stats) {
   var copy = {};
   for (var k in stats) copy[k] = stats[k];
   copy.sound_system_volume = level;
-  // A Sonos set over the network has a mute of its own, which the dashboards' button sets.
+  // A soundbar set over the network has a mute of its own, which the dashboards' button sets, and takes a level.
   var direct = directVolumeFn();
-  if (direct && direct.level !== null) copy.muted = direct.muted;
+  if (direct && direct.level !== null) {
+    copy.muted = direct.muted;
+    copy.sound_system_direct = true;
+  }
   return copy;
 }
 
@@ -2458,6 +2461,7 @@ function readSystemAndDisplayStats(out, done) {
     lunaCachedFn(timers.SLEEP_REMAIN, {}, 15000, function (sr) {
       var remain = timers.sleepFromRemain(sr);
       out.sleepTimer = remain !== null ? remain : fallbackSleep;
+      out.sleepLeft = timers.sleepLeft(sr);
 
     lunaCachedFn('com.webos.service.settings/getSystemSettings',
          { category: 'option', keys: ['standByLight', 'logoLight', 'powerOnLight', 'quickStartMode'] }, 60000, function (op) {
@@ -2614,6 +2618,7 @@ function readSoundAndMediaStats(out, done) {
       // the newer service has the soundbar's level (#406).
       if (vs) {
         if (typeof vs.volume === 'number') out.volume = vs.volume;
+        if (vs.volumeSyncable === true) out.volume_syncable = true;
         if (typeof vs.muteStatus === 'boolean') out.muted = vs.muteStatus;
       }
       if (sound || vs) out.audio_output = audioOutput(vs, sound);

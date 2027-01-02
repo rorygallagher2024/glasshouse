@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/8547263e-c6be-438c-bf39-61deded7a6a2
 * **webOS**: 2.2 through 11 (LG's webOS 26) confirmed. [Compare LG’s version numbers and year names](https://rorygallagher2024.github.io/glasshouse/tested-tvs/#webos-version-numbers).
 * **Panels**: OLED and LCD. Panel readings and burn-in protections depend on the model. OLED Care is hidden on LCD TVs.
 * **Access**: A rooted TV with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) and SSH or telnet for installation. Local controls work without internet access.
-* **Tested hardware**: more than 120 TVs, from 2015 to 2026. [Find yours](https://rorygallagher2024.github.io/glasshouse/tested-tvs/)
+* **Tested hardware**: more than 150 TV models, from 2015 to 2026. [Find yours](https://rorygallagher2024.github.io/glasshouse/tested-tvs/)
 
 **[Read the documentation](https://rorygallagher2024.github.io/glasshouse/)** for the features, installation, Home Assistant and security.
 
@@ -162,7 +162,7 @@ These are median times until the menu appeared, with the Glasshouse bars preload
 
 [Glasshouse for Android](https://github.com/rorygallagher2024/glasshouse-android) keeps a list of TVs, shows which are online and opens each one's dashboard full screen. A TV is added by scanning any QR code on its dashboard, which carries the token as well. See the [Android app documentation](https://rorygallagher2024.github.io/glasshouse/apps/android/) for more details.
 
-It is on [Google Play](https://play.google.com/store/apps/details?id=org.glasshouse.android), for Android 10 and later. Problems and suggestions go in the app's [issues](https://github.com/rorygallagher2024/glasshouse-android/issues).
+It is on [Google Play](https://play.google.com/store/apps/details?id=org.glasshouse.android), for Android 7 and later. Problems and suggestions go in the app's [issues](https://github.com/rorygallagher2024/glasshouse-android/issues).
 
 ---
 

@@ -1,4 +1,5 @@
 // Strict ES5 - node v0.12.2 on webOS 4 (LG OLED B8) has no ES6 support.
+var autoUpdate = require('./autoupdate');
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
@@ -39,6 +40,12 @@ var soundbar = require('./soundbar');
 var soundbarChanging = false;
 /** @type {typeof import('./sonos')} */
 var sonos = require('./sonos');
+/** @type {typeof import('./bosesetup')} */
+var boseSetup = require('./bosesetup');
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
+/** @type {typeof import('./sonosfind')} */
+var sonosFind = require('./sonosfind');
 var sonosChanging = false;
 // The Sonos part of the TV's Audio page, from the last read. A poll answers
 // with it at once and starts the next read, so a bar that is off the network
@@ -96,6 +103,7 @@ var localConnectivityModule = null;
 var lgSettingsModule = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPicturesModule = null;
+var testCardsModule = null;
 /** @type {typeof import('./audio')} */
 var audioModule = null;
 var signalModule = null;
@@ -207,6 +215,8 @@ var sshKeysModule = null;
 /** @type {typeof import('./screentime')} */
 var screentimeModule = null;
 var idlePowerOffModule = null;
+/** @type {typeof import('./chime') | null} */
+var chimeModule = null;
 /** @type {typeof import('./backup')} */
 var backupModule = null;
 /** @type {typeof import('./screenshots')} */
@@ -544,10 +554,62 @@ function readSonos(target, done) {
   });
 }
 
-function handleSonos(req, res) {
-  function reply(status, reason, device) {
-    var paired = config.sonos || {};
+function saveSonos(next, done) {
+  sonosChanging = true;
+  writeSettings({ sonos: next }, function (err) {
+    sonosChanging = false;
+    if (err) return done(err);
+    config.sonos = next;
+    if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+    done(null);
+  });
+}
+
+// The router can give the paired soundbar another address, which is then the one saved.
+function followSonos(target) {
+  if (target !== config.sonos) return;
+  sonosFind.lookAgain(target, function (device) {
+    if (target !== config.sonos || sonosChanging) return;
+    saveSonos({ host: device.host, id: device.id }, function (err) {
+      console.log('sonos: the soundbar is now at ' + device.host + (err ? ', which could not be saved' : ''));
+    });
+  });
+}
+
+// Which network soundbar is the TV's, for the Audio tab.
+function handleSoundSystem(req, res) {
+  function reply(status, reason) {
     send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      make: soundSystem.chosen(config), writable: !!config.allowControl }));
+  }
+  if (req.method === 'GET') return reply(200);
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl || !hostAllowed(req)) return reply(403, 'disabled');
+  return readJsonBody(req, res, function (body) {
+    if (!body || !soundSystem.valid(body.make)) return reply(400, 'invalid');
+    writeSettings({ soundSystem: body.make }, function (err) {
+      if (err) return reply(500, 'save');
+      config.soundSystem = body.make;
+      boseSetup.setSelected(body.make === 'bose');
+      if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+      reply(200);
+    });
+  }, 512);
+}
+
+function handleBose(req, res) {
+  boseSetup.handle(req, res, {send: send, readJsonBody: readJsonBody, hostAllowed: hostAllowed,
+    writable: !!config.allowControl});
+}
+
+function sonosChoice(device) {
+  return { host: device.host, name: device.room, pname: device.model };
+}
+
+function handleSonos(req, res) {
+  function reply(status, reason, device, list) {
+    var paired = config.sonos || {};
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null, list: list || [],
       host: paired.host || '', id: paired.id || '', writable: !!config.allowControl, device: device || null }));
   }
   function status(target) {
@@ -565,22 +627,24 @@ function handleSonos(req, res) {
     var target = config.sonos || {};
     if (body.id !== (target.id || '') || sonosChanging) return reply(409, 'busy');
     function save(next) {
-      sonosChanging = true;
-      writeSettings({ sonos: next }, function (err) {
-        sonosChanging = false;
+      saveSonos(next, function (err) {
         if (err) return reply(500, 'save');
-        config.sonos = next;
-        if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
         status(next || {});
       });
     }
     if (body.action === 'forget') return save(null);
+    if (body.action === 'find') {
+      return sonosFind.soundbars(function (found) {
+        reply(200, found.length ? null : 'notFound', null, found.map(sonosChoice));
+      });
+    }
     if (body.action === 'connect') {
       sonosChanging = true;
-      return sonos.identify(body.host, function (err, info) {
-        if (!err) return save({ host: info.host, id: info.id });
+      return sonosFind.choose(String(body.host || '').trim(), target, function (err, found) {
+        if (!err) return save({ host: found.host, id: found.id });
         sonosChanging = false;
-        reply(err === 'address' ? 400 : 502, err);
+        if (err === 'several') return reply(200, err, null, found.map(sonosChoice));
+        reply(err === 'address' ? 400 : err === 'notFound' ? 200 : 502, err);
       });
     }
     if (body.action !== 'set' || !target.id) return reply(400, 'invalid');
@@ -839,11 +903,6 @@ function lanOrigin() {
   if (!networkOpen()) return null;
   var ip4 = localAddress4();
   return ip4 ? 'http://' + hostPort(ip4, config.port) : null;
-}
-
-// Off only where switched off on the Server tab.
-function screenGlowAllowed() {
-  return !(config.screenGlow && config.screenGlow.allowed === false);
 }
 
 function prometheusEnabled() {
@@ -1292,6 +1351,7 @@ function loadUI(now) {
 // with whether the web app debugger is closed to the network.
 function updateSummary() {
   var s = updaterModule.updateSummary();
+  s.autoInstallNext = autoUpdate.next();
   s.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
   // Whether LG's updater itself is held down; null where the TV has none to hold.
   s.tvUpdaterStopped = servicesModule && servicesModule.available && servicesModule.available('lgupdater') ? servicesModule.isDisabled('lgupdater') : null;
@@ -1307,10 +1367,8 @@ function updateSummary() {
   s.allowTileHiding = tileHidingNoSwitch ? null
     : !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
-  // null where the native key filter cannot run on this TV, and the switch is left out.
-  s.allowNativeKeyFilter = remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()
-    ? !!(config && config.allowNativeKeyFilter === true)
-    : null;
+  // undefined where the TV has no native key filter, and the switch is left out.
+  if (remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()) s.allowNativeKeyFilter = config.allowNativeKeyFilter !== false;
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
   s.screen120 = fastscreen.status();
   s.fastFullscreen = fullscreen.status();
@@ -1326,7 +1384,6 @@ function updateSummary() {
   s.isWebos10 = !!(screensaversModule && screensaversModule.experimental && screensaversModule.experimental());
   s.homeLayout = homeScreenModule ? homeScreenModule.experimental() : null;
   s.prometheusEnabled = prometheusEnabled();
-  s.screenGlowAllowed = screenGlowAllowed();
   // Where the TV has no capture service, the glow is not offered; null while unknown.
   s.screenGlowSupported = screenColourModule ? screenColourModule.supported() : false;
   s.clockHour12 = clockHour12();
@@ -2382,6 +2439,7 @@ function init(opts) {
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
   if (opts.lgSettings) lgSettingsModule = opts.lgSettings;
   if (opts.savedPictures) savedPicturesModule = opts.savedPictures;
+  if (opts.testCards) testCardsModule = opts.testCards;
   if (opts.audio) audioModule = opts.audio;
   if (opts.signal) signalModule = opts.signal;
   if (opts.scopes) scopesModule = opts.scopes;
@@ -2398,6 +2456,7 @@ function init(opts) {
   if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.remoteDetect) remoteDetectModule = opts.remoteDetect;
   if (opts.soundbar) soundbar = opts.soundbar;
+  sonos.init({ notReached: followSonos, reached: sonosFind.answered });
   if (opts.homeScreen) homeScreenModule = opts.homeScreen;
   if (opts.home) homeModule = opts.home;
   if (opts.news) newsModule = opts.news;
@@ -2445,6 +2504,7 @@ function init(opts) {
   if (opts.sshKeys) sshKeysModule = opts.sshKeys;
   if (opts.screentime) screentimeModule = opts.screentime;
   if (opts.idlePowerOff) idlePowerOffModule = opts.idlePowerOff;
+  if (opts.chime) chimeModule = opts.chime;
   if (opts.backup) backupModule = opts.backup;
   if (opts.fromHomebrewChannel) fromHbcFn = opts.fromHomebrewChannel;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
@@ -2508,6 +2568,7 @@ function init(opts) {
     haEntityModule: haEntityModule,
     haVoiceModule: haVoiceModule,
     handleSonos: handleSonos,
+    handleBose: handleBose, handleSoundSystem: handleSoundSystem,
     handleSoundbar: handleSoundbar,
     handleUpload: handleUpload,
     historyModule: historyModule,
@@ -2520,6 +2581,7 @@ function init(opts) {
     hostPort: hostPort,
     huesyncStatusFn: huesyncStatusFn,
     idlePowerOffModule: idlePowerOffModule,
+    chimeModule: chimeModule,
     inputBannerModule: inputBannerModule,
     inputAppsModule: inputAppsModule,
     inputBarModule: inputBarModule,
@@ -2535,6 +2597,7 @@ function init(opts) {
     lgHomeOptions: lgHomeOptions,
     lgSettingsModule: lgSettingsModule,
     savedPicturesModule: savedPicturesModule,
+    testCardsModule: testCardsModule,
     localAddress4: localAddress4,
     localConnectivityModule: localConnectivityModule,
     logsModule: logsModule,
@@ -2569,7 +2632,6 @@ function init(opts) {
     restartSoon: restartSoon,
     scopesModule: scopesModule,
     screenColourModule: screenColourModule,
-    screenGlowAllowed: screenGlowAllowed,
     screensaversModule: screensaversModule,
     screenshotsModule: screenshotsModule,
     screentimeModule: screentimeModule,

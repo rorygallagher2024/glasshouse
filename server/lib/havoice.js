@@ -597,13 +597,13 @@ function micKey(down) {
 }
 
 /*
- * webOS 11: whether the Remote tab has the AI button opening something. That
- * press is answered from the log (lib/remotekeys), so voice leaves it alone
- * rather than both happening. Set to nothing, LG's assistant is off and voice
- * still listens.
+ * webOS 11: whether the Remote tab has the microphone (AI) button opening
+ * something. That press is handled by the native key filter (lib/remotekeys),
+ * so voice leaves it alone rather than both happening. Set to nothing, LG's
+ * assistant is off and voice still listens. Checks legacy 'ai' as fallback.
  */
 function micElsewhere() {
-  return !!(nativeFn() && keys && keys.keyAction && keys.keyAction('ai'));
+  return !!(nativeFn() && keys && keys.keyAction && (keys.keyAction('voice') || keys.keyAction('ai')));
 }
 
 // webOS 11: whether the switch has the microphone button listening, which keeps LG's voice input running.
@@ -811,7 +811,11 @@ function closeMic(s) {
       // 2004 is already stopped. Retry briefly: luna-send releases the shared
       // service name as the subscription child stops, and the stop needs it.
       var done = r && (r.returnValue === true || r.errorCode === '2004');
-      if (!done && tries < 4) return setTimeout(function () { stop(tries + 1); }, 100);
+      if (done || tries >= 4) return;
+      setTimeout(function () {
+        // Pressed again meanwhile: that press stops what is left, and this one would be in its way.
+        if (!session || !session.listening) stop(tries + 1);
+      }, 100);
     }, null, VOICE_SERVICE);
   }
   stop(1);
@@ -831,11 +835,16 @@ function stopListening(s) {
 }
 
 // The answer Home Assistant gives, as its own Assist would say it.
+/*
+ * The reply for the card, less the directions some voices read from it, such
+ * as ElevenLabs' [laughs] or [speaks softly]: one to three lower-case words in
+ * square brackets. The speech is made by Home Assistant and keeps them.
+ */
 function speechOf(data) {
   var r = data && data.intent_output && data.intent_output.response;
   var speech = r && r.speech;
   var text = speech && ((speech.plain && speech.plain.speech) || (speech.ssml && speech.ssml.speech));
-  return typeof text === 'string' ? text.trim() : '';
+  return typeof text === 'string' ? text.replace(/\[[a-z]+(?: [a-z]+){0,2}\]\s*/g, '').trim() : '';
 }
 
 function pipelineEvent(s, ev) {

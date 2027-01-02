@@ -128,8 +128,6 @@ LG's subtitle settings for TV channels: whether to show them, whether to use the
 ### Display
 
 * **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers, and for the times set in the web dashboard: the timers, bedtime, the nightly power-down and a picture profile's time. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
-* **LG logo:** Controls whether the LG logo animation displays during power-on and power-off (LG Logo Display).
-* **Switch-off picture:** In place of **LG logo** on TVs where Glasshouse can change it (tried on a C2, webOS 9): **LG logo**, **Old tube TV**, or **Off**. **Old tube TV** closes the picture to a bright line, then a dot that fades, in about a second; LG's logo takes three. The TV keeps the picture it last used until it restarts, so after a change the one before can still show.
 
 ### HDMI inputs
 
@@ -157,6 +155,8 @@ Deep Colour and 4:4:4 pass through can be changed only for the input on screen, 
     * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
     * The TV can't be updated from a USB stick.
     * The message may still appear once as the TV starts, as LG's updater can start before Glasshouse does.
+
+    LG's Settings and Home Assistant ask the updater for its version before they show Bluetooth devices or connect. A small program in its place answers them, so both keep working ([#2982](https://github.com/rorygallagher2024/glasshouse/issues/2982)).
 
     Switching it off, or allowing updates again, starts LG's updater again. Nothing in LG's software is changed.
 * **Update apps automatically:** Updates apps from LG's store by themselves, LG's `option.appUpdateMode` set to `auto` (`manual` as LG ships it). LG keeps this switch out of its settings menus. Shown only where the TV has the setting.

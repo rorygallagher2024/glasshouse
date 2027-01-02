@@ -4,7 +4,7 @@
  * there are no remote key filters, so Home opens Glasshouse Home without LG's
  * ribbon showing first (#1522). On webOS 5 and later it is
  * run to take Volume Up and Down instead, and leave Home alone, while a paired
- * Sonos is stepped directly (lib/sonosvolume.js): webOS 11 has no key filters,
+ * soundbar is stepped directly (lib/networkvolume.js): webOS 11 has no key filters,
  * and a C2 (webOS 9.2.2) takes the volume keys ahead of them. No TV needs both.
  *
  * The relay holds "LGE M-RCU - Builtin [0]" and writes every other key into
@@ -70,8 +70,11 @@ var onKeyFn = function () {};
 var held = [];
 // Whether the program here can hold them back: one built before it could says nothing of KEY.
 var holdsKeys = null;
-/** @type {function(number): void} */
+/** @type {function(number, function(number): void=): void} */
 var onVolumeFn = function () {};
+var receiverKey = null;
+var receiverStarted = null;
+var takesMute = null;
 var spawnFn = child_process.spawn;
 var binPath = BIN;
 var noticePath = NOTICE;
@@ -126,7 +129,7 @@ function retry(ms) {
   clearRetry();
   retryTimer = setTimeout(function () {
     retryTimer = null;
-    if (wanted && !proc) start();
+    spawnRelay();
   }, ms);
 }
 
@@ -137,13 +140,22 @@ function tell(child) {
 }
 
 function start() {
+  // LG's Node 8 can abort a child forked while another handle is closing
+  // (lib/children.js). Volume can start from an exit callback. Use the same
+  // cancellable timer as retries, leaving the early Home handover synchronous.
+  if (wanted === 'volume') return retry(0);
+  spawnRelay();
+}
+
+function spawnRelay() {
   if (proc || !wanted || released) return;
   if (!fs.existsSync(binPath)) return setState('unavailable', 'no binary');
   try { fs.chmodSync(binPath, parseInt('755', 8)); } catch (e) {}
-  var child;
+  var child, keyHandler = receiverKey;
+  var args = wanted === 'volume' ? (keyHandler ? ['volume', 'mute'] : ['volume']) : [];
   try {
     child = earlyFn() ? spawnFn('sh', [EARLY, 'join'], { stdio: ['pipe', 'pipe', 'pipe'] })
-      : spawnFn(binPath, wanted === 'volume' ? ['volume'] : [], { stdio: ['pipe', 'pipe', 'pipe'] });
+      : spawnFn(binPath, args, { stdio: ['pipe', 'pipe', 'pipe'] });
   } catch (e) {
     setState('failed', e.message);
     return retry(30000);
@@ -164,7 +176,11 @@ function start() {
       if (line === 'HOME 1' || line === 'HOME 0') return onHomeFn(line === 'HOME 1');
       var key = /^KEY (\d+) ([01])$/.exec(line);
       if (key) return onKeyFn(+key[1], key[2] === '1');
-      if (line === 'VOL 1' || line === 'VOL -1') return onVolumeFn(line === 'VOL 1' ? 1 : -1);
+      if (line === 'VOL 1' || line === 'VOL -1' || line === 'VOL mute') {
+        // A soundbar hands the last steps back to LG. Receiver keys belong only to this session.
+        if (keyHandler ? stopping || child !== proc : line === 'VOL mute') return;
+        return onVolumeFn(line === 'VOL mute' ? 0 : line === 'VOL 1' ? 1 : -1, keyHandler);
+      }
       if (line === 'MODE volume') { saidVolume = true; return; }
       if (line === 'PRESSED') {
         console.log('homerelay: Home was pressed while Glasshouse was starting');
@@ -173,9 +189,12 @@ function start() {
       }
       if (/^EXIT \d+$/.test(line)) ended = +line.slice(5);
       if (line === 'READY') {
+        if (child !== proc || stopping) return;
         if (wanted === 'volume' && !saidVolume) return withoutVolume();
         failures = [];
-        return setState('running');
+        setState('running');
+        if (keyHandler && receiverStarted) receiverStarted();
+        return;
       }
       if (line === 'RELEASED') { gotRelease = true; return; }
       if (/^(DEVICE|FAIL|EXIT) /.test(line)) console.log('homerelay: ' + line);
@@ -271,7 +290,35 @@ function holdKeys(codes) {
   want(held.length > 0, 'keys');
 }
 
-function wantVolume(on) {
+// Saving can finish before the first receiver reading has even started the relay.
+// Let the dashboard wait for the grab, but still save with the receiver offline.
+function afterReceiverStart(done) {
+  if (receiverStarted) receiverStarted();
+  if (receiverKey && proc && !stopping && holds()) return done();
+  var timer = setTimeout(finish, 1500);
+  function finish() {
+    clearTimeout(timer);
+    receiverStarted = null;
+    done();
+  }
+  receiverStarted = finish;
+}
+
+// Updates can leave an older relay installed. Only take all three keys together.
+function canMute() {
+  if (takesMute === null) {
+    try { takesMute = fs.readFileSync(binPath).toString('binary').indexOf('VOL mute') !== -1; } catch (e) { takesMute = false; }
+  }
+  return takesMute;
+}
+
+/** @param {function(number): void} [handler] */
+function wantVolume(on, handler) {
+  var next = on && handler || null;
+  if (next !== receiverKey) {
+    setWanted('volume', false);
+    receiverKey = next;
+  }
   // The dashboard still steps a Sonos by 1 then, and the remote by 2: said, as nothing else shows why.
   if (on && takesVolume && !wanted && !installed()) return setState('unavailable', 'no binary');
   // Asked again at each level, so devices that come later are found then.
@@ -323,7 +370,7 @@ function init(opts) {
   if (typeof opts.onKey === 'function') onKeyFn = opts.onKey;
   if (typeof opts.onVolume === 'function') onVolumeFn = opts.onVolume;
   if (opts.spawn) spawnFn = opts.spawn;
-  if (opts.bin) { binPath = opts.bin; holdsKeys = null; }
+  if (opts.bin) { binPath = opts.bin; holdsKeys = takesMute = null; }
   if (typeof opts.releasedMs === 'number') releasedMs = opts.releasedMs;
   if (opts.deviceNames) namesFn = opts.deviceNames;
 }
@@ -332,8 +379,10 @@ module.exports = {
   init: init,
   want: want,
   wantVolume: wantVolume,
+  afterReceiverStart: afterReceiverStart,
   running: running,
   canHoldKeys: canHoldKeys,
+  canMute: canMute,
   holdKeys: holdKeys,
   holds: holds,
   available: available,

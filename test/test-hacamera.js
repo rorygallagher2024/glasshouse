@@ -578,4 +578,27 @@ Date.now = realNow;
 try { fs.unlinkSync(kept); } catch (e) {}
 console.log('  \u2713 another input, a TV that does not say, and one that draws the video itself play on');
 
+// The chime: once the card is up, as its "sound" says; none for a card the TV refuses or a camera the viewer opened.
+var chimes = [];
+refuseLaunch = false;
+haCamera.init({
+  luna: function (uri, params, cb) {
+    if (/launch$/.test(uri)) launches.push(params);
+    cb({ returnValue: !refuseLaunch });
+  },
+  chime: function (sound) { chimes.push(sound); },
+  haReady: function () { return true; }
+});
+haCamera.show({ title: 'Door', sound: 'chime' });
+haCamera.show({ title: 'Door' });
+haCamera.show({ title: 'Door', sound: false });
+assert.deepEqual(chimes, ['chime', undefined, false]);
+assert.strictEqual(haCamera.current(tok()).sound, undefined, 'the page is not told');
+haCamera.watch('camera.front', 'Front', false);
+refuseLaunch = true;
+haCamera.show({ title: 'Door', sound: true });
+refuseLaunch = false;
+assert.strictEqual(chimes.length, 3, 'not for a camera being watched, nor a refused card');
+console.log('  \u2713 a card chimes once it is up');
+
 console.log('\nALL test-hacamera.js assertions passed!\n');

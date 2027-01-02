@@ -118,64 +118,95 @@ console.log = log;
 assert.strictEqual(children.length, without);
 assert.deepEqual(logged, ['homerelay: unavailable (no binary)']);
 
-// The volume keys alone, with Home left to LG.
+// A stop can cancel a pending volume start before the relay grabs the remote.
 relay.wantVolume(true);
-assert.deepEqual(last().args, ['volume'], 'run for the volume keys');
-last().stdout.emit('data', 'MODE volume\nREADY\nVOL 1\nVOL -1\n');
-assert.deepEqual(steps, [1, -1]);
-assert.strictEqual(relay.status().state, 'running');
-assert.strictEqual(relay.running(), false, 'Home is not going through it');
-assert.strictEqual(relay.holds(), true, 'but the remote is held');
-relay.want(false);
-assert.ok(!/Q$/.test(last().written), 'Glasshouse Home switched off leaves it running');
+assert.strictEqual(children.length, without, 'volume does not fork in the caller');
 relay.wantVolume(false);
-assert.ok(/Q$/.test(last().written), 'not wanted: stopped');
-last().emit('exit', 0, null);
-
-// A relay from before the volume keys takes Home whatever it is asked: stopped, and not started for them again.
-relay.wantVolume(true);
-var startedBefore = children.length;
-last().stdout.emit('data', 'READY\n');
-assert.ok(/Q$/.test(last().written), 'let go at once');
-last().emit('exit', 0, null);
-assert.strictEqual(relay.status().state, 'off');
-relay.wantVolume(true);
-assert.strictEqual(children.length, startedBefore, 'not run again for the volume keys');
-relay.want(true);
-assert.strictEqual(children.length, startedBefore + 1, 'but still for Home');
-assert.deepEqual(last().args, [], 'as before the volume keys');
-last().stdout.emit('data', 'READY\n');
-assert.strictEqual(relay.running(), true);
-relay.want(false);
-last().emit('exit', 0, null);
-
-// Glasshouse Home gives way to Glasshouse Bar: asked for again while it stops, it starts once that has ended.
-relay.want(true);
-last().stdout.emit('data', 'READY\n');
-var before = children.length;
-relay.want(false);
-relay.want(true, 'bar');
-assert.strictEqual(children.length, before, 'not two at once');
-last().emit('exit', 0, null);
-assert.strictEqual(children.length, before + 1, 'started for the Bar as the other ended');
-relay.want(false);
-assert.ok(!/Q$/.test(last().written), 'Glasshouse Home not wanting it leaves the Bar\'s alone');
-last().stdout.emit('data', 'READY\nHOME 1\nHOME 0\nRELEASED\n');
-last().emit('exit', 27, null);
-assert.strictEqual(relay.status().state, 'released');
-relay.init({ releasedMs: 0 });
-relay.want(false, 'bar');
-relay.want(true, 'bar');
-last().stdout.emit('data', 'READY\nRELEASED\n');
-last().emit('exit', 27, null);
-var count = children.length;
 setTimeout(function () {
-  assert.strictEqual(children.length, count + 1, 'the Bar has the button again after a while');
-  relay.want(false, 'bar');
+  assert.strictEqual(children.length, without, 'cancelled before the timer fired');
+  relay.wantVolume(true);
+  relay.wantVolume(true);
+  setTimeout(volumeStarted, 0);
+}, 0);
+
+function volumeStarted() {
+  assert.strictEqual(children.length, without + 1, 'one start for repeated volume reports');
+  // Ask for volume again while the old process is stopping.
+  relay.wantVolume(false);
+  relay.wantVolume(true);
   last().emit('exit', 0, null);
-  early();
-  finish();
-}, 50);
+  assert.strictEqual(children.length, without + 1, 'never fork for volume in an exit callback');
+  setTimeout(volumeRestarted, 0);
+}
+
+function volumeRestarted() {
+  assert.strictEqual(children.length, without + 2);
+  assert.deepEqual(last().args, ['volume'], 'run for the volume keys');
+  last().stdout.emit('data', 'MODE volume\nREADY\nVOL 1\nVOL -1\n');
+  assert.deepEqual(steps, [1, -1]);
+  assert.strictEqual(relay.status().state, 'running');
+  assert.strictEqual(relay.running(), false, 'Home is not going through it');
+  assert.strictEqual(relay.holds(), true, 'but the remote is held');
+  relay.want(false);
+  assert.ok(!/Q$/.test(last().written), 'Glasshouse Home switched off leaves it running');
+  relay.wantVolume(false);
+  assert.ok(/Q$/.test(last().written), 'not wanted: stopped');
+  last().stdout.emit('data', 'VOL 1\nVOL -1\nVOL mute\n');
+  assert.deepEqual(steps, [1, -1, 1, -1], 'hand soundbar steps back to the TV while stopping, never take Mute');
+  last().emit('exit', 0, null);
+
+  relay.wantVolume(true);
+  setTimeout(oldRelay, 0);
+}
+
+function oldRelay() {
+  // A relay from before the volume keys takes Home whatever it is asked: stopped, and not started for them again.
+  var startedBefore = children.length;
+  last().stdout.emit('data', 'READY\n');
+  assert.ok(/Q$/.test(last().written), 'let go at once');
+  last().emit('exit', 0, null);
+  assert.strictEqual(relay.status().state, 'off');
+  relay.wantVolume(true);
+  assert.strictEqual(children.length, startedBefore, 'not run again for the volume keys');
+  relay.want(true);
+  assert.strictEqual(children.length, startedBefore + 1, 'but still for Home');
+  assert.deepEqual(last().args, [], 'as before the volume keys');
+  last().stdout.emit('data', 'READY\n');
+  assert.strictEqual(relay.running(), true);
+  relay.want(false);
+  last().emit('exit', 0, null);
+  barHandover();
+}
+
+function barHandover() {
+  // Glasshouse Home gives way to Glasshouse Bar: asked for again while it stops, it starts once that has ended.
+  relay.want(true);
+  last().stdout.emit('data', 'READY\n');
+  var before = children.length;
+  relay.want(false);
+  relay.want(true, 'bar');
+  assert.strictEqual(children.length, before, 'not two at once');
+  last().emit('exit', 0, null);
+  assert.strictEqual(children.length, before + 1, 'started for the Bar as the other ended');
+  relay.want(false);
+  assert.ok(!/Q$/.test(last().written), 'Glasshouse Home not wanting it leaves the Bar\'s alone');
+  last().stdout.emit('data', 'READY\nHOME 1\nHOME 0\nRELEASED\n');
+  last().emit('exit', 27, null);
+  assert.strictEqual(relay.status().state, 'released');
+  relay.init({ releasedMs: 0 });
+  relay.want(false, 'bar');
+  relay.want(true, 'bar');
+  last().stdout.emit('data', 'READY\nRELEASED\n');
+  last().emit('exit', 27, null);
+  var count = children.length;
+  setTimeout(function () {
+    assert.strictEqual(children.length, count + 1, 'the Bar has the button again after a while');
+    relay.want(false, 'bar');
+    last().emit('exit', 0, null);
+    early();
+    finish();
+  }, 50);
+}
 
 // webOS 2: the server's takes over the one the boot hook started (early-home.sh).
 function early() {

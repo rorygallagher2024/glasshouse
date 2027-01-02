@@ -158,6 +158,13 @@ function sleepFromRemain(r) {
   return String(SLEEP_NUMS[SLEEP_NUMS.length - 1]);
 }
 
+// Seconds until the sleep timer switches the TV off, or null: not running, or a TV that does not say.
+function sleepLeft(r) {
+  if (!r || r.returnValue !== true) return null;
+  var left = toInt(r.sleepTimeMinute, 0) * 60 + toInt(r.sleepTimeSecond, 0);
+  return left > 0 ? left : null;
+}
+
 function sleepFromSetting(s) {
   var v = s && s.sleepTimer;
   if (v === undefined || v === null) return 'off';
@@ -197,6 +204,7 @@ module.exports = {
   SLEEP_ADD: SLEEP_ADD,
   SLEEP_REMAIN: SLEEP_REMAIN,
   sleepFromRemain: sleepFromRemain,
+  sleepLeft: sleepLeft,
   getSleepTimer: getSleepTimer,
   setSleepTimer: setSleepTimer
 };

@@ -47,7 +47,7 @@ function audioPolling(on) {
     clearTimeout(audioArmTimer);
     return;
   }
-  audioTimer = setTimeout(() => loadAudio(true), 8000);
+  if (!document.hidden) audioTimer = setTimeout(() => loadAudio(true), 8000);
 }
 
 function showAudioError(id, title, message) {
@@ -107,7 +107,7 @@ function renderAudioOutputPreference(st) {
       <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
         ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}${o.active === false ? ' disabled' : ''}
-          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(o.title)}</option>`).join('')}
+          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(soundOutputLabel(o.id, o.title))}</option>`).join('')}
       </select></div></div>
     <div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(label)}</div>
@@ -142,7 +142,7 @@ async function saveAudioOutputPreference(control) {
   await loadAudio(true);
 }
 
-// How the volume shows on the TV, and the picture while muted (lib/remotekeys.js, lib/mutedim).
+// The sound system's volume on the TV and the picture while muted, and, on the Appearance tab, how the volume looks (lib/remotekeys.js, lib/mutedim).
 async function loadAudioVolume() {
   let d = null;
   try {
@@ -161,20 +161,20 @@ function renderAudioVolume(d) {
       <div class="prot-status">${control}</div></div>`;
   const toggle = (title, on, body) => renderToggle({ cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'),
     on, disabled: !d.writable, onclick: body, attrs: `aria-label="${esc(title)}"` });
-  let rows = '';
+  let looks = '', rows = '';
   // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for (not webOS 4 or 11).
   if (d.volumeStyleOffered) {
     const style = d.volumeStyle || 'lg';
-    rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
+    looks += row(t('apps.remoteKeys.volumeSection', 'Volume display'),
       t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, a slim bar low on the screen, or a glass pill at the top. LG\'s mute icon stays as it is.'),
-      `<select id="audio-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
+      `<select id="appearance-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
         ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')],
           ['glass', t('apps.remoteKeys.volumeStyleGlass', 'Glass pill')]]
           .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
-      </select>`, 'audio-volume-style');
+      </select>`, 'appearance-volume-style');
     if (style !== 'lg') {
       const title = t('apps.remoteKeys.volumeHdrDim', 'Dimmer in HDR');
-      rows += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'),
+      looks += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Makes the volume display darker while HDR video plays, when white is much brighter.'),
         toggle(title, d.volumeHdrDim !== false, 'saveAudioVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)'));
     }
   }
@@ -187,15 +187,16 @@ function renderAudioVolume(d) {
     toggle(title, !!d.speakerVolumeBar, 'saveAudioVolume({ speakerVolumeBar: this.dataset.on !== \'1\' }, this)'));
     if (d.overlayStyleOffered && d.speakerVolumeBar) {
       const style = d.overlayStyle || 'vertical';
-      rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
+      looks += row(t('apps.remoteKeys.volumeSection', 'Volume display'),
         t('apps.remoteKeys.overlayStyleDesc', 'How the sound system\'s volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.'),
-        `<select id="audio-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
+        `<select id="appearance-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
           ${[['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')],
             ['dial-corner', t('apps.remoteKeys.overlayStyleDialCorner', 'Dial, bottom right')]]
             .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
-        </select>`, 'audio-overlay-style');
+        </select>`, 'appearance-overlay-style');
     }
   }
+  q('appearance-volume').innerHTML = looks;
   const display = !!rows;
   // On every webOS version, also where Volume display is not.
   if (typeof d.muteDim === 'boolean') {
@@ -347,6 +348,9 @@ function audioPathUnknown(st) {
 // requires live input, and reaching the receiver also requires a reported output.
 function audioWireframe(kind) {
   let drawing;
+  const phones = `<path d="M52 60a38 38 0 0 1 76 0M47 67v-9a43 43 0 0 1 86 0v9M53 55h-5q-11 14 2 25h7m70-25h5q11 14-2 25h-7"/>
+      <rect x="51" y="47" width="16" height="40" rx="7" transform="rotate(-10 59 67)"/>
+      <rect x="113" y="47" width="16" height="40" rx="7" transform="rotate(10 121 67)"/>`;
   if (kind === 'signal') {
     drawing = '<path opacity=".3" d="M6 50H174"/>';
     const bands = ['', '', ''];
@@ -366,9 +370,14 @@ function audioWireframe(kind) {
         <circle cx="155" cy="57" r="9"/><circle cx="155" cy="57" r="5"/>
       </g><path class="audio-accent" d="M86 56h12"/>`;
   } else if (kind === 'headphones') {
-    drawing = `<path d="M52 60a38 38 0 0 1 76 0M47 67v-9a43 43 0 0 1 86 0v9M53 55h-5q-11 14 2 25h7m70-25h5q11 14-2 25h-7"/>
-      <rect x="51" y="47" width="16" height="40" rx="7" transform="rotate(-10 59 67)"/>
-      <rect x="113" y="47" width="16" height="40" rx="7" transform="rotate(10 121 67)"/>`;
+    drawing = phones;
+  } else if (kind === 'wireless') {   // either one: Bluetooth does not say which
+    drawing = `<g transform="translate(-42 -3)">${phones}</g>
+      <path d="M109 14l12-7h43l-10 7M164 7v71l-10 9"/>
+      <rect x="107" y="14" width="47" height="73" rx="3"/><rect x="110" y="17" width="41" height="67" rx="1" opacity=".48"/>
+      <circle cx="130.5" cy="31" r="7"/><circle cx="130.5" cy="31" r="3"/>
+      <circle cx="130.5" cy="59" r="16"/><circle cx="130.5" cy="59" r="12.5" opacity=".48"/><circle cx="130.5" cy="59" r="5"/>
+      <path class="bt-led" d="M126 80h9"/>`;
   } else {
     drawing = `<path d="M71 76v9l-21 5v3h80v-3l-21-5v-9M50 90h80M71 85h38"/>
       <rect x="26" y="6" width="128" height="71" rx="3"/>
@@ -399,7 +408,8 @@ function renderAudio() {
   if (q('audio-summary').textContent !== summary) q('audio-summary').textContent = summary;
   q('audio-identity').textContent = [st.identity.model, st.identity.firmware,
     tv.dtsDecoder === true ? t('audio.decoderPresent', 'LG DTS decoder present') :
-      tv.dtsDecoder === false ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : null].filter(Boolean).join(' · ');
+      tv.dtsDecoder === false ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : null,
+    tv.dtsEnabler === true ? t('audio.dtsEnablerInstalled', 'DTS Enabler installed') : null].filter(Boolean).join(' · ');
   const noInput = st.live.inputReadable === false ? t('audio.inputUnavailable', 'Live audio status unavailable')
     : st.live.inputActive ? t('audio.formatNotReported', 'Playing (format not reported)')
     : t('audio.noInput', 'No audio');
@@ -422,13 +432,14 @@ function renderAudio() {
    * not a fault, and is said so.
    */
   const soundKey = st.settings && st.settings.soundOutput;
+  const outputName = soundOutputLabel(soundKey, st.outputName);
   const notArc = !!soundKey && !/arc/.test(soundKey);
   const linkText = notArc && receiver.link !== 'eARC' && receiver.link !== 'ARC' ? t('audio.linkNotInUse', 'Not in use') :
     receiver.link === 'inactive' ? t('audio.linkInactive', 'No active ARC link') :
     receiver.link === 'unknown' ? receiver.detected ? t('audio.deviceDetected', 'HDMI audio device detected')
       : t('audio.linkNotReported', 'Not reported by this TV') : receiver.link;
   const linkDetail = notArc && receiver.link !== 'eARC' && receiver.link !== 'ARC'
-    ? t('audio.soundGoesTo', 'Sound goes to {output}', { output: st.outputName || soundKey }) : '';
+    ? t('audio.soundGoesTo', 'Sound goes to {output}', { output: outputName || soundKey }) : '';
   const item = (kind, label, value, detail, extra, connector) =>
     `<li class="audio-step ${connector || ''}">${audioWireframe(kind)}
       <div class="audio-copy"><div class="audio-label">${esc(label)}</div>
@@ -447,7 +458,7 @@ function renderAudio() {
   const linked = receiver.link === 'ARC' || receiver.link === 'eARC';
   const outputIcon = soundKey === 'headphone' ? 'headphones' : soundKey === 'tv_speaker' ? 'speaker'
     : /bluetooth|(^|_)bt(_|$)/.test(soundKey || '') ? 'bluetooth' : 'tv';
-  const output = item(outputIcon, t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'),
+  const output = item(outputIcon, t('audio.outputNow', 'Sound output'), outputName || t('audio.unknown', 'Unknown'),
     outDetailText, '', pathUnknown ? 'audio-compact' : playing ? 'audio-flow' : 'audio-idle');
   // HDMI metadata can survive a pause. Keep it outside the live route, as
   // well as any receiver that is not the selected sound output.

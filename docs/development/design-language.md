@@ -4,11 +4,11 @@ Glasshouse uses white, black and graphite. Use size, weight and spacing to show 
 
 ## Dashboard
 
-Use the theme variables in `server/assets/ui/ui.css`. The `--w` steps are white on dark surfaces and dark on light ones. Use `--w80` or stronger for links. Use `--green` for actions that turn something on or connect it, and `pill bad` for removal. Give a status an icon or a word as well as its colour.
+Use the theme variables in `server/assets/ui/ui.css`. The `--w` steps are white on dark surfaces and dark on light ones. Use `--w80` or stronger for links. Keep actions such as Connect neutral. Use green for an enabled toggle or positive status and `pill bad` for removal. Give a status an icon or a word as well as its colour.
 
 Use Manrope for reading and Outfit for large display text. Onest supplies missing Cyrillic glyphs. Keep body text, links and tags at least 14 px. The existing 12.5 px uppercase labels and buttons are exceptions. Check text contrast against the actual background in both themes and meet at least 4.5:1.
 
-Reuse the surrounding rows, controls and dividers. Keep each label close to its control and check long translations at phone width.
+See [Dashboard design](dashboard-design.md) for the component reference and examples. Reuse the surrounding rows, controls and dividers. Keep each label close to its control and check long translations at phone width.
 
 ## TV
 

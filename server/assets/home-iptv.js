@@ -102,9 +102,12 @@
   // The network down: looked at again this often, without using a reconnect.
   var OFFLINE_WAIT_MS = 3000;
   var WATCH_MS = 500;
-  // A tuner channel's picture: how often it is asked for, how long it may take, and the wait for the decoder.
+  // A tuner channel's picture: how often it is asked for, how long it may take (a CI+ module can need over 6 s,
+  // most of all after standby), and the wait for the decoder.
   var TUNER_LOOK_MS = 250;
-  var TUNER_PICTURE_MS = 6000;
+  var TUNER_PICTURE_MS = 20000;
+  // No longer where the TV has its answer: a station it calls AUDIO_ONLY, or a channel that wants the TV's PIN.
+  var TUNER_ANSWERED_MS = 6000;
   var TUNER_HANDOFF_MS = 300;
 
   var SWAP_DROPS = 2;
@@ -155,8 +158,8 @@
   /*
    * What Home's player learns, kept in this page's storage (TiviBro's
    * playmemo.js): per channel, the extra cushion it earned by running dry,
-   * and the kind of stream (HLS or MPEG-TS) it last played as where that was
-   * not its own;
+   * the kind of stream (HLS or MPEG-TS) it last played as where that was not
+   * its own, and whether an HLS channel's playlist has no choice of sound track;
    * per playlist, how often its channels run dry for each hour watched, which
    * sets the seconds buffered before the picture starts and the refill's base.
    * The counts halve every 20 hours watched, so it follows a provider that
@@ -194,14 +197,16 @@
         } catch (e) {}
       }, saveDelayMs);
     }
-    // A channel's entry, { b: extra cushion, f: 'hls' or 'ts', t: last changed }; kept while it says anything.
-    function channel(id, b, f) {
+    // A channel's entry, { b: extra cushion, f: 'hls' or 'ts', s: soleSound's, t: last changed }; kept while it says anything.
+    function channel(id, b, f, s) {
       var d = load(), e = d.ch[id] || { b: 0, f: '', t: 0 };
-      if (e.b === b && e.f === f) return;
+      if (e.b === b && e.f === f && e.s === s) return;
       e.b = b;
       e.f = f;
+      // Undefined, it is left out of what is stored.
+      e.s = s;
       e.t = Date.now();
-      if (b > 0 || f) d.ch[id] = e;
+      if (b > 0 || f || s !== undefined) d.ch[id] = e;
       else if (d.ch[id]) delete d.ch[id];
       save();
     }
@@ -223,9 +228,12 @@
         return CUSHION_LEARNING_S;
       },
       boost: function (id) { var e = entry(id); return e ? +e.b || 0 : 0; },
-      setBoost: function (id, s) { var e = entry(id); channel(id, Math.round(s * 10) / 10, e ? e.f : ''); },
+      setBoost: function (id, s) { var e = entry(id); channel(id, Math.round(s * 10) / 10, e ? e.f : '', e ? e.s : undefined); },
       format: function (id) { var e = entry(id); return e && (e.f === 'hls' || e.f === 'ts') ? e.f : ''; },
-      setFormat: function (id, f) { var e = entry(id); channel(id, e ? e.b : 0, f || ''); },
+      setFormat: function (id, f) { var e = entry(id); channel(id, e ? e.b : 0, f || '', e ? e.s : undefined); },
+      // For an HLS channel whose playlist has no choice of sound track, how many the TV's player listed then; -1 where that is not known.
+      soleSound: function (id) { var e = entry(id); return e && typeof e.s === 'number' ? e.s : -1; },
+      setSoleSound: function (id, n) { var e = entry(id); channel(id, e ? e.b : 0, e ? e.f : '', n < 0 ? undefined : n); },
       started: function (pl) { provider(pl).n++; save(); },
       ranDry: function (pl) { provider(pl).dry++; save(); },
       watched: function (pl, ms) {
@@ -248,7 +256,8 @@
    * The language last chosen is kept on the TV and taken again where a later
    * stream has it: "" for the stream's own sound, and "off" for no subtitles.
    * A channel whose sound was chosen has that choice kept too (ch: its id to
-   * { p: PID, l: language }), which goes before the language.
+   * { p: PID, l: language, n: an HLS track's name, s: its language in two
+   * letters, as the TV may list it }), which goes before the language.
    */
   var CHANNEL_PICKS = 60;
   var TRACKS_KEY = 'gh-iptv-tracks';
@@ -265,6 +274,8 @@
     function setPref(kind, lang) {
       var d = prefs();
       d[kind] = lang;
+      // Choosing a sound track stores the default 'off' too, which nobody chose.
+      if (kind === 'text') d.textChosen = true;
       try { var st = getStore(); if (st) st.setItem(TRACKS_KEY, JSON.stringify(d)); } catch (e) {}
     }
     function channelPick(id) {
@@ -273,11 +284,15 @@
       return null;
     }
     // The newest first, and only so many.
-    function keepChannel(id, pid, lang) {
+    function keepChannel(id, pid, lang, name, short) {
       if (!id) return;
       var ch = prefs().ch;
       ch = (Array.isArray(ch) ? ch : []).filter(function (c) { return c && c.id !== id; });
-      ch.unshift({ id: id, p: pid || 0, l: lang || '' });
+      /** @type {{ id: string, p: number, l: string, n?: string, s?: string }} */
+      var pick = { id: id, p: pid || 0, l: lang || '' };
+      if (name) pick.n = name;
+      if (short && short !== lang) pick.s = short;
+      ch.unshift(pick);
       setPref('ch', ch.slice(0, CHANNEL_PICKS));
     }
     function audioList(v) {
@@ -307,12 +322,17 @@
       // The sound language chosen last ('' for the stream's own), and set from a server's list.
       preferredAudio: function () { return prefs().audio || ''; },
       setAudioPref: function (lang) { setPref('audio', lang); },
-      // What was chosen on this channel: { p: PID or 0, l: language, '' for the stream's own }, or null.
+      // The language a track is kept by: its own, else its name.
+      langOf: langOf,
+      // What was chosen on this channel: { p: PID or 0, l: language, '' for the stream's own, n: name }, or null.
       channelPick: channelPick,
       keepChannel: keepChannel,
       // The subtitle language chosen last ('off' for none), and set from a server's list.
       preferredText: function () { return prefs().text || 'off'; },
-      setTextPref: function (lang) { setPref('text', lang); },
+      textChosen: function () { var p = prefs(); return p.textChosen === true || (!!p.text && p.text !== 'off'); },
+      // hoh: the one for the hard of hearing was chosen, where the list tells them apart (a TV channel's).
+      preferredHoh: function () { return prefs().hoh === true; },
+      setTextPref: function (lang, hoh) { setPref('text', lang); if (hoh !== undefined) setPref('hoh', hoh); },
       list: function (v) { return { audio: audioList(v), text: textList(v) }; },
       // A sound track chosen from the list; false where there is no such track.
       selectAudio: function (v, i, id) {
@@ -331,15 +351,21 @@
         setPref('text', i === -1 ? 'off' : langOf(list[i]));
         return true;
       },
-      // The languages last chosen, where this stream has them.
-      applyPreferred: function (v, id) {
-        var p = prefs(), a = audioList(v), tx = textList(v), i, own = channelPick(id), want = own ? own.l : p.audio;
-        if (want && a.length > 1) {
-          for (i = 0; i < a.length; i++) if (langOf(a[i]) === want) { if (!a[i].on) pickAudio(a, i); break; }
+      // The languages last chosen, where this stream has them; the sound left alone with soundSet. place: where the
+      // one picked in this visit is, among tracks a language alone does not tell apart. Gives the place of a sound track switched to, else -1.
+      applyPreferred: function (v, id, soundSet, place) {
+        var p = prefs(), a = audioList(v), tx = textList(v), i, own = channelPick(id), want = own ? own.l : p.audio, switched = -1;
+        if (want && a.length > 1 && !soundSet) {
+          var fits = function (t) { return !!t && (langOf(t) === want || (!!own && !!own.s && langOf(t) === own.s)); }, best = -1;
+          for (i = 0; i < a.length && best === -1; i++) if (own && own.n && fits(a[i]) && a[i].label === own.n) best = i;
+          if (best === -1 && typeof place === 'number' && fits(a[place])) best = place;
+          for (i = 0; i < a.length && best === -1; i++) if (fits(a[i])) best = i;
+          if (best !== -1 && !a[best].on) { pickAudio(a, best); switched = best; }
         }
         if (p.text && p.text !== 'off') {
           for (i = 0; i < tx.length; i++) if (langOf(tx[i]) === p.text) { if (!tx[i].on) pickText(tx, i); break; }
         } else if (tx.length) pickText(tx, -1);
+        return switched;
       }
     };
   }
@@ -360,9 +386,15 @@
       var v = deps.videoEl();
       if (!v || gen !== tvStream.gen || tvStream.tracksSeen === gen) return;
       tvStream.tracksSeen = gen;
-      tracks.applyPreferred(v, tvStream.item.pl + ':' + tvStream.item.key);
+      var switched = tracks.applyPreferred(v, tvStream.item.pl + ':' + tvStream.item.key, !!tvStream.sounds, tvStream.soundWant ? tvStream.soundWant.at : undefined);
       var l = tracks.list(v);
-      if (!tvStream.serverTracks) return streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no' });
+      if (switched !== -1) soundEvent('in-place', l.audio[switched], switched);
+      learnSoleSound(l.audio.length);
+      if (!tvStream.serverTracks) {
+        // Opened in one sound track: the player lists that one, the playlist this many.
+        return streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no',
+          detail: tvStream.sounds ? 'playlist-' + tvStream.sounds.list.length : '' });
+      }
       var it = tvStream.item;
       /*
        * A channel recorded for Pause answers from the recording's tap, which
@@ -463,6 +495,96 @@
       if (deps.showSubs) deps.showSubs(show);
     }
 
+    /*
+     * The subtitles of one of the TV's own channels (lib/tuner-subtitles). The TV
+     * draws them, over the whole screen and whatever the page shows, so they are on
+     * only while deps.tvTextFits says the player has the screen to itself.
+     */
+    // The waits before each read of the list after a channel is tuned.
+    var TV_TEXT_MS = [1500, 1500, 2000, 3000, 5000, 8000, 13000];
+    function tvTextUrl() { return '/api/iptv/tune/subs?media=' + encodeURIComponent(tunerMedia()) + (tracks.textChosen() ? '' : '&own=1'); }
+    function tvApp() { return String((root.PalmSystem && root.PalmSystem.identifier) || '').split(' ')[0]; }
+    function tvTextFits() { return !!tunerMedia() && !tvStream.radio && deps.isFullOpen() && (!deps.tvTextFits || deps.tvTextFits()); }
+    // Read into tvStream.tvText, then done().
+    function readTvText(done) {
+      var gen = tvStream.gen;
+      if (!tunerMedia()) return done();
+      deps.getJson(tvTextUrl(), function (r) {
+        if (gen !== tvStream.gen) return;
+        tvStream.tvText = r && r.ok && r.text ? r.text : [];
+        tvStream.tvTextOwn = r && typeof r.own === 'number' ? r.own : null;
+        done();
+      });
+    }
+    // A channel just tuned has its list some seconds after its picture, and not always all of it at once.
+    function findTvText(tried) {
+      clearTimeout(tvStream.tvTextTimer);
+      if (tried >= TV_TEXT_MS.length) return;
+      tvStream.tvTextTimer = setTimeout(function () {
+        readTvText(function () {
+          syncTvText();
+          var found = tracks.textChosen() && tracks.preferredText() === 'off' ? tvStream.tvText.length : tvStream.tvTextOn !== null;
+          if (!found) findTvText(tried + 1);
+        });
+      }, TV_TEXT_MS[tried]);
+    }
+    function askTvText(id) {
+      if (tvStream.tvTextOn === id) return;
+      tvStream.tvTextOn = id;
+      var media = tunerMedia(), gen = tvStream.gen;
+      if (!media) return;
+      deps.postJson('/api/iptv/tune/subs', { media: media, id: id, app: tvApp() }, function (r) {
+        if (gen !== tvStream.gen || tvStream.tvTextOn !== id) return;
+        if (id === null || (r && r.ok)) {
+          if (id !== null) tvStream.tvTextFails = 0;
+          return;
+        }
+        // Refused, as one from the channel before is: read the list again with backoff and stop once retries run out.
+        tvStream.tvTextOn = null;
+        tvStream.tvTextFails++;
+        findTvText(tvStream.tvTextFails);
+      });
+    }
+    // The one to show: the one picked on this channel, else in the language chosen last, for the hard of hearing or not as
+    // then. Before any choice, the one the TV's own subtitle settings pick, as in LG's Live TV.
+    function wantedTvText() {
+      var want = tracks.preferredText(), hoh = tracks.preferredHoh(), first = null, exact = null;
+      if (!tracks.textChosen()) return tvStream.tvTextOwn;
+      if (want === 'off') return null;
+      for (var i = 0; i < tvStream.tvText.length; i++) {
+        var x = tvStream.tvText[i];
+        if (x.id === tvStream.tvTextPick) return x.id;
+        if (x.lang !== want) continue;
+        if (first === null) first = x.id;
+        if (exact === null && x.hoh === hoh) exact = x.id;
+      }
+      return exact === null ? first : exact;
+    }
+    function syncTvText() {
+      if (tunerMedia()) askTvText(tvTextFits() ? wantedTvText() : null);
+    }
+    function tvTextList() {
+      return tvStream.tvText.map(function (x) {
+        return { label: x.label + (x.hoh ? ' CC' : ''), lang: x.lang, codec: x.txt ? 'TXT' : 'DVB', on: x.id === tvStream.tvTextOn };
+      });
+    }
+    function selectTvText(i) {
+      var x = tvStream.tvText[i];
+      if (i !== -1 && !x) return false;
+      tvStream.tvTextPick = x ? x.id : null;
+      tracks.setTextPref(x ? x.lang : 'off', !!x && x.hoh);
+      syncTvText();
+      return true;
+    }
+    // Before the stream goes to another channel, or ends.
+    function endTvText() {
+      clearTimeout(tvStream.tvTextTimer);
+      askTvText(null);
+      tvStream.tvText = [];
+      tvStream.tvTextOwn = tvStream.tvTextPick = null;
+      tvStream.tvTextFails = 0;
+    }
+
     // A server's sound tracks as the band and menu show them, the one playing on.
     function serverAudioList() {
       var sa = tvStream.serverAudio, out = [];
@@ -493,6 +615,106 @@
       tracks.keepChannel(it.pl + ':' + it.key, next === 0 ? 0 : tvStream.audioPick, next === 0 ? '' : list[next].lang);
       streamEvent('sound', { detail: (list[next].lang || 'und') + '.' + tvStream.audioPick });
       if (!switchRecordingSound()) reopenLiveSound();
+      return true;
+    }
+
+    // Into the log: how a sound track was taken, and which.
+    function soundEvent(how, track, i) {
+      streamEvent('sound', { why: how, detail: (tracks.langOf(track).replace(/[^0-9a-z]/g, '').slice(0, 12) || 'und') + '.' + (i + 1) });
+    }
+
+    /*
+     * An HLS channel opened in one of its sound tracks (lib/iptv-hls pickSound):
+     * all its playlist lists, that one on. Shown by language, as the TV lists
+     * them, since a playlist's names may be no more than "stream_5"; by name
+     * too where two share a language, and alone where there is none.
+     */
+    function playlistSounds() {
+      var list = tvStream.sounds.list;
+      function language(x) { var l = String(x.lang || '').toUpperCase(); return l === 'UND' ? '' : l; }
+      return list.map(function (x, i) {
+        var lang = language(x), name = x.name || '';
+        var shared = list.some(function (o, j) { return j !== i && language(o) === lang; });
+        return { label: !lang ? name : shared && name ? lang + ' \u00b7 ' + name : lang,
+          lang: x.lang || '', name: name, short: x.short || '', on: i === tvStream.sounds.chosen };
+      });
+    }
+
+    // A language code in its shortest form ("hin" as "hi"), where the browser can tell (not webOS 4's Chrome 53).
+    function shortestCode(lang) {
+      var code = String(lang || '').toLowerCase();
+      try { return /** @type {any} */ (Intl).getCanonicalLocales(code)[0] || code; } catch (e) { return code; }
+    }
+    /*
+     * The sound tracks the TV's player lists, to choose from. webOS 11 lists the
+     * sound inside an HLS channel's video ("hin") as well as the playlist's
+     * entry for it ("hi"): one of the two is shown, the one playing where one
+     * is. Two with the same code are kept, as they may be different sounds.
+     */
+    function eachSoundOnce(list) {
+      var first = list[0], twin = -1;
+      if (!first || !first.lang) return list;
+      for (var i = 1; i < list.length; i++) {
+        if (list[i].label !== first.label || list[i].lang.toLowerCase() === first.lang.toLowerCase() || shortestCode(list[i].lang) !== shortestCode(first.lang)) continue;
+        if (twin !== -1) return list;
+        twin = i;
+      }
+      if (twin === -1) return list;
+      var hidden = list[twin].on && !first.on ? first : list[twin];
+      return list.filter(function (t) { return t !== hidden; });
+    }
+
+    /*
+     * Remembers an HLS channel whose playlist has no choice of sound track, as
+     * reading it takes 0.8 s or more at each start: the server found none, or
+     * the TV's player lists one. The player listing more than it did then means
+     * the channel has gained some, and the playlist is read again.
+     */
+    function learnSoleSound(count) {
+      var it = tvStream.item;
+      if (!it || tvStream.engine !== 'native' || tvStream.format !== 'HLS' || tvStream.sounds || tvStream.onBackup || tvStream.catchup) return;
+      var id = it.pl + ':' + it.key, known = cushionMemo.soleSound(id);
+      if (tvStream.noChoice || count === 1) cushionMemo.setSoleSound(id, count);
+      else if (known !== -1 && count > known) cushionMemo.setSoleSound(id, -1);
+    }
+
+    /*
+     * A sound track from the list of an HLS, DASH or archive stream. A live HLS
+     * channel opens again in it: switched while it plays, LG's player has to
+     * line the new sound up with the picture it has buffered. Where that would
+     * lose a place (an archive, a pause or a move in the stream's own window),
+     * the playlist has no choice of track or could not be had in one, or the
+     * track has neither language nor name to ask for it by, it is switched in
+     * the player. Already opened in one track, the player has no other to switch
+     * to: a pause that goes on from the archive is kept, as the archive opens in
+     * the track kept here, and one in the stream's own window ends at live.
+     */
+    function selectPlayerAudio(i) {
+      var v = deps.videoEl(), it = tvStream.item, opened = !!tvStream.sounds, list = opened ? playlistSounds() : tracks.list(v).audio;
+      // i: the place in the list as shown.
+      if (!opened) i = list.indexOf(eachSoundOnce(list)[i]);
+      if (!it || !list[i]) return false;
+      var id = it.pl + ':' + it.key, lang = tracks.langOf(list[i]), keepsPlace = !!tvStream.catchup || tvStream.paused || tvStream.dvr;
+      if (!opened && (!lang || tvStream.engine !== 'native' || tvStream.format !== 'HLS' || tvStream.plainSound || keepsPlace || list.length <= cushionMemo.soleSound(id))) {
+        soundEvent('in-place', list[i], i);
+        return tracks.selectAudio(v, i, id);
+      }
+      if (list[i].on) return true;
+      tracks.setAudioPref(i === 0 ? '' : lang);
+      tracks.keepChannel(id, 0, lang, opened ? list[i].name : list[i].label, list[i].short);
+      if (tvStream.livePause || tvStream.archiveBehind > 0) {
+        tvStream.sounds.chosen = i;
+        tvStream.soundWant = null;
+        soundEvent('archive', list[i], i);
+        return true;
+      }
+      cushionMemo.setSoleSound(id, -1);
+      tvStream.soundWant = { at: i, of: list.length };
+      soundEvent('reopen', list[i], i);
+      tvStream.paused = tvStream.dvr = false;
+      tvStream.soundAt = Date.now();
+      reopenLiveSound();
+      if (keepsPlace && deps.onPauseChange) deps.onPauseChange();
       return true;
     }
 
@@ -546,8 +768,16 @@
        * chosen in this visit.
        */
       serverTracks: false, serverAudio: null, audioPick: 0,
+      /*
+       * An HLS channel opened in one sound track: sounds, { list: [{ name, lang }], chosen }, null where it opened with all.
+       * soundWant: the place of the one picked in this visit, { at, of }; soundsPlayed: it has played so; plainSound: it would
+       * not, so not again in this visit; soundAt: when a track was picked, until it plays; noChoice: its playlist lists none to choose from.
+       */
+      sounds: null, soundWant: null, soundsPlayed: false, plainSound: false, soundAt: 0, noChoice: false,
       // A tuner channel's teletext subtitle pages ([{ page, lang, hoh }]), the one shown, and what is read of it.
-      serverText: [], subsPage: '', subs: null, subsPoll: null, subsDraw: null };
+      serverText: [], subsPage: '', subs: null, subsPoll: null, subsDraw: null,
+      // One of the TV's own channels: its subtitles as the TV lists them, and the ids of the one it draws, the one picked here and the one its settings pick.
+      tvText: [], tvTextOn: null, tvTextOwn: null, tvTextPick: null, tvTextTimer: null, tvTextFails: 0 };
 
     /*
      * Home's own player for MPEG-TS (mpegts.js, assets/vendor): it reads the
@@ -641,6 +871,7 @@
     function stopTvStream() {
       stopPauseJob();
       stopSubs();
+      endTvText();
       releaseHold();
       tvStream.gen++;
       clearTimeout(tvStream.retryTimer);
@@ -744,6 +975,9 @@
       tvStream.bitrate = 0;
       tvStream.codec = '';
       tvStream.serverTracks = false;
+      tvStream.sounds = tvStream.soundWant = null;
+      tvStream.soundsPlayed = tvStream.plainSound = false;
+      tvStream.soundAt = 0;
       tvStream.serverAudio = null;
       tvStream.audioPick = 0;
       tvStream.serverText = [];
@@ -790,6 +1024,7 @@
     // Channel up and down between two of them: the picture stays until the next one is tuned. False when it cannot.
     function holdTuner(next) {
       if (!next || !next.tuner || !tunerMedia()) return false;
+      endTvText();
       tvStream.gen++;
       clearTimeout(tvStream.retryTimer);
       tvStream.playing = false;
@@ -808,6 +1043,8 @@
       v.muted = tvStream.muted;
       v.defaultMuted = tvStream.muted;
       lease(true);
+      // The server read a station's AUDIO_ONLY state from the TV: no picture is right for it.
+      var audioOnly = false, locked = false;
       var none = function () {
         if (!mine()) return;
         streamEvent('gave-up', { why: 'nopicture', after: Date.now() - startedAt });
@@ -818,13 +1055,20 @@
         tvStream.size = r && r.width ? { w: r.width, h: r.height } : null;
         if (deps.isFullOpen()) streamEvent('started', { after: Date.now() - startedAt });
         tvStream.onState('playing');
+        if (tvTextFits()) findTvText(0);
       };
       var look = function () {
         if (!mine()) return;
         // Sound alone is all a radio station has.
         if (tvStream.radio) return shown(null);
         var again = function () {
-          if (Date.now() - startedAt > TUNER_PICTURE_MS) return none();
+          var waited = Date.now() - startedAt;
+          if (waited > TUNER_ANSWERED_MS && audioOnly) {
+            tvStream.radio = true;
+            lease(true);
+            return shown(null);
+          }
+          if (waited > (locked ? TUNER_ANSWERED_MS : TUNER_PICTURE_MS)) return none();
           tvStream.retryTimer = setTimeout(look, TUNER_LOOK_MS);
         };
         var id = tunerMedia();
@@ -833,12 +1077,14 @@
           if (!mine()) return;
           // null: this TV does not say, so the <video> is believed.
           if (r && r.ok && r.picture !== false) return shown(r);
+          if (r && r.ok) { audioOnly = r.audioOnly === true; locked = r.locked === true; }
           again();
         });
       };
       var open = function (url) {
         if (!mine()) return;
         startedAt = Date.now();
+        audioOnly = locked = false;
         var asked = tries, failed = function () {
           if (!mine() || asked !== tries) return;
           if (tries++) return none();
@@ -1078,6 +1324,11 @@
       // The sound track picked in this visit, else the one kept for the channel, else the language chosen last (lib/iptv-tsaudio).
       var own = tracks.channelPick(it.pl + ':' + it.key), wantPid = tvStream.audioPick || (own ? own.p : 0), wantLang = own ? own.l : tracks.preferredAudio();
       var sound = (wantPid ? '&audio=' + wantPid : '') + (wantLang ? '&lang=' + encodeURIComponent(wantLang) : '');
+      // An HLS channel in that track alone, by its name and place too, as a TV may not give the languages as the playlist does.
+      if (wantLang && !tvStream.plainSound && cushionMemo.soleSound(it.pl + ':' + it.key) === -1) {
+        sound += '&sounds=1' + (own && own.n ? '&name=' + encodeURIComponent(own.n) : '') +
+          (tvStream.soundWant ? '&at=' + tvStream.soundWant.at + '&of=' + tvStream.soundWant.of : '');
+      }
       var pauseJob = tvStream.pauseJob;
       function open(r, status, no) {
         if (gen !== tvStream.gen) return;
@@ -1101,6 +1352,10 @@
         tvStream.codec = tvStream.radio && typeof r.codec === 'string' ? r.codec : '';
         if (tvStream.radio) lease(true);
         tvStream.serverTracks = r.tracks === 'relay';
+        tvStream.sounds = r.sounds && r.sounds.length && !tvStream.onBackup ? { list: r.sounds, chosen: r.sound } : null;
+        tvStream.noChoice = !!r.sounds && !r.sounds.length;
+        // Asked for in one track and given with all: the next one picked in this visit is switched in the player.
+        if (tvStream.soundAt && !tvStream.sounds) tvStream.plainSound = true;
         tvStream.timeshift = r.timeshift === true;
         if (!tvStream.timeshift) {
           r.audio = wantPid;
@@ -1211,6 +1466,11 @@
             tvStream.lostAt = 0;
           } else if (!tvStream.everPlayed && deps.isFullOpen()) streamEvent('started', { after: Date.now() - startedAt, ahead: round1(startAhead), to: startNeed });
           tvStream.everPlayed = true;
+          if (tvStream.sounds) tvStream.soundsPlayed = true;
+          if (tvStream.soundAt) {
+            streamEvent('sound-ready', { after: Date.now() - tvStream.soundAt, why: tvStream.sounds ? 'playlist' : 'all-tracks' });
+            tvStream.soundAt = 0;
+          }
           tracksReady(gen);
           say('playing');
           // Audio-only streams whose playlist gave no radio hint report 0x0 video
@@ -1677,6 +1937,19 @@
         tvStream.onState = cb;
         return openTvStream(nativeGen);
       }
+      /*
+       * A channel that will not play in one sound track opens with all of them
+       * at once, for this visit, and Home switches in the player.
+       */
+      if (tvStream.sounds && !tvStream.playing && !tvStream.soundsPlayed && it && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        tvStream.plainSound = true;
+        streamEvent('sound', { why: 'refused', detail: why });
+        releaseVideo(true);
+        var plainGen = ++tvStream.gen;
+        tvStream.item = it;
+        tvStream.onState = cb;
+        return openTvStream(plainGen);
+      }
       if (it) swapFormat(it, why, detail);
       /*
        * A fresh HDHomeRun tune or alternate can play after a silent first open. Use the
@@ -1760,6 +2033,7 @@
       stopTvStream();
       var gen = tvStream.gen;
       tvStream.item = it;
+      tvStream.sounds = null;
       tvStream.onState = onState;
       tvStream.muted = false;
       tvStream.full = true;
@@ -1894,6 +2168,7 @@
       promote: function () {
         tvStream.full = true;
         tvStream.muted = false;
+        if (tvTextFits()) findTvText(0);
       },
       playCatchup: playCatchup,
       catchupPosition: catchupPosition,
@@ -1906,11 +2181,19 @@
         if (tvStream.serverTracks) {
           l.audio = serverAudioList();
           l.text = serverTextList();
+        } else if (tvStream.sounds) {
+          l.audio = playlistSounds();
+        } else {
+          l.audio = eachSoundOnce(l.audio);
+          if (tvStream.item && tvStream.item.tuner) l.text = tvTextList();
         }
         return l;
       },
-      selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : tracks.selectAudio(deps.videoEl(), i, tvStream.item ? tvStream.item.pl + ':' + tvStream.item.key : ''); },
-      selectText: function (i) { return tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
+      selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : selectPlayerAudio(i); },
+      selectText: function (i) { return tvStream.item && tvStream.item.tuner ? selectTvText(i) : tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
+      // The TV's own channels: their subtitles read again, and shown or hidden as the player's screen comes and goes.
+      readTvText: readTvText,
+      syncTvText: syncTvText,
       seekRecording: seekRecording,
       stop: stopTvStream,
       startPause: startPause,

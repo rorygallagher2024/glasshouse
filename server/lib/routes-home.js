@@ -10,6 +10,7 @@ var msg = require('./say').msg;
 var names = require('./names');
 var path = require('path');
 var previewMute = require('./preview-mute');
+var tunerSubtitles = require('./tuner-subtitles');
 var say = require('./say');
 var url = require('url');
 
@@ -37,8 +38,7 @@ var installError = null;
 var installReply = null;
 /** @type {typeof import('./installer') | null} */
 var installerModule = null;
-/** @type {typeof import('./iptv') | null} */
-var iptvModule = null;
+var iptvSource = null;
 var lgHomeLayoutAvailable = null;
 var lgHomeOptions = null;
 var postGuard = null;
@@ -83,7 +83,7 @@ function init(ctx) {
   if (ctx.installError !== undefined) installError = ctx.installError;
   if (ctx.installReply !== undefined) installReply = ctx.installReply;
   if (ctx.installerModule !== undefined) installerModule = ctx.installerModule;
-  if (ctx.iptvModule !== undefined) iptvModule = ctx.iptvModule;
+  if (ctx.iptvModule !== undefined) iptvSource = ctx.iptvModule;
   if (ctx.lgHomeLayoutAvailable !== undefined) lgHomeLayoutAvailable = ctx.lgHomeLayoutAvailable;
   if (ctx.lgHomeOptions !== undefined) lgHomeOptions = ctx.lgHomeOptions;
   if (ctx.postGuard !== undefined) postGuard = ctx.postGuard;
@@ -473,7 +473,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
-      if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
+      if (pathname === '/api/home/hide-lg-home') return homeModule.setHideLgHome(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
       if (pathname === '/api/home/close-to-last-input') return homeModule.setCloseToLastInput(body, reply);
@@ -584,6 +584,9 @@ function pipeRange(req, res, file, type) {
 }
 
 function handleIptvRoute(req, res, u, pathname) {
+  /** @type {typeof import('./iptv')} */
+  var iptvModule = iptvSource;
+  if (iptvSource.activate && pathname !== '/api/iptv/nowplaying' && pathname !== '/api/iptv/logo') iptvModule = iptvSource.activate();
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   var qs = u.query || {};
   if (req.method === 'GET' || req.method === 'HEAD') {
@@ -611,6 +614,7 @@ function handleIptvRoute(req, res, u, pathname) {
       // Read again behind the answer when its copy is old: a change tells the page to ask again.
       return iptvModule.freshenTuner();
     }
+    if (pathname === '/api/iptv/radio') return iptvModule.radioStations({ q: String(qs.q || ''), cc: String(qs.cc || ''), pl: String(qs.pl || '') }, reply);
     // Channels of the lineup that look to be one on several sources, for the owner to combine.
     if (pathname === '/api/iptv/same') return reply(iptvModule.sameSuggestions());
     // Where a channel's programmes come from, the entries to choose another from, and the channels that have none.
@@ -665,22 +669,29 @@ function handleIptvRoute(req, res, u, pathname) {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
       // full=1: the full-screen player, which may play a recording it can pause (lib/iptv-timeshift);
       // as=hls, ts or transcode: another kind of stream for the channel, for this play only;
-      // audio=PID or lang=ISO 639: a tuner channel's sound track (lib/iptv-tsaudio).
+      // audio=PID or lang=ISO 639: a tuner channel's sound track (lib/iptv-tsaudio);
+      // sounds=1 with lang or name, and at and of: an HLS channel's (lib/iptv-hls pickSound).
       return iptvModule.playUrl(String(qs.pl || ''), String(qs.key || ''), qs.full === '1', function (stream) {
         if (!stream) return send(res, 404, JSON.stringify({ ok: false, error: 'no-stream' }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         if (stream.error) return res.end(JSON.stringify({ ok: false, error: stream.error }));
         res.end(JSON.stringify({ ok: true, url: stream.url, fallback: stream.fallback, format: stream.format, hdhomerun: stream.hdhomerun, account: stream.account, maxConnections: stream.maxConnections,
           switchable: stream.switchable, timeshift: stream.timeshift === true, pauseOnDemand: stream.pauseOnDemand === true, relay: stream.relay || null, tracks: stream.tracks || null,
+          sounds: stream.sounds || null, sound: stream.sound,
           output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true, bitrate: stream.bitrate || 0, codec: stream.codec || '',
           // A DASH channel's DRM (lib/iptv-drm): its licence address, headers and keys go to the TV's own page only, as its link does.
           dash: stream.dash || null }));
-      }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang }, qs.retry === '1', { page: Number(qs.page), n: Number(qs.n) });
+      }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang, sounds: qs.sounds === '1', name: qs.name, at: qs.at, of: qs.of }, qs.retry === '1', { page: Number(qs.page), n: Number(qs.n) });
     }
     if (pathname === '/api/iptv/tune') {
-      // Whether the tuner channel in the page's player shows a picture: { picture: true, false or null, width, height }.
+      // Whether the tuner channel in the page's player shows a picture: { picture: true, false or null, audioOnly, width, height }.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
-      return iptvModule.tunerPicture(String(qs.media || ''), function (p) { reply({ ok: true, picture: p.picture, width: p.width || 0, height: p.height || 0 }); });
+      return iptvModule.tunerPicture(String(qs.media || ''), function (p) { reply({ ok: true, picture: p.picture, audioOnly: p.audioOnly === true, width: p.width || 0, height: p.height || 0 }); });
+    }
+    if (pathname === '/api/iptv/tune/subs') {
+      // The subtitles of the TV channel in the page's player: { text: [{ id, lang, label, hoh, txt }] }, and with own=1 the one the TV's settings pick.
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      return (qs.own === '1' ? tunerSubtitles.listWithOwn : tunerSubtitles.list)(String(qs.media || ''), reply);
     }
     if (pathname === '/api/iptv/tracks') {
       // A tuner channel's sound tracks, as the relay read them: { audio: [{ pid, lang, codec, ad }], chosen }.
@@ -721,7 +732,7 @@ function handleIptvRoute(req, res, u, pathname) {
         iptvModule.soundPick({ audio: qs.audio, lang: qs.lang }));
     }
     if (pathname.indexOf('/api/iptv/hls/') === 0) {
-      // A secure channel's playlist or piece, for the player of webOS 2 (lib/iptv-hls).
+      // A secure channel's playlist or piece, for the player of webOS 2, or a channel's playlist in one sound track (lib/iptv-hls).
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
       return iptvModule.secureHls(pathname.slice('/api/iptv/hls/'.length), res);
     }
@@ -765,6 +776,11 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return iptvModule.tuneHere(body, reply);
       }
+      if (pathname === '/api/iptv/tune/subs') {
+        // Which of them the TV draws, id null for none.
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+        return tunerSubtitles.show(String(body && body.media || ''), body ? body.id : null, String(body && body.app || ''), reply);
+      }
       if (pathname === '/api/iptv/watched') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return homeModule.watched(body && body.id, reply);
@@ -778,7 +794,7 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!homeModule || !homeModule.openInternetTv) {
           return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
         }
-        return homeModule.openInternetTv(reply, { standalone: launcherOn });
+        return homeModule.openInternetTv(reply, { standalone: launcherOn, dashboard: !fromTV(req) });
       }
       if (pathname === '/api/iptv/play') {
         var playPl = String((body && body.pl) || '');
@@ -809,7 +825,8 @@ function handleIptvRoute(req, res, u, pathname) {
         return homeModule.iptvAppAction(String(body && body.action || ''), reply);
       }
       send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
-    }, pathname === '/api/iptv/lineup' ? 524288 : 8192);
+    // A radio source can carry 200 stations with their names.
+    }, pathname === '/api/iptv/lineup' ? 524288 : pathname === '/api/iptv/playlists' ? 65536 : 8192);
   }
   send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
 }

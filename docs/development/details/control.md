@@ -71,12 +71,12 @@ Unavailable integrations are hidden. All settings are on the
 ## Timers and power
 
 * **Screensaver:** Triggers the configured screensaver directly on the TV.
-* **Sleep timer:** Sets a timed shutoff (Off, 10, 30, 60, 90, or 120 minutes).
+* **Sleep timer:** Sets a timed shutoff (Off, 10, 30, 60, 90, or 120 minutes). While one runs, its line says what time the TV switches off and the row at the top of the page counts the minutes down, from the time left that LG's own service reports (`tvReservationAgent/timer/sleep/getRemainTime`). A TV without that service, such as an OLED65B8SLC on webOS 4.4.3, shows the length that was set.
 * **Reboot:** performs a full operating system reboot. Power is on the remote.
 
 ## Apps and remote tools
 
 * **App launcher:** Launch installed webOS applications directly from the dashboard grid.
 * **Remote tools & utilities:** Collapsible section grouping quick on-screen actions:
-  * **Screen notifications:** Send instant on-screen toast notifications (up to 120 characters) to display messages on the TV.
+  * **Screen notifications:** Send instant on-screen toast notifications (up to 120 characters) to display messages on the TV. They come with a chime when **Notification sound** is on, on the [Appearance tab](../../dashboard/appearance.md).
   * **Open a web page:** Enter any HTTP or HTTPS URL to launch it immediately in the TV's native web browser.

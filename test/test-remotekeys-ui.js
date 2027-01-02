@@ -114,14 +114,6 @@ assert.ok(html.indexOf('data-key="netflix"') >= 0 && html.indexOf('Hold') < 0, '
 var away = button('lg', 'youtube');
 away.offRemote = true;
 assert.ok(pad([away], null, { mode: 'auto', folding: true, selected: [] }).indexOf('data-key="held:netflix"') >= 0);
-// webOS 11: the ? button's two keys in one box, and a line saying which buttons can be held.
-context.renderRemoteKeys({ writable: true, quickAccess: holds, remoteKeys: { native: true, choices: [], keys: [
-  { key: 'multikey', title: '? button', action: 'lg' }, { key: 'multikeyhold', title: '? button, held', action: 'nothing' }, { key: 'netflix', title: 'Netflix', action: 'lg' }
-] } });
-html = node('apps-rk-list').innerHTML;
-assert.ok(html.indexOf('only the number keys and the ? button') >= 0, html);
-assert.ok(html.indexOf('aria-label="? button key, Hold: Does nothing"') >= 0, html);
-assert.ok(html.indexOf('? button, held') < 0, html);
 // Quick Access on a TV whose keys cannot be set.
 context.renderRemoteKeys({ writable: true, quickAccess: holds, remoteKeys: null });
 assert.strictEqual(node('disc-remotekeys').hidden, false);
@@ -163,7 +155,7 @@ assert.ok(html.indexOf('data-key="hulu"') < 0, html);
 html = pad([huluKey('lg', true, 'youtube')], null, { mode: 'auto', folding: true, selected: [] });
 assert.ok(html.indexOf('data-key="held:hulu"') >= 0 && html.indexOf('Buttons on remotes sold elsewhere') < 0, html);
 
-// The Audio tab's volume rows: dimming while muted under Volume display, and on its own where a TV has none (webOS 4 and 11).
+// The Audio tab's volume rows, and the volume's look on the Appearance tab. Dimming while muted is on its own where a TV shows no sound system's volume.
 var audio = fs.readFileSync(path.join(__dirname, '../server/assets/ui/audio.js'), 'utf8');
 vm.runInContext(audio.slice(audio.indexOf('async function loadAudioVolume'), audio.indexOf('// The audio path leads the tab')), context);
 function volumeHtml(d) {
@@ -171,12 +163,22 @@ function volumeHtml(d) {
   context.renderAudioVolume(d);
   return node('audio-volume-rows').innerHTML;
 }
-html = volumeHtml({ muteDim: false, volumeStyleOffered: true, volumeStyle: 'lg' });
-assert.ok(html.indexOf('saveAudioMuteDim') > html.indexOf('id="audio-volume-style"'), html);
-assert.ok(html.indexOf('volumeHdrDim') < 0, 'no dimming in HDR for LG\'s own bar');
+function looks() { return node('appearance-volume').innerHTML; }
+html = volumeHtml({ muteDim: false, volumeStyleOffered: true, volumeStyle: 'lg', speakerBarOffered: true });
+assert.ok(html.indexOf('saveAudioMuteDim') > html.indexOf('speakerVolumeBar'), html);
+assert.ok(html.indexOf('volumeStyle') < 0, 'the look is not on the Audio tab');
+assert.ok(looks().indexOf('id="appearance-volume-style"') >= 0, looks());
+assert.ok(looks().indexOf('volumeHdrDim') < 0, 'no dimming in HDR for LG\'s own bar');
 assert.strictEqual(node('audio-volume-head').textContent, 'Volume display');
+volumeHtml({ muteDim: false, volumeStyleOffered: true, volumeStyle: 'dial' });
+assert.ok(looks().indexOf('volumeHdrDim') >= 0, looks());
+// webOS 11: a look for the sound system's volume, only while that is shown.
+volumeHtml({ muteDim: false, speakerBarOffered: true, overlayStyleOffered: true, speakerVolumeBar: false });
+assert.strictEqual(looks(), '');
+volumeHtml({ muteDim: false, speakerBarOffered: true, overlayStyleOffered: true, speakerVolumeBar: true });
+assert.ok(looks().indexOf('id="appearance-overlay-style"') >= 0, looks());
 html = volumeHtml({ muteDim: true, volumeStyleOffered: false });
-assert.ok(html.indexOf('audio-volume-style') < 0);
+assert.strictEqual(looks(), '');
 assert.ok(/data-on="1" onclick="saveAudioMuteDim\(this\)"[^>]*>On</.test(html), html);
 assert.strictEqual(node('audio-volume-head').textContent, 'While muted');
 assert.strictEqual(node('audio-volume').hidden, false);

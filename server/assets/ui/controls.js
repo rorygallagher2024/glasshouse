@@ -175,9 +175,7 @@ function applyOptimistic(action, value) {
       const b = q('sl_' + v);
       if (b) b.classList.toggle('on', st === v);
     });
-    if (q('tl-cur')) {
-      q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
-    }
+    if (q('tl-cur')) showSleepTimer(st, 0);
   } else if (action === 'pictureMode') {
     const pm = String(value);
     setLease('pictureMode', pm);
@@ -370,14 +368,18 @@ function renderKeyboardRoute(method) {
 }
 
 // Backspace in a box that is already empty has nothing of the box's to delete.
-// Left alone, nothing is sent, and the page's own Backspace shortcut (the TV's
-// Back key) stays out of it: YouTube leaves its search on a Back. Deleting the
-// last character is unaffected: the box is not empty yet when the key goes down.
-// The TV's own field cannot be read, so this is judged by the box alone.
+// Stop the event so the page's own Backspace shortcut (the TV's Back key)
+// stays out of it (YouTube leaves its search on a Back), and forward a single
+// character deletion through sendText instead so text already on the TV can
+// still be erased after Enter cleared the box.
 function kbIgnoreBackspaceInEmptyBox(event) {
   if (event.key !== 'Backspace' || event.isComposing || event.target.value !== '') return;
   event.preventDefault();
   event.stopPropagation();
+  kbSend('sendText', { text: '', replace: 1 }).then(function (r) {
+    if (r && r.ok) renderKeyboardRoute(r.method);
+    else if (r && r.method === 'none') renderKeyboardRoute('none');
+  });
 }
 
 // Sends what changed in the box. full, the whole box, asks the server to pick
@@ -460,7 +462,7 @@ async function sendCommand(action, value, btn, again) {
   try {
     const r = await fetch(api('/api/control'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, value })
+      body: JSON.stringify({ action: action === 'volume' && volumeDirect ? 'soundSystemVolume' : action, value })
     });
     setBusy(true, 'rx');
     const j = await r.json();
@@ -639,6 +641,8 @@ function initBacklightSlider() {
   });
 }
 
+// The slider is a soundbar's own level, set over the network.
+let volumeDirect = false;
 let volDragging = false;
 let volActive = false;
 // While a sound output change settles: the server answers once the TV has
@@ -903,6 +907,20 @@ function queuePointerMove(dx, dy) {
     pointerMoveTimer = null;
     flushPointerQueue();
   }, 1000 / pointerRate);
+}
+
+/*
+ * The sleep timer's own line: when it switches the TV off, in the TV's clock, where the TV says how
+ * long is left. The reading can be some seconds old, so a time is kept until it is clearly another one.
+ */
+let sleepOffAt = 0;
+function showSleepTimer(set, left) {
+  const plain = set === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: set });
+  const at = set !== 'off' && left ? Date.now() + left * 1000 : 0;
+  if (!at || Math.abs(at - sleepOffAt) > 45000) sleepOffAt = at;
+  q('tl-cur').dataset.set = plain;
+  q('tl-cur').textContent = sleepOffAt
+    ? t('ctl.sleep.at', 'Off at {time}', { time: clockTime(new Date(sleepOffAt).toTimeString().slice(0, 5)) }) : plain;
 }
 
 /*

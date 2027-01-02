@@ -22,6 +22,7 @@ var reads = [];
 var mode = 'cinema';
 var dimInput = 'hdmi2';
 var dimRange = 'hdr';
+var soundOut = 'external_arc';
 var dir = path.join(os.tmpdir(), 'settingsbar-' + process.pid);
 fs.mkdirSync(dir);
 
@@ -58,7 +59,7 @@ var fakeLgs = {
         { id: 'energySaving', title: 'Energy saving', type: 'choice', value: 'off',
           choices: [{ value: 'off', label: 'Off' }, { value: 'auto', label: 'Auto' }] },
         { id: 'eyeComfortMode', title: 'Reduce blue light', type: 'switch', on: false },
-        { id: 'soundOutput', title: 'Sound out', type: 'choice', value: 'external_arc',
+        { id: 'soundOutput', title: 'Sound out', type: 'choice', value: soundOut,
           choices: [{ value: 'tv_speaker', label: 'TV Speaker' }, { value: 'external_arc', label: 'HDMI ARC' }] }
       ]).filter(function (r) { return only.indexOf(r.id) !== -1; })
     });
@@ -96,14 +97,14 @@ assert.strictEqual(settingsBar.summary().allowed, true);
 settingsBar.init({ webosVersion: '3.9.0' });
 assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 3');
 settingsBar.init({ webosVersion: '11.2.0' });
-assert.strictEqual(settingsBar.allowed(), false, 'not offered on webOS 11 without native support');
+assert.strictEqual(settingsBar.allowed(), true, 'allowed on webOS 11 by default');
+assert.strictEqual(settingsBar.standing(), 'tried');
+assert.strictEqual(settingsBar.offered(), true);
+assert.strictEqual(settingsBar.summary().allowed, true);
+settingsBar.init({ webosVersion: '11.2.0', keysAllowed: function () { return false; }, native: function () { return false; } });
+assert.strictEqual(settingsBar.allowed(), false, 'not allowed on webOS 11 when Full remote keys is off');
 assert.strictEqual(settingsBar.offered(), false);
 assert.strictEqual(settingsBar.summary().allowed, false);
-settingsBar.init({ webosVersion: '11.2.0', native: function () { return true; } });
-assert.strictEqual(settingsBar.allowed(), false, 'still not filter-allowed on webOS 11');
-assert.strictEqual(settingsBar.offered(), true, 'offered on webOS 11 when guidepatch supports Settings');
-assert.strictEqual(settingsBar.summary().allowed, true);
-settingsBar.init({ webosVersion: '11.2.0', native: function () { return false; } });
 console.log('  ✓ webOS compatibility gating');
 
 // Restore valid webOS 9 init for state and act tests.
@@ -111,7 +112,7 @@ settingsBar.init({
   luna: fakeLuna,
   lgsettings: fakeLgs,
   controls: fakeControls,
-  home: { surfaceTone: function () { return 'blue-grey'; }, transparentBars: function () { return true; } },
+  home: { surfaceTone: function () { return 'blue-grey'; }, transparentBars: function () { return true; }, animateOverlays: function () { return true; } },
   webosVersion: '9.2.2',
   wanted: function () { return wanted; },
   on: function () { return tvOn; },
@@ -139,6 +140,7 @@ assert.strictEqual(st.rows[6].value, '30');
 assert.strictEqual(st.rows[6].values.indexOf('15'), -1, 'LG rejects 15 min sleep timer');
 assert.strictEqual(st.clockHour12, true);
 assert.strictEqual(st.surfaceTone, 'blue-grey');
+assert.strictEqual(st.animate, true, 'the Appearance tab\'s Animations');
 assert.strictEqual(st.transparentBars, true);
 assert.ok(typeof st.page === 'string' && st.page.length > 0);
 console.log('  ✓ state() returns simple rows (without contrast), sleep timer, context, and tone');
@@ -279,6 +281,55 @@ settingsBar.init({ game: { frameRate: function () {}, live: function (app, since
 settingsBar.live(-120, function (r) { res = r; });
 assert.deepEqual(res, { ok: true, app: '', since: -120 });
 console.log('  ✓ the Picture and Game pages');
+
+// 3b. The Bluetooth page, reached from under Sound output while that is Bluetooth.
+var btAsked = [], btList = { ok: true, available: true, devices: [{ address: 'aa:bb:cc:dd:ee:01', name: 'Headphones', state: 'connected' }, { address: 'aa:bb:cc:dd:ee:02', name: '', state: 'disconnected' }],
+  scan: { running: true, found: [{ address: 'aa:bb:cc:dd:ee:03', name: 'Speaker' }], error: '' } };
+settingsBar.init({ btAudio: {
+  list: function (cb) { btAsked.push('list'); cb(btList); },
+  act: function (action, address, cb) { btAsked.push(action + ' ' + address); cb(action === 'connect' ? 409 : 202, action === 'connect' ? { ok: false, error: 'busy' } : { ok: true, devices: [] }); }
+} });
+function hasBluetooth() { settingsBar.state(function (r) { st = r; }, 'main'); return ids(st).indexOf('bluetooth') === ids(st).indexOf('soundOutput') + 1; }
+assert.strictEqual(hasBluetooth(), false, 'not with the sound out over ARC');
+soundOut = 'bt_soundbar';
+assert.strictEqual(hasBluetooth(), true, 'under Sound output');
+soundOut = 'tv_speaker_bluetooth';
+assert.strictEqual(hasBluetooth(), true, 'with the TV speaker too');
+soundOut = 'external_arc';
+assert.deepEqual(btAsked, [], 'the panel opening asks the Bluetooth service nothing');
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.strictEqual(st.view, 'bluetooth');
+assert.deepEqual(st.rows.map(function (r) { return [r.id, r.type, r.title, r.state]; }), [
+  ['bt:aa:bb:cc:dd:ee:01', 'device', 'Headphones', 'connected'], ['bt:aa:bb:cc:dd:ee:02', 'device', 'Unnamed device', 'disconnected'],
+  ['bt:aa:bb:cc:dd:ee:03', 'device', 'Speaker', 'found'], ['btScan', 'scan', 'Find devices', undefined]]);
+assert.strictEqual(st.rows[3].running, true);
+btList = { ok: false, error: 'not read' };
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.deepEqual([st.ok, st.error, st.rows.length], [true, 'not read', 1], 'a list that cannot be read says so');
+btList = { ok: true, available: false, devices: [] };
+settingsBar.state(function (r) { st = r; }, 'bluetooth');
+assert.deepEqual([st.rows.length, st.error], [0, undefined], 'no scan where the TV has no such service');
+btAsked = [];
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:03', action: 'pair' }, function (r) { res = r; });
+assert.strictEqual(res.ok, true);
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:02', action: 'connect' }, function (r) { res = r; });
+assert.deepEqual([res.ok, res.error], [false, 'busy']);
+settingsBar.act({ id: 'btScan' }, function (r) { res = r; });
+settingsBar.act({ id: 'btDevice', value: 'aa:bb:cc:dd:ee:01', action: 'remove' }, function (r) { res = r; });
+assert.strictEqual(res.ok, false, 'removing a device stays on the dashboard');
+assert.deepEqual(btAsked, ['pair aa:bb:cc:dd:ee:03', 'connect aa:bb:cc:dd:ee:02', 'scan undefined']);
+// Chosen with no device connected, the TV is not asked to change; with one, or where it does not say, it is.
+[['none', 0], ['paired', 0], ['connected', 1], [null, 1]].forEach(function (c) {
+  settingsBar.init({ btAudio: { list: function () {}, act: function () {}, device: function (cb) { cb(c[0]); } } });
+  lgsCalls.length = 0;
+  settingsBar.act({ id: 'soundOutput', value: 'bt_soundbar' }, function (r) { res = r; });
+  assert.deepEqual([res.ok, !!res.noDevice, lgsCalls.length], [true, !c[1], c[1]], 'Bluetooth with ' + c[0]);
+  lgsCalls.length = 0;
+  settingsBar.act({ id: 'soundOutput', value: 'tv_speaker_bluetooth' }, function (r) { res = r; });
+  assert.strictEqual(lgsCalls.length, 1, 'surround speakers are not in the paired list');
+});
+settingsBar.init({ btAudio: null });
+console.log('  ✓ the Bluetooth page');
 
 // 4. The owner's own choice of controls.
 assert.strictEqual(settingsBar.hasChoice(), false);

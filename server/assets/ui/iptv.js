@@ -22,8 +22,9 @@ const IPTV_ORG_COUNTRIES = [
   ['it', 'Italy'], ['nl', 'Netherlands'], ['pl', 'Poland'], ['pt', 'Portugal'],
   ['br', 'Brazil'], ['se', 'Sweden']
 ];
+const RADIO_BROWSER_MAX = 1000;
 const RADIO_BROWSER_COUNTRIES = [
-  ['', 'Worldwide (top 200)'],
+  ['', 'Worldwide'],
   ['AF', 'Afghanistan'], ['AL', 'Albania'], ['DZ', 'Algeria'], ['AS', 'American Samoa'],
   ['AD', 'Andorra'], ['AO', 'Angola'], ['AI', 'Anguilla'], ['AG', 'Antigua and Barbuda'],
   ['AR', 'Argentina'], ['AM', 'Armenia'], ['AW', 'Aruba'], ['AU', 'Australia'],
@@ -834,10 +835,10 @@ function iptvRadioLookSvg(id) {
 
 function renderIptvRadioScreen() {
   const now = iptvRadioLookNow();
+  const names = Object.fromEntries(iptvRadioLooks());
   document.querySelectorAll('.radio-looks [data-look]').forEach(b => {
-    b.classList.toggle('picked', b.dataset.look === now);
-    b.setAttribute('aria-pressed', b.dataset.look === now);
-    b.disabled = !iptvWritable();
+    const id = b.dataset.look;
+    setPickCard(b, { picture: iptvRadioLookSvg(id), name: names[id], on: id === now, disabled: !iptvWritable() });
   });
 }
 
@@ -857,6 +858,11 @@ async function homeRadioSaver() {
     if (r && r.layout) homeLayout = r.layout;
   } catch (e) { showErr(e.message); }
   renderIptvRadioSaver();
+}
+
+function iptvRadioLookPick(e) {
+  const card = e.target.closest('[data-look]');
+  if (card && !card.disabled) homeSetRadioScreen(card.dataset.look);
 }
 
 async function homeSetRadioScreen(val) {
@@ -889,7 +895,7 @@ async function homeTvLoad() {
   try {
     const rk = await homeGet('/api/remotekeys');
     const key = rk.supported && (rk.keys || []).find(k => k.key === 'guide');
-    homeGuideKey = key ? { key, offered: (rk.choices || []).some(c => c.id === 'action:homeGuide'), patch: !!key.homeGuide } : null;
+    homeGuideKey = key ? { key, offered: (rk.choices || []).some(c => c.id === 'action:homeGuide') } : null;
   } catch (e) { homeGuideKey = null; }
   // While a playlist is being read, the section follows it.
   clearTimeout(homeTvPoll);
@@ -971,6 +977,9 @@ function iptvPlaybackChoices() {
   }
   return row('guideView', t('home.tv.guideView', 'Guide layout'), [
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
+  ]) + row('guideTextSize', t('home.tv.guideTextSize', 'Guide text size'), [
+    ['standard', t('home.tv.guideStandard', 'Standard')],
+    ['large', t('home.video.large', 'Large')], ['extraLarge', t('home.video.extraLarge', 'Extra large')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
   ]);
@@ -1134,9 +1143,8 @@ function homeTvRadioScreenHtml() {
   return `<div class="prot-row radio-looks-row">
     <div class="prot-main"><div class="prot-title" id="home-radio-screen-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
       <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.'))}</div></div>
-    <div class="radio-looks" id="home-radio-screen" role="group" aria-labelledby="home-radio-screen-title">${iptvRadioLooks().map(([id, name]) =>
-      `<button type="button" class="home-look${id === cur ? ' picked' : ''}" data-look="${id}" aria-pressed="${id === cur}" ${iptvWritable() ? '' : 'disabled'} onclick="homeSetRadioScreen(this.dataset.look)">
-        <span class="home-look-screen">${iptvRadioLookSvg(id)}</span><span class="home-look-name">${esc(name)}</span></button>`).join('')}</div>
+    <div class="ss-grid radio-looks" id="home-radio-screen" role="group" aria-labelledby="home-radio-screen-title" onclick="iptvRadioLookPick(event)">${iptvRadioLooks().map(([id, name]) =>
+      galleryCardHtml({ attr: 'look', id, picture: iptvRadioLookSvg(id), name, on: id === cur, disabled: !iptvWritable() })).join('')}</div>
   </div>
   <div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}</div>
@@ -1724,12 +1732,16 @@ function homeTvFormHtml() {
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
         field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep)
       : f.kind === 'radiobrowser'
-      ? `<label class="home-tv-field"><span>${esc(t('home.tv.radioCountry', 'Country'))}</span>
+      ? (editing ? '' : `<div class="home-tv-tuners home-tv-radio-which"><span class="home-tv-tuners-q" id="home-tv-radio-q">${esc(t('home.tv.radioWhich', 'Which stations?'))}</span>
+          <div class="chips" role="group" aria-labelledby="home-tv-radio-q">${[[false, t('home.tv.radioTop', 'Most popular')], [true, t('home.tv.radioOwn', 'Choose your own')]].map(([own, label]) =>
+            `<button type="button" class="chip${!!f.stations === own ? ' on' : ''}" aria-pressed="${!!f.stations === own}" onclick="homeTvRadioOwn(${own})">${esc(label)}</button>`).join('')}</div></div>`) +
+        (f.stations ? homeTvStationsHtml() : `<label class="home-tv-field"><span>${esc(t('home.tv.radioCountry', 'Country'))}</span>
           <select id="home-tv-radio-country" class="pill-sel" onchange="radioBrowserCountry=this.value;radioBrowserCountryPicked=true">
-            ${RADIO_BROWSER_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${radioBrowserCountry === cc ? ' selected' : ''}>${esc(cc ? name : t('home.tv.radioWorldwide', 'Worldwide (top 200)'))}</option>`).join('')}
+            ${RADIO_BROWSER_COUNTRIES.map(([cc, name]) => `<option value="${cc}"${radioBrowserCountry === cc ? ' selected' : ''}>${esc(cc ? name : t('home.tv.radioWorldwide', 'Worldwide'))}</option>`).join('')}
           </select></label>
-        <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
+        <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the most played working stations, grouped by genre.'))}</div>`)
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…') +
+        `<div class="sub">${esc(t('home.tv.urlNote', 'A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.'))}</div>` +
         `<label class="home-tv-field"><span>${esc(t('home.tv.readEvery', 'Read the playlist again'))}</span>
           <select id="home-tv-readhours" class="pill-sel">${[0, 12, 6, 3, 1].map(n =>
             `<option value="${n}"${(p && p.readHours || 0) === n ? ' selected' : ''}>${esc(!n ? t('home.tv.everyNight', 'Every night')
@@ -1767,10 +1779,129 @@ function homeTvSwitch(name, btn) {
   if (name === 'login' && q('home-tv-login')) q('home-tv-login').hidden = !homeTvForm.login;
 }
 
+/*
+ * Internet radio stations picked one by one: found by name, added to the form's own list and
+ * saved with it. The form keeps what has been typed, so only the two lists are drawn again.
+ */
+const HOME_TV_STATIONS_MAX = 200;
+
+function homeTvRadioOwn(own) {
+  const f = homeTvForm, label = (q('home-tv-label') && q('home-tv-label').value) || '';
+  if (own) f.stations = f.kept || [];
+  else { f.kept = f.stations; f.stations = null; }
+  renderHomeTv();
+  if (q('home-tv-label')) q('home-tv-label').value = label;
+  const first = q(own ? 'home-tv-station-q' : 'home-tv-radio-country');
+  if (first) first.focus();
+}
+
+function homeTvStationsHtml() {
+  const cc = homeTvForm.cc === undefined ? radioBrowserCountry : homeTvForm.cc;
+  return `<label class="home-tv-field"><span>${esc(t('home.tv.radioCountry', 'Country'))}</span>
+      <select id="home-tv-station-cc" class="pill-sel" onchange="homeTvForm.cc=this.value;homeTvStationSearch()">
+        ${RADIO_BROWSER_COUNTRIES.map(([code, name]) => `<option value="${code}"${cc === code ? ' selected' : ''}>${esc(code ? name : t('home.tv.radioAnywhere', 'Any country'))}</option>`).join('')}
+      </select></label>
+    <label class="home-tv-field" for="home-tv-station-q"><span>${esc(t('home.tv.radioFind', 'Find a station by name'))}</span></label>
+    <div class="home-tv-field home-tv-station-find">
+      <input id="home-tv-station-q" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="${esc(homeTvForm.query || '')}"
+        oninput="homeTvForm.query=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();homeTvStationSearch()}">
+      <button type="button" class="pill idle" onclick="homeTvStationSearch()">${esc(t('home.weather.search', 'Search'))}</button></div>
+    <div id="home-tv-stations-found">${homeTvStationsFoundHtml()}</div>
+    <div id="home-tv-stations">${homeTvStationsChosenHtml()}</div>
+    <div class="sub">${esc(t('home.tv.radioOwnNote', 'They go straight into your lineup. Stations come from Radio Browser, a free community directory.'))}</div>`;
+}
+
+// A station's country, place and sound, which tell apart those of one name.
+function homeTvStationMeta(s) {
+  const country = (RADIO_BROWSER_COUNTRIES.find(([cc]) => cc && cc === s.country) || [])[1];
+  return [s.place, country || s.country, ...tvmSoundTags(s)].filter(Boolean).join(' \u00b7 ');
+}
+
+function homeTvStationsFoundHtml() {
+  const f = homeTvForm;
+  if (!f.found) return '';
+  if (!f.found.length) return `<div class="sub" role="status">${esc(t('home.tv.radioNone', 'No stations found by that name.'))}</div>`;
+  const full = f.stations.length >= HOME_TV_STATIONS_MAX;
+  return `<div class="prot-table home-tv-station-list">${f.found.map((s, i) => {
+    const has = f.stations.some(x => x.id === s.id);
+    return `<div class="prot-row"><div class="prot-main"><div class="prot-title" translate="no">${esc(s.name)}</div><div class="prot-desc">${esc(homeTvStationMeta(s))}</div></div>
+      <div class="prot-status"><button type="button" class="pill idle" ${has || full ? 'disabled' : ''} aria-label="${esc((has ? t('ha.picker.added', 'Added') : t('tv.iptv.add', 'Add')) + ': ' + s.name)}"
+        onclick="homeTvStationAdd(${i})">${esc(has ? t('ha.picker.added', 'Added') : t('tv.iptv.add', 'Add'))}</button></div></div>`;
+  }).join('')}</div>${f.more ? `<div class="sub">${esc(t('home.tv.radioMore', 'There are more. Type more of the name to find the rest.'))}</div>` : ''}`;
+}
+
+function homeTvStationsChosenHtml() {
+  const f = homeTvForm;
+  if (f.reading) return `<div class="sub">${esc(t('home.tv.refreshing', 'Reading…'))}</div>`;
+  return `<div class="prot-title home-tv-stations-n" role="status">${esc(t('home.tv.radioYours', 'Your stations: {n} of {max}', { n: f.stations.length, max: HOME_TV_STATIONS_MAX }))}</div>` +
+    (f.stations.length ? `<div class="prot-table home-tv-station-list">${f.stations.map((s, i) =>
+      `<div class="prot-row"><div class="prot-main"><div class="prot-title" translate="no">${esc(s.name)}</div></div>
+        <div class="prot-status"><button type="button" class="pill idle" aria-label="${esc(t('home.tv.remove', 'Remove') + ': ' + s.name)}" onclick="homeTvStationRemove(${i})">${esc(t('home.tv.remove', 'Remove'))}</button></div></div>`).join('')}</div>`
+      : `<div class="sub">${esc(t('home.tv.radioEmpty', 'None yet. Search for one, then press Add.'))}</div>`);
+}
+
+function homeTvStationsDraw() {
+  // A list keeps its place as a station is added or taken out.
+  [['home-tv-stations-found', homeTvStationsFoundHtml], ['home-tv-stations', homeTvStationsChosenHtml]].forEach(([id, html]) => {
+    const box = q(id), list = box && box.querySelector('.home-tv-station-list'), at = list ? list.scrollTop : 0;
+    if (!box) return;
+    box.innerHTML = html();
+    const now = box.querySelector('.home-tv-station-list');
+    if (now) now.scrollTop = at;
+  });
+}
+
+async function homeTvStationSearch() {
+  const f = homeTvForm, box = q('home-tv-stations-found'), name = (f.query || '').trim(), ask = f.ask = (f.ask || 0) + 1;
+  f.found = null;
+  if (name.length < 2) { box.textContent = ''; return; }
+  box.innerHTML = `<div class="sub" role="status">${esc(t('home.weather.searching', 'Searching…'))}</div>`;
+  const now = () => homeTvForm === f && f.ask === ask && q('home-tv-stations-found');
+  try {
+    const r = await homeGet('/api/iptv/radio?q=' + encodeURIComponent(name) + '&cc=' + encodeURIComponent(q('home-tv-station-cc').value));
+    if (!now()) return;
+    f.found = r.stations;
+    f.more = r.more;
+    homeTvStationsDraw();
+  } catch (e) {
+    if (now()) noteError(now(), t('home.weather.searchFailed', 'Could not search: {error}', { error: e.message }));
+  }
+}
+
+function homeTvStationAdd(i) {
+  const f = homeTvForm, s = f.found[i];
+  if (!s || f.stations.length >= HOME_TV_STATIONS_MAX || f.stations.some(x => x.id === s.id)) return;
+  f.stations.push({ id: s.id, name: s.name });
+  homeTvStationsDraw();
+  q('home-tv-station-q').focus({ preventScroll: true });
+}
+
+function homeTvStationRemove(i) {
+  homeTvForm.stations.splice(i, 1);
+  homeTvStationsDraw();
+  const next = document.querySelectorAll('#home-tv-stations button');
+  (next[Math.min(i, next.length - 1)] || q('home-tv-station-q')).focus({ preventScroll: true });
+}
+
+// The stations of a source being edited, from the TV.
+async function homeTvStationsRead(f) {
+  try {
+    const r = await homeGet('/api/iptv/radio?pl=' + encodeURIComponent(f.id));
+    if (homeTvForm !== f) return;
+    f.stations = r.stations;
+    f.reading = false;
+    homeTvStationsDraw();
+  } catch (e) { if (homeTvForm === f) noteError(q('home-tv-stations'), e.message); }
+}
+
 function homeTvOpenForm(kind, id) {
   homeTvForm = { kind, id: id || null };
   // Editing starts from the saved source's country, so saving keeps its stations.
   const saved = id && kind === 'radiobrowser' ? homeTv.playlists.find(x => x.id === id) : null;
+  if (saved && saved.stations) {
+    Object.assign(homeTvForm, { stations: [], reading: true });
+    homeTvStationsRead(homeTvForm);
+  }
   if (saved && typeof saved.country === 'string') radioBrowserCountry = saved.country;
   else if (!id && kind === 'radiobrowser' && !radioBrowserCountryPicked) radioBrowserCountry = defaultRadioBrowserCountry(homeTv && homeTv.country);
   iptvSubView = 'settings';
@@ -1826,14 +1957,22 @@ async function homeTvSave() {
   const body = { action: f.id ? 'edit' : 'add', id: f.id || undefined, kind: f.kind, label: val('home-tv-label') };
   if (f.kind === 'xtream' || (f.kind === 'enigma2' && f.login)) { body.server = val('home-tv-server'); body.user = val('home-tv-user'); body.pass = val('home-tv-pass'); }
   else if (f.kind === 'enigma2' || f.kind === 'hdhomerun') body.server = val('home-tv-server');
+  else if (f.kind === 'radiobrowser' && f.stations) {
+    if (f.reading) return;
+    body.stations = f.stations;
+    if (!f.id && !body.label) body.label = t('home.tv.radioMine', 'My stations');
+  }
   else if (f.kind === 'radiobrowser') {
     const cc = q('home-tv-radio-country') ? q('home-tv-radio-country').value : radioBrowserCountry;
     radioBrowserCountry = cc;
-    body.url = cc
-      ? 'https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/' + encodeURIComponent(cc) + '?limit=200&order=clickcount&reverse=true&hidebroken=true'
-      : 'https://de1.api.radio-browser.info/json/stations/topclick/200?hidebroken=true';
-    // Left blank, a name of the owner's own is kept, and one made here follows the country.
     const saved = f.id ? homeTv.playlists.find(x => x.id === f.id) : null;
+    // With its country unchanged a source keeps its link: an older one reads 200, and more would fill a lineup that has whole genres.
+    if (!saved || saved.country !== cc) {
+      body.url = 'https://de1.api.radio-browser.info/json/stations/' + (cc
+        ? 'bycountrycodeexact/' + encodeURIComponent(cc) + '?limit=' + RADIO_BROWSER_MAX + '&order=clickcount&reverse=true&hidebroken=true'
+        : 'topclick/' + RADIO_BROWSER_MAX + '?hidebroken=true');
+    }
+    // Left blank, a name of the owner's own is kept, and one made here follows the country.
     if (!body.label && (!saved || /^Radio \(([A-Z]{2}|Worldwide)\)$/.test(saved.label))) body.label = cc ? 'Radio (' + cc + ')' : 'Radio (Worldwide)';
   } else {
     body.url = val('home-tv-url');
@@ -1858,8 +1997,9 @@ async function homeTvSave() {
     });
   }
   try {
-    await homePost('/api/iptv/playlists', body);
+    const saved = await homePost('/api/iptv/playlists', body);
     homeTvForm = null;
+    if (saved && saved.lineupFull) showErr(t('home.tv.radioNoRoom', 'The stations are saved, but your lineup is full.'));
   } catch (e) {
     const why = { url: t('home.tv.bad.url', 'The playlist link must start with http:// or https://.'),
       server: (f.kind === 'enigma2' || f.kind === 'hdhomerun') ? t('home.tv.bad.tuner', 'Enter the tuner’s address, like 192.168.1.10.') : t('home.tv.bad.server', 'The server must start with http:// or https://.'),
@@ -1867,6 +2007,7 @@ async function homeTvSave() {
       guide: t('home.tv.bad.guide', 'The guide link must start with http:// or https://.'),
       streamPort: t('home.tv.bad.streamPort', 'The stream port must be a number from 1 to 65535.'),
       transcodePort: t('home.tv.bad.transcodePort', 'The transcoded stream port must be a number from 1 to 65535.'),
+      stations: t('home.tv.bad.stations', 'Add at least one station first.'),
       'too-many': t('home.tv.bad.many', 'Eight playlists is the most the TV keeps.') }[e.message];
     return showErr(why || e.message);
   }
@@ -1912,8 +2053,7 @@ function homeGuideKeyHtml() {
     <div class="prot-main"><div class="prot-title"><label for="home-guide-key">${esc(t('home.tv.guideKey', 'The remote’s Guide button'))}</label></div>
       <div class="prot-desc">${esc(now === 'other'
         ? t('home.tv.guideKeyOther', 'Set on the Remote tab to open {name}.', { name: g.key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') })
-        : t('home.tv.guideKeyDesc', 'LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way.'))}</div>
-      ${g.patch ? `<div class="prot-desc">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}</div>
+        : t('home.tv.guideKeyDesc', 'LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way.'))}</div></div>
     <div class="prot-status"><select id="home-guide-key" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetGuideKey(this.value)">
       ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse IPTV guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}
     </select></div></div>`;

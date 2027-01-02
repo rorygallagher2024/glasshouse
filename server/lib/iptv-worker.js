@@ -530,12 +530,15 @@ function radioGenre(tags) {
   return 'General Radio';
 }
 
+// A country's stations from Radio Browser, the most played first, then those of the lineup no longer among them (job.keep).
+var KEEP_IDS = 200, KEEP_NAMES = 20;
+
 function radioBrowserPlaylist(src, cb) {
   var tmp = job.tmp;
   var index = new Writer(path.join(tmp, 'index.tsv'));
   var urls = new Writer(path.join(tmp, 'urls.tsv'));
-  var groups = new Groups(), count = 0, dropped = 0, seen = {};
-  var reader = new parse.JsonArrayReader(function (s) {
+  var groups = new Groups(), count = 0, dropped = 0, seen = {}, only = null;
+  function station(s) {
     if (!s || typeof s !== 'object') return;
     var url = String(s.url_resolved || s.url || '').replace(/^\s+|\s+$/g, '');
     if (!/^https?:\/\//i.test(url)) { dropped++; return; }
@@ -543,7 +546,7 @@ function radioBrowserPlaylist(src, cb) {
     if (!name) { dropped++; return; }
     var uuid = String(s.stationuuid || '').replace(/[^0-9a-f]/gi, '').slice(0, 12).toLowerCase();
     var key = 'r' + (uuid || parse.sha1(url).slice(0, 12));
-    if (seen[key]) return;
+    if (seen[key] || (only && !only[key])) return;
     seen[key] = true;
     var group = radioGenre(s.tags);
     var logo = String(s.favicon || '').replace(/^\s+|\s+$/g, '');
@@ -553,14 +556,57 @@ function radioBrowserPlaylist(src, cb) {
     groups.add(e.group, true);
     index.line(indexLine(e));
     urls.line(e.key + '\t' + url);
+    // Its full id, to ask for it by once it has left the list.
+    if (/^[0-9a-f-]{36}$/i.test(s.stationuuid || '')) urls.line(e.key + '.id\t' + s.stationuuid);
     if (++count % 500 === 0) say({ progress: { entries: count } });
     if (count > parse.LIMITS.entries) throw parse.LimitError('limit-entries');
+  }
+  function read(url, next) {
+    var reader = new parse.JsonArrayReader(station);
+    download(url, { maxBytes: CEIL.downloadBytes, timeoutS: 120 }, reader, function (err) {
+      next(err || (reader.notArray() !== null ? fail('format', { detail: 'radiobrowser' }) : null));
+    });
+  }
+  /*
+   * The addresses of the lineup's stations the list does not have. By id where
+   * the last read had them; one lost before ids were kept is looked up by name,
+   * and not finding it is no failure.
+   */
+  function lostStations() {
+    var host = /^(https?:\/\/[^\/]+\/json\/stations\/)(?:bycountrycodeexact\/([A-Za-z]{2}))?/.exec(src.url);
+    var lost = host ? (job.keep || []).filter(function (k) { return !seen[k.key]; }) : [];
+    if (!lost.length) return [];
+    only = {};
+    lost.forEach(function (k) { only[k.key] = true; });
+    var ids = [], known = {}, out = [];
+    if (job.prev) {
+      eachLine(path.join(job.prev, 'urls.tsv'), function (l) {
+        var m = /^(r[0-9a-f]{12})\.id\t([0-9a-f-]{36})$/i.exec(l);
+        if (m && only[m[1]] && !known[m[1]]) { known[m[1]] = true; ids.push(m[2]); }
+      });
+    }
+    for (var i = 0; i < ids.length; i += KEEP_IDS) out.push({ url: host[1] + 'byuuid?uuids=' + ids.slice(i, i + KEEP_IDS).join(','), optional: false });
+    lost.filter(function (k) { return !known[k.key] && k.name; }).slice(0, KEEP_NAMES).forEach(function (k) {
+      out.push({ url: host[1] + 'search?name=' + encodeURIComponent(k.name) + (host[2] ? '&countrycode=' + host[2].toUpperCase() : '') +
+        '&limit=100&order=clickcount&reverse=true', optional: true });
+    });
+    return out;
+  }
+  read(src.url, function (err) {
+    if (err || !count) return finish(err || fail('empty'));
+    var asks = lostStations();
+    (function next() {
+      var ask = asks.shift();
+      if (!ask) return finish(null);
+      read(ask.url, function (err2) {
+        if (err2 && !ask.optional) return finish(err2);
+        next();
+      });
+    })();
   });
-  download(src.url, { maxBytes: CEIL.downloadBytes, timeoutS: 120 }, reader, function (err) {
+  function finish(err) {
     index.close(); urls.close();
     if (err) return cb(err);
-    if (reader.notArray() !== null) return cb(fail('format', { detail: 'radiobrowser' }));
-    if (!count) return cb(fail('empty'));
     var meta = { kind: 'radiobrowser', at: Date.now(), channels: count, dropped: dropped,
       groupsTotal: groups.order.length, groups: groups.list(200), headers: 0, drm: 0, guideInPlaylist: false };
     var radioGroups = groups.radioNames(200);
@@ -568,11 +614,11 @@ function radioBrowserPlaylist(src, cb) {
     writeMeta(tmp, meta);
     writeGroups(tmp, groups);
     cb(null, { channels: count, groups: groups.order.length });
-  });
+  }
 }
 
 function m3uPlaylist(src, cb) {
-  readM3uFeeds([{ url: src.url }], 'm3u', cb);
+  readM3uFeeds([{ url: src.url, name: src.name || 'Channel 1' }], 'm3u', cb);
 }
 
 function hdhomerunPlaylist(src, cb) {
@@ -650,6 +696,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       dropped += reader.dropped || 0;
       sawHeader = sawHeader || !!reader.seenHeader;
       if (err) { try { w.close(); } catch (e) {} return cb(err); }
+      // A link to one stream: a channel of its own, named as its source is.
+      if (reader.stream && feed.name) feeds.splice(nextFeed, 0, { text: '#EXTM3U\n#EXTINF:-1,' + parse.cell(feed.name) + '\n' + feed.url + '\n' });
       // Several downloads from one host: a request at a time, a pause between.
       if (nextFeed < feeds.length) return afterGap(readFeed);
       readFeed();

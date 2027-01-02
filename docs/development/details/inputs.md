@@ -37,13 +37,13 @@ Each tile shows its name, subtitle (such as HDMI port or source type), and an au
 
 * **Live TV** tuner (when broadcast or cable channels are tuned).
 * **HDMI ports & SIMPLINK (CEC) devices**, including devices connected through an AV receiver or soundbar, waking and routing them on selection.
-* **USB storage** attached to the TV, and **Media Servers** discovered over DLNA/UPnP when **Show media servers** is switched on under [Your inputs](#your-inputs).
+* **USB storage** attached to the TV, and **Media Servers** discovered over DLNA/UPnP when **Show media servers** is switched on under [Your inputs](#your-inputs). Each USB drive has an **Eject** tile after it. Moving onto the tile does nothing; **OK** or a click asks the TV's storage service to eject the drive, as LG's own list does, and the tile then says **Safe to remove** or **Could not eject**.
 * **AV** and **Component**, on TVs that have those inputs, with their connection shown as for HDMI.
 * **AirPlay**, **Screen Share**, and **All Inputs** (LG's Input Hub / Home Hub), wherever the TV includes them.
 
 ### Supported TVs & background preloading
 
-* **Supported versions:** Offered without any experimental switch on **webOS 4 to 10**, where the compositor filter can hand further **Input** presses to the bar. On **webOS 2** it opens from a [Magic Remote button](../../dashboard/remote.md#webos-2). Not offered on webOS 3. On webOS 11, whose remote keys are compiled inside LG's compositor, it is offered only on a TV whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92, an OLED65C35LA and an OLED65G33LA on 43.21.71, an OLED65C45LA on 43.21.96, and a C2 on 11.2.0-3704 so far): choosing the bar changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, which takes about 35 s, and again each time the TV starts, and choosing **LG's list** puts it back with another restart. The **AI**, **Alexa** and **Home Hub** buttons can open the bar on any webOS 11 TV, without that change (see [Remote keys](../../dashboard/remote.md#webos-11)).
+* **Supported versions:** Offered without any experimental switch on **webOS 4 to 11** (through the compositor JavaScript filter on webOS 4 to 10, and the native Weston key filter on webOS 11). On **webOS 2** it opens from a [Magic Remote button](../../dashboard/remote.md#webos-2). Not offered on webOS 3.
 * **Fast opening:** Choosing the bar installs a hidden companion app (`com.tvweb.inputbar`) with no Home tile and keeps it preloaded in the background while the TV is on so it appears in roughly 0.4 s. Setting the last key that used it back to LG's (or uninstalling Glasshouse) removes the app.
 
 ## Your inputs
@@ -95,7 +95,7 @@ Offered on TVs whose No Signal overlay Glasshouse knows how to replace (tried on
 * **A screen saver:** One of Glasshouse's own [screen savers](../../dashboard/screen-savers.md) as the No Signal screen, with LG's own "No Signal" drifting over it as on **Just "No Signal"**. **Screen saver to show**, beside its picture at the top, picks which: Bokeh, Currents, Filament, Fireworks, Harmonograph, Incense, Murmuration, Neo, [Pelagia](../../dashboard/screen-savers.md#pelagia), Starfield, Tesseract, Veils or Vortex. Those that show something from Glasshouse or Home Assistant (the clock, the news, Vitals, video, the Home Assistant savers) are not offered, and the picture frame has its card above. Each is drawn at the level it is drawn at as the screen saver, dim at the default brightness, and is the same saver: a change to one in a Glasshouse update shows on both. In the TV app each is listed as **Screen saver:** and its name.
 * **Community No Signal screens:** On TVs that support custom No Signal screens, the **Community** sub-tab at the top of the **Inputs** tab lists third-party No Signal overlays from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (or lets you test an unlisted `https://` GitHub repository or `.zip` link when URL installs are enabled). Packages are verified by SHA-256 and checked for QtQuick compatibility before unpacking into `/var/lib/tvweb/nosignals/`. Once installed, each one joins the cards with the picture its author supplied, and picking its card makes it the No Signal screen; see [Writing a No Signal screen](../WRITING-NOSIGNAL.md) to create and submit one, and [Community add-ons](../../dashboard/community.md) for the catalog as a whole.
 
-Once mounted, switching between No Signal screens (including back to LG's screen) takes effect live via `/api/nosignal/live` without restarting the input app. On the first mount after a reboot (or on a TV whose firmware uses the static fallback), the input app restarts immediately if an idle input is in front and otherwise the next time no HDMI input is active (such as at Home), so restarting never interrupts what you are watching. An input left open behind an app also holds that initial restart back until it is closed, as on some TVs (a C9 with webOS 4.10) such an input stayed blank after the restart until the TV was rebooted. The Inputs tab names the input it is waiting for. LG's other messages, such as a scrambled channel notice, remain untouched. The chosen mode is preserved across restarts and is also available in the TV app under **Screen saver**.
+Once mounted, switching between No Signal screens (including back to LG's screen) takes effect live via `/api/nosignal/live` without restarting the input app. On the first mount after a reboot (or on a TV whose firmware uses the static fallback), the input app restarts once the input in front has had no picture for a minute, so that a player starting from off or changing its video mode is not mistaken for an idle one, and otherwise the next time no HDMI input is active (such as at Home), so restarting never interrupts what you are watching. An input left open behind an app also holds that initial restart back until it is closed, as on some TVs (a C9 with webOS 4.10) such an input stayed blank after the restart until the TV was rebooted. The Inputs tab names the input it is waiting for. LG's other messages, such as a scrambled channel notice, remain untouched. The chosen mode is preserved across restarts and is also available in the TV app under **Screen saver**.
 
 ## Input banner
 
@@ -108,13 +108,13 @@ The section shows only on TVs whose input app supports hiding or closing the ban
 
 ## webOS versions
 
-**Glasshouse Input bar** is offered on webOS 2 and 4 to 10, and on webOS 11 for the TVs described above; [why not elsewhere](../../features-by-version.md#why-some-versions-are-not-offered). Where no one has yet reported it working on the TV's version, a note above the choice says so, with links to report a problem or that it works; see [Features by webOS version](../../features-by-version.md).
+**Glasshouse Input bar** is offered on webOS 2 and 4 to 11; [why not elsewhere](../../features-by-version.md#why-some-versions-are-not-offered). Where no one has yet reported it working on the TV's version, a note above the choice says so, with links to report a problem or that it works; see [Features by webOS version](../../features-by-version.md).
 
 ## TVs without the Input bar
 
-On TVs where **Glasshouse Input bar** cannot be offered (for example, **webOS 3**, or a **webOS 11** TV whose key handler Glasshouse does not know):
+On TVs where **Glasshouse Input bar** cannot be offered (for example, **webOS 3**):
 
 * **When you press Input on the remote** is hidden automatically.
 * **Your inputs** still appears if you have enabled [Glasshouse Home](../../dashboard/home/index.md), [Glasshouse Minimal](../../dashboard/launchers.md#glasshouse-minimal), or a [Custom](../../dashboard/launchers.md#custom-launcher) launcher on the **Home** tab, so you can rename, reorder, and hide inputs there.
 * **No Signal screen** appears if supported on your webOS version.
-* If none of those sections apply (for instance, **LG Home** is active on webOS 11), the tab simply states: *"Nothing about this TV’s inputs can be changed from here."*
+* If none of those sections apply (for instance, **LG Home** is active on webOS 3), the tab simply states: *"Nothing about this TV’s inputs can be changed from here."*

@@ -17,7 +17,7 @@ Choose what opens when you press **Home** on the remote. Go to **Home → Launch
 
 Prism 3D, Solstice and Meridian are official Glasshouse launchers. Press **Download** first, then click the card to use one. More are on the [Community](community.md) tab.
 
-Glasshouse Bar works on webOS 2 and 4 to 10, and on a few webOS 11 TVs. The rest are offered on every version. [Features by webOS version](../features-by-version.md) shows what has been tried.
+Glasshouse Bar works on webOS 2 and 4 to 11. The rest are offered on every version. [Features by webOS version](../features-by-version.md) shows what has been tried.
 
 > [!TIP]
 > On an older or slower TV, Glasshouse Bar and Glasshouse Minimal are the quickest.
@@ -31,25 +31,25 @@ You can also open LG's Home without switching:
 * Hold **Home** for a second.
 * Choose the **LG Home** tile at the end of the Apps row.
 
+With [Hide LG's Home](home/startup.md#when-the-tv-is-switched-on) on, only the tile does.
+
 If Glasshouse stops working, LG's Home comes back by itself.
 
 ### Starting up
 
 After a full power off, Glasshouse Home is ready in about 25 to 40 seconds. With **Quick Start+** on in LG's settings, it is there straight away. [Starting up](home/startup.md) has the choices.
 
-Two settings are for particular TVs:
+One setting is for particular TVs:
 
 | Setting | webOS | What it does |
 | :-- | :-: | :-- |
-| **Hide LG's Home while the TV starts** | 9 and 11, except 11.0.0 | Keeps LG's Home from showing first after a cold start |
 | **Unresponsive remote control after a wake** | 11 | Try **Reopen Home** if the remote stops working after standby |
-
-> [!WARNING]
-> With **Hide LG's Home while the TV starts** on, always choose **LG Home** before removing Glasshouse by hand. Otherwise the TV can be left with a blank Home.
 
 ??? failure "Home is blank after removing Glasshouse"
 
-    Connect over SSH and run the command for your version.
+    This can happen with 0.202.0 and earlier, if **Hide LG's Home while the TV starts** was on. Later versions put LG's Home back when they first start.
+
+    If Glasshouse no longer runs, connect over SSH and run the command for your version.
 
     webOS 9:
 
@@ -71,7 +71,6 @@ Two settings are for particular TVs:
     | 2 and 3 | Pressing **Home** three times quickly gives the button back to LG for a while |
     | 4 | **Back** closes Glasshouse Home and returns to the input |
     | 5 and 6 | Switching launcher closes the apps that are open |
-    | 11 | **Hide LG's Home while the TV starts** doesn't work on some firmware. Glasshouse notices and switches to the usual way. LG's Home can't be opened while it is in use. |
 
 ## Glasshouse Minimal
 
@@ -89,7 +88,7 @@ A row of apps and inputs along the bottom, while the picture stays on screen. Pr
 | --- | --- |
 | ![Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg) | ![Glasshouse Bar with the picture visible through the background](../screenshots/home-bar-transparent.jpg) |
 
-It has the same apps and order as Glasshouse Home's Apps row, without saved web pages.
+It starts with the same apps and order as Glasshouse Home's Apps row, without saved web pages.
 
 | Setting | What it does |
 | :-- | :-- |
@@ -100,14 +99,20 @@ It has the same apps and order as Glasshouse Home's Apps row, without saved web 
 
 Its colour and transparency are on the [Appearance tab](appearance.md).
 
+### Put the Bar in your own order
+
+Open **Order on Glasshouse Bar** on the Home tab. Drag apps and inputs into any order, or hide the ones you don't want on the Bar.
+
+![Order on Glasshouse Bar, with three inputs first, then YouTube and Netflix, and the web browser hidden](../screenshots/home-bar-order.png)
+
+* Until you change something there, the Bar follows the Apps row and the Inputs tab.
+* Glasshouse Home and the Input bar keep their own order.
+* **Use the usual order** puts it back.
+
 ### Use the Bar with Glasshouse Home
 
-* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 10, and [some webOS 11 TVs](../features-by-version.md#why-some-versions-are-not-offered).
+* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 11.
 * **On another button:** choose **Glasshouse Bar** for it on the [Remote tab](remote.md#available-actions).
-
-??? note "Glasshouse Bar on webOS 11"
-
-    Check the **Glasshouse Bar** column for [your TV and firmware](../features-by-version.md#why-some-versions-are-not-offered). Choosing the Bar, or switching **Home button opens Glasshouse Bar** on or off, restarts the TV's screen. That takes about 35 seconds, and it happens again each time the TV starts.
 
 ## Custom launcher
 

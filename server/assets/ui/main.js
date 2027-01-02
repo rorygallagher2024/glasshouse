@@ -72,6 +72,8 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setServerSubView === 'function') setServerSubView('advanced', false);
 } else if (openSection && new URLSearchParams(location.search).get('tab') === 'advanced') {
   setAdvSubView(openSection);
+} else if (openSection && new URLSearchParams(location.search).get('tab') === 'picture') {
+  setPicSubView(openSection);
 }
 
 // The remote on the Control tab opens on its touchpad or keyboard with ?open=.
@@ -174,7 +176,7 @@ relayout(true);
 let pollTimer = null;
 
 function startPolling() {
-  if (pollTimer) return;
+  if (pollTimer || document.hidden) return;
   pollTimer = setInterval(tick, 2000);
 }
 
@@ -189,10 +191,16 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopPolling();
     stopCpuPolling();
+    if (activeTab === 'picture') picturePolling(false);
+    if (activeTab === 'audio') audioPolling(false);
+    if (activeTab === 'game') gamePolling(false);
   } else {
     tick();
     startPolling();
     if (cpuPanelOpen()) startCpuPolling();
+    if (activeTab === 'picture') loadPicture(true);
+    if (activeTab === 'audio') loadAudio(true);
+    if (activeTab === 'game') gamePolling(true);
   }
 });
 
@@ -248,9 +256,9 @@ async function applyRecommendedSetup() {
       if (typeof loadSettingsBar === 'function') loadSettingsBar();
       return;
     }
-    msgEl.textContent = sentence((r && r.error) || t('common.failed', 'That did not work.'));
+    noteError(msgEl, (r && r.error) || t('common.failed', 'That did not work.'));
   } catch (e) {
-    msgEl.textContent = e.message || t('common.failed', 'That did not work.');
+    noteError(msgEl, e.message || t('common.failed', 'That did not work.'));
   }
   applyBtn.disabled = skipBtn.disabled = false;
 }
