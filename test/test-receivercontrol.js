@@ -444,6 +444,20 @@ try {
       assert.strictEqual(receiver.controller(), null);
     });
   });
+  // A confirmed pair must rearm standby detection even if it needs no redraw.
+  receiver.configure({ id: 'amp', ip: params.receiverAddress, xml: xml, control: commands, steps: 2 }, Sub, function () { return true; });
+  connect(-42, 'ON');
+  receiver.controller()(-1);
+  master(-42, 'ON');
+  answer(commands.volumeDown);
+  answer(commands.volumeDown);
+  settle(260);
+  master(-43, 'ON');
+  settle(400);
+  master(-43, 'ON');
+  settle(5000);
+  master(-43, 'OFF');
+  assert.strictEqual(receiver.controller(), null);
   connect(-42, 'ON');
   receiver.stop();
   assert.strictEqual(scheduled.length, 0, 'stop cancels the idle check');

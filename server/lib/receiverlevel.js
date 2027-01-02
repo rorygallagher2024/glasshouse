@@ -111,9 +111,9 @@ function start(opts) {
     s.progress = null;
   }
   // An AVR can turn off without an ARC change. Check only while it owns the keys.
-  function watchPower() {
+  function watchPower(result) {
     clearTimeout(s.idle);
-    if (s.keys && last && last.powered) {
+    if (result.powered && controllable() && !s.timer) {
       s.idle = setTimeout(function () { query(false, true); }, 5000);
     }
   }
@@ -188,6 +188,7 @@ function start(opts) {
     if (repeating && s.keys) showProgress(now);
   }
   function schedule(ms, settling) {
+    clearTimeout(s.idle);
     s.timer = setTimeout(function () { s.timer = null; query(settling); }, ms);
   }
   // Unmuting on the receiver itself sends no TV key. A key can interrupt this read too.
@@ -215,6 +216,7 @@ function start(opts) {
       }
       known = true;
       missed = 0;
+      watchPower(result);
       if (!s.keys && controllable()) {
         s.keys = networkVolume.relativeKeys(send, function () {
           s.writing = false;
@@ -228,7 +230,7 @@ function start(opts) {
       var same = last && result.level === last.level && result.muted === last.muted;
       if ((settling && same && confirm) || (background && same && result.powered && s.keys)) {
         confirm = false;
-        return watchPower();
+        return;
       }
       if (!quiet && !settling && !s.timer && (same || confirm)) {
         schedule(confirm ? 400 : 260, true);
@@ -237,7 +239,6 @@ function start(opts) {
         confirm = false;
       }
       last = result;
-      if (!s.timer) watchPower();
       result.quiet = quiet;
       opts.onLevel(result);
     });
