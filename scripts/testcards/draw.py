@@ -10,7 +10,9 @@ Draws the picture test cards (server/assets/testcards) in exact video levels,
 
 The last two numbers are the quality and the frames between key frames. A C2
 and a B8 showed a grey, broken picture at quality 1.0, and the right one at
-0.95, which keeps every level below exact (read back by decoding the files).
+0.95. Every pixel of every frame was read back at 0.95: the flat areas are
+exact but for 14 pixels of the sharpness card's grey, off by one level, and a
+few pixels along the edges are not.
 """
 import math, sys
 
@@ -43,9 +45,7 @@ def white():
     return p
 def colour():
     p=Pic(); bars=[(1,1,1),(1,1,0),(0,1,1),(0,1,0),(1,0,1),(1,0,0),(0,0,1)]; w=220; x0=(W-7*w)//2
-    for i,c in enumerate(bars): p.rect(x0+i*w,150,w,420,ycc(*[.75*v for v in c]))
-    skin=[(244,208,177),(231,180,143),(210,158,124),(180,128,97),(134,86,67),(87,50,41)]; w=240; g=20; x0=(W-7*220)//2
-    for i,c in enumerate(skin): p.rect(x0+i*(w+g),600,w,250,ycc(*[v/255 for v in c]))
+    for i,c in enumerate(bars): p.rect(x0+i*w,290,w,460,ycc(*[.75*v for v in c]))
     return p
 def grey():
     p=Pic(); w=140; x0=(W-11*w)//2

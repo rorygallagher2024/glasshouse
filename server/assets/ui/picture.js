@@ -668,8 +668,7 @@ const cardGrey = v => `rgb(${v},${v},${v})`;
 const CARD_PICTURES = {
   black: () => cardBars(8, 19, 15.8, 12.5, 24, 42, i => cardGrey(14 + i * 9)),
   white: () => '<path fill="#fff" d="M28 24h104v42H28z"/>' + cardBars(8, 34, 11.8, 8.5, 30, 30, i => cardGrey(244 - i * 9)),
-  colour: () => cardBars(7, 15, 18.6, 18.6, 12, 36, i => ['#bfbfbf', '#bfbf00', '#00bfbf', '#00bf00', '#bf00bf', '#bf0000', '#0000bf'][i]) +
-    cardBars(6, 15, 22, 20, 51, 21, i => ['#f4d0b1', '#e7b48f', '#d29e7c', '#b48061', '#865643', '#573229'][i]),
+  colour: () => cardBars(7, 15, 18.6, 18.6, 24, 42, i => ['#bfbfbf', '#bfbf00', '#00bfbf', '#00bf00', '#bf00bf', '#bf0000', '#0000bf'][i]),
   grey: () => cardBars(11, 15, 11.8, 11.8, 14, 28, i => cardGrey(i * 25.5)) + cardBars(26, 15, 5, 5, 45, 28, i => cardGrey(255 - i * 10.2)),
   'hdr-steps': () => cardBars(8, 19, 15.8, 12.5, 24, 42, i => cardGrey(150 + i * 15)),
   sharpness: () => '<path fill="#808080" d="M0 0h160v90H0z"/><path stroke="#1b1b1b" d="M16 15v25m9-25v25m9-25v25M16 50h45M16 57h45M16 64h45"/><path stroke="#e0e0e0" d="M99 15v25m9-25v25m9-25v25M99 50h45M99 57h45M99 64h45"/>' +
@@ -691,7 +690,7 @@ function testCards(d) {
   const tile = c => `<button type="button" class="tc-card" data-pic-card="${esc(c.id)}"${c.id === tc.showing ? ' aria-current="true"' : ''}>${cardPicture(c.id)}<b>${esc(c.title)}</b><span>${esc(c.desc)}</span>${c.id === tc.showing ? `<em>${esc(t('pic.card.on', 'On the TV now'))}</em>` : ''}</button>`;
   const group = (name, cards) => cards.length ? `<div class="lbl tc-kind">${name}</div><div class="tc-list">${cards.map(tile).join('')}</div>` : '';
   return `<div class="pv-sec pic-sec">${esc(t('pic.sub.cards', 'Test cards'))}</div>
-    <p class="tc-about">${esc(t('pic.card.desc', 'Full-screen cards at exact video levels, for advanced users and calibration tools.'))} ${esc(t('pic.card.apart', 'They play as an app, and the TV keeps separate picture settings for apps and for each input.'))}</p>
+    <p class="tc-about">${esc(t('pic.card.desc', 'Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.'))} ${esc(t('pic.card.apart', 'They play as an app, and the TV keeps separate picture settings for apps and for each input.'))}</p>
     ${group('SDR', tc.cards.filter(c => !c.hdr))}${group('HDR10', tc.cards.filter(c => c.hdr))}
     ${tc.showing ? `<button type="button" class="pill idle tc-close" data-pic-card="">${esc(t('pic.card.close', 'Close on the TV'))}</button>` : ''}
     <div class="err-note" id="pic-card-err" role="alert"></div>`;

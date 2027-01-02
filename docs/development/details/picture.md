@@ -155,11 +155,11 @@ profiles is left alone.
 
 ## Test cards
 
-`lib/testcards.js` shows full-screen cards for advanced users and calibrators:
+`lib/testcards.js` shows full-screen cards for quick checks by advanced users:
 black level, white level, colour, greyscale and sharpness in SDR, and a
 highlights card and seven white windows in HDR10. They state what is on them
-and give no advice on the settings: LG's own modes can already be calibrated,
-and going further needs a meter.
+and give no advice on the settings. They are not enough for a calibration, which
+measures one patch of grey or colour at a time: these show many at once.
 
 Each card is a 10 second video of a still picture, 1920x1080 at 30 frames a
 second, which loops: H.264 for SDR and HEVC Main 10 for HDR10. It is video
@@ -190,7 +190,10 @@ TV may ask.
 
 SDR levels are BT.709 limited range, 8 bits. The black card's bars are at 17,
 18, 19, 20, 22, 24, 27 and 31 on 16; the white card's at 232, 229, 226, 222,
-217, 211, 204 and 196 on 235; the colour card has 75% bars above six skin tones.
+217, 211, 204 and 196 on 235; the colour card has 75% bars.
+The videos were compared with their drawings, every pixel of every frame: the
+flat areas are exact, but for 14 pixels of the sharpness card's grey that are off
+by one level. A few pixels along the edges are not exact.
 HDR levels are PQ in BT.2020 limited range, 10 bits. The highlights card's bars
 are at 400, 600, 800, 1,000, 1,500, 2,000, 4,000 and 10,000 nits. The windows
 are code 940, which is 10,000 nits, on black, and match their share of the

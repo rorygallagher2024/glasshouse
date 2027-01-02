@@ -113,7 +113,7 @@
       title: () => t('pic.sub.cards', 'Test cards'),
       tab: 'picture',
       kind: 'section',
-      aliases: ['test card', 'test pattern', 'calibration', 'calibrate', 'black level', 'white level', 'colour bars', 'color bars', 'greyscale', 'peak brightness', 'nits', 'HDR window'],
+      aliases: ['test card', 'test pattern', 'black level', 'white level', 'colour bars', 'color bars', 'greyscale', 'peak brightness', 'nits', 'HDR window'],
       searchText: 'Test cards Full-screen cards at exact video levels: black level, white level, colour bars, greyscale, sharpness and HDR peak brightness windows',
       selector: '#pic-cards .pic-sec',
       fallbackId: 'pic-cards',

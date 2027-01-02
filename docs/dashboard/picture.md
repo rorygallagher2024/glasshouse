@@ -94,7 +94,7 @@ These are on **Advanced**, which appears only if your TV has them. They belong t
 
 ## Test cards
 
-For advanced users and calibration tools. **Advanced** has full-screen cards at exact video levels, to check clipping, greyscale and sharpening, or to measure with a meter.
+For advanced users. **Advanced** has full-screen cards at exact video levels, for a quick check of clipping, greyscale and sharpening, or to measure peak brightness with a meter. They do not replace calibration tools.
 
 ![The test cards, five in SDR and eight in HDR10](../screenshots/picture-test-cards.png)
 
@@ -104,7 +104,7 @@ Press a card to show it on the TV. With the remote, left and right change the ca
 |---|---|
 | Black level | Bars at 17 to 31, on black at 16 |
 | White level | Bars at 232 down to 196, on white at 235 |
-| Colour | 75% colour bars and six skin tones |
+| Colour | 75% colour bars |
 | Greyscale | Steps of 10%, and a smooth ramp |
 | Sharpness | Dark and light lines and rings on mid grey |
 | Highlights (HDR10) | Bars from 400 to 10,000 nits |

@@ -1,6 +1,6 @@
 'use strict';
 /*
- * lib/testcards.js - full-screen test cards at exact video levels, for checking a calibration
+ * lib/testcards.js - full-screen test cards at exact video levels, for quick checks by advanced users
  *
  * Each card is a short, still video (assets/testcards, made by
  * scripts/testcards). It has to be video: contrast, black level, colour
@@ -29,7 +29,7 @@ var OPENING_MS = 15000;
 var CARDS = [
   { id: 'black', title: msg('srv.lgs.brightness', 'Black level'), bars: [17, 18, 19, 20, 22, 24, 27, 31], ground: 16 },
   { id: 'white', title: msg('srv.testcard.white', 'White level'), bars: [232, 229, 226, 222, 217, 211, 204, 196], ground: 235 },
-  { id: 'colour', title: msg('pic.colour', 'Colour'), holds: msg('srv.testcard.colour.holds', 'Bars at 75%, and six skin tones') },
+  { id: 'colour', title: msg('pic.colour', 'Colour'), holds: msg('srv.testcard.colour.holds', 'Bars at 75%') },
   { id: 'grey', title: msg('srv.testcard.grey', 'Greyscale'), holds: msg('srv.testcard.grey.holds', '0 to 100% in steps of 10%, and a smooth ramp') },
   { id: 'sharpness', title: msg('srv.lgs.sharpness', 'Sharpness'), holds: msg('srv.testcard.sharpness.holds', 'Dark and light lines and rings on mid grey') }
 ];
