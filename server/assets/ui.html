@@ -3637,7 +3637,7 @@
       <div class="ha-goal-h" id="mqtt-title" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
       <ul class="ha-goal-what">
         <li data-t="ha.goal.mqtt.device">The TV as a device: power, volume, inputs, apps and its readings</li>
-        <li data-t="ha.goal.mqtt.send">Notifications, questions and a doorbell camera on the TV from automations</li>
+        <li data-t="ha.goal.mqtt.send">Notifications and questions. Doorbell cameras also need the API.</li>
         <li data-t="ha.goal.mqtt.home">Your own lines, the weather and a board on Glasshouse Home</li>
       </ul>
       <div class="ha-goal-needs" data-t="ha.goal.mqtt.needs">Needs an MQTT broker, such as Home Assistant's Mosquitto add-on.</div>
@@ -3690,6 +3690,12 @@
           </div>
         </div>
       </div>
+      <div class="connection-facts" id="ha-facts" hidden>
+        <div><span data-t="diag.checked">Last check</span><strong id="ha-last-check"></strong></div>
+        <div><span data-t="diag.live">Live updates</span><strong id="ha-live-updates"></strong></div>
+        <button type="button" class="pill idle" id="ha-recheck" onclick="checkHaStatus(false)" data-t="ha.test">Test connection</button>
+      </div>
+      <div class="connection-note" id="ha-detail" hidden></div>
     </div>
 
     <div class="pv-table ha-use">
@@ -3894,6 +3900,13 @@
         </div>
       </div>
     </div>
+    <div class="connection-facts" id="mqtt-facts" hidden>
+      <div><span data-t="diag.discovery">Discovery messages sent</span><strong id="mqtt-discovery-count"></strong></div>
+      <div><span data-t="diag.published">Last publish</span><strong id="mqtt-last-publish"></strong></div>
+      <button type="button" class="pill idle" id="mqtt-check-tv" onclick="checkMqttDevice()" data-t="diag.checkTv">Check TV in Home Assistant</button>
+    </div>
+    <div class="connection-note" id="mqtt-detail" hidden></div>
+    <div class="connection-note" id="mqtt-check-result" role="status" hidden></div>
   </div>
 
   <div class="pv-table ha-use">

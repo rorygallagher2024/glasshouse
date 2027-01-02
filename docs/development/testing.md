@@ -31,6 +31,8 @@ The `home` group includes preloading Home and waking it after the screen saver. 
 
 The volume display browser check covers the pill and both dial positions, including half steps, rounding, mute, the ends of the scale and the three colours on the Appearance tab.
 
+The dashboard checks cover Home Assistant connection errors and MQTT discovery. Run them with `CHECK_JOB=tabs node scripts/check-dashboards.js`.
+
 The dashboard checks cover switching between LG’s input list and Glasshouse Input bar.
 
 The dashboard checks verify that refreshing the launcher gallery preserves focus and the preview image, and that the No Signal gallery marks one screen as selected.

@@ -3452,17 +3452,9 @@
     "text": "Glasshouse može da čita Home Assistant entitete izabrane za čuvare ekrana, kontrolnu traku i brzi pregled vrednosti na početnom ekranu Glasshouse-a.",
     "from": "Glasshouse can read the Home Assistant entities chosen for its screen savers, control bar and values at a glance on Glasshouse Home."
   },
-  "ha.goal.brokerError": {
-    "text": "Nije moguće povezivanje sa brokerom",
-    "from": "Cannot reach the broker"
-  },
   "ha.goal.checking": {
     "text": "Provera",
     "from": "Checking"
-  },
-  "ha.goal.haError": {
-    "text": "Nije moguće povezivanje sa Home Assistant-om",
-    "from": "Cannot reach Home Assistant"
   },
   "ha.goal.mqtt": {
     "text": "Omogućite Home Assistant-u da vidi i kontroliše ovaj TV",
@@ -3480,10 +3472,7 @@
     "text": "Zahteva MQTT broker, kao što je Home Assistant-ov Mosquitto dodatak.",
     "from": "Needs an MQTT broker, such as Home Assistant's Mosquitto add-on."
   },
-  "ha.goal.mqtt.send": {
-    "text": "Obaveštenja, pitanja i kamera sa ulaznih vrata na TV-u iz automatizacija",
-    "from": "Notifications, questions and a doorbell camera on the TV from automations"
-  },
+  "ha.goal.mqtt.send": {"text": "Obaveštenja i pitanja. Kamere na zvonima takođe zahtevaju API.", "from": "Notifications and questions. Doorbell cameras also need the API."},
   "ha.goal.notSet": {
     "text": "Nije podešeno",
     "from": "Not set up"
@@ -10493,10 +10482,7 @@
     "text": "Menjajte samo ako je Home Assistant ponovo konfigurisan.",
     "from": "Only change if Home Assistant was reconfigured."
   },
-  "mqtt.done.connected": {
-    "text": "Povezano sa brokerom na adresi {broker}. Home Assistant pronalazi TV kao {name}.",
-    "from": "Connected to the broker at {broker}. Home Assistant finds the TV as {name}."
-  },
+  "mqtt.done.connected": {"text": "U Home Assistantu potražite {name} u odeljku MQTT.", "from": "In Home Assistant, look for {name} under MQTT."},
   "mqtt.entities.active": {
     "text": "Aktivno: {n} od {total}",
     "from": "{n} of {total} active"
@@ -10572,14 +10558,6 @@
   "mqtt.net.reachable": {
     "text": "Dostupno",
     "from": "Reachable"
-  },
-  "mqtt.net.sentAge": {
-    "text": "poslato {age}",
-    "from": "sent {age}"
-  },
-  "mqtt.net.unreachable": {
-    "text": "Nedostupno",
-    "from": "Unreachable"
   },
   "mqtt.notBack": {
     "text": "Sačuvano, ali se server nije ponovo pokrenuo. Proverite evidenciju (log) na TV-u.",
@@ -10777,17 +10755,14 @@
     "text": "Poveži se sa brokerom",
     "from": "Connect to the broker"
   },
-  "mqtt.use.waiting": {"from": "Home Assistant sees the TV once the broker is connected.", "text": "Home Assistant vidi TV kada se poveže broker."},
+  "mqtt.use.waiting": {"text": "Čeka se MQTT broker.", "from": "Waiting for the MQTT broker."},
   "mqtt.use.onUnsaved": {"from": "Not saved yet. To switch it on, save at the bottom of this tab.", "text": "Još nije sačuvano. Da biste uključili, sačuvajte na dnu ove kartice."},
   "mqtt.use.offUnsaved": {"from": "Not saved yet. To switch it off, save at the bottom of this tab.", "text": "Još nije sačuvano. Da biste isključili, sačuvajte na dnu ove kartice."},
   "mqtt.use.off": {
     "text": "Home Assistant ne vidi TV. Ništa drugo nije pogođeno.",
     "from": "Home Assistant does not see the TV. Nothing else is affected."
   },
-  "mqtt.use.on": {
-    "text": "Home Assistant vidi TV i može da mu šalje komande.",
-    "from": "Home Assistant sees the TV and can send it commands."
-  },
+  "mqtt.use.on": {"text": "TV je povezan sa MQTT brokerom.", "from": "The TV is connected to the MQTT broker."},
   "mqtt.user": {
     "text": "Korisničko ime",
     "from": "Username"
@@ -23125,5 +23100,18 @@
   "ss.video.fallbackDesc": {
     "text": "Koristi se kada druga aplikacija zauzima video (npr. pauziran film).",
     "from": "Used when another app holds the video (like a paused movie)."
-  }
+  },
+ "diag.checked": {"text": "Poslednja provera", "from": "Last check"},
+ "diag.live": {"text": "Ažuriranja uživo", "from": "Live updates"},
+ "diag.discovery": {"text": "Poslate poruke za otkrivanje", "from": "Discovery messages sent"},
+ "diag.published": {"text": "Poslednja objava", "from": "Last publish"},
+ "diag.checkTv": {"text": "Proveri TV u Home Assistantu", "from": "Check TV in Home Assistant"},
+ "diag.login": {"text": "Proverite korisničko ime i lozinku", "from": "Check the username and password"},
+ "diag.token": {"text": "Token je odbijen", "from": "Token rejected"},
+ "diag.cert": {"text": "Proverite sertifikat", "from": "Check the certificate"},
+ "diag.address": {"text": "Proverite adresu i port", "from": "Check the address and port"},
+ "diag.unknown": {"text": "Nije moguće proveriti listu uređaja.", "from": "Could not check the device list."},
+ "diag.found": {"text": "Home Assistant prikazuje ovaj TV u odeljku MQTT.", "from": "Home Assistant lists this TV under MQTT."},
+ "diag.missing": {"text": "TV nije pronađen. Proverite MQTT otkrivanje u Home Assistantu.", "from": "TV not found. Check MQTT discovery in Home Assistant."},
+ "diag.poll": {"text": "Periodična provera", "from": "Polling"}
 }

@@ -53,8 +53,8 @@ function renderMqttUseNote() {
     text = on ? t('mqtt.use.onUnsaved', 'Not saved yet. To switch it on, save at the bottom of this tab.')
       : t('mqtt.use.offUnsaved', 'Not saved yet. To switch it off, save at the bottom of this tab.');
   } else if (!on) text = t('mqtt.use.off', 'Home Assistant does not see the TV. Nothing else is affected.');
-  else if (cfgLastStatus && cfgLastStatus.state === 'connected') text = t('mqtt.use.on', 'Home Assistant sees the TV and can send it commands.');
-  else text = t('mqtt.use.waiting', 'Home Assistant sees the TV once the broker is connected.');
+  else if (cfgLastStatus && cfgLastStatus.state === 'connected') text = t('mqtt.use.on', 'The TV is connected to the MQTT broker.');
+  else text = t('mqtt.use.waiting', 'Waiting for the MQTT broker.');
   q('cfg-enabled-note').textContent = text;
 }
 
@@ -104,12 +104,58 @@ function triggerMqttPacket(id) {
   el.addEventListener('animationend', () => { el.classList.remove('pulse'); }, { once: true });
 }
 
+function connectionProblem(detail, mqtt) {
+  if (mqtt && /bad user|password|not authori[sz]ed/i.test(detail)) return t('diag.login', 'Check the username and password');
+  if (!mqtt && /refused the token|\b401\b/i.test(detail)) return t('diag.token', 'Token rejected');
+  if (/certificat|CERT_|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(detail)) return t('diag.cert', 'Check the certificate');
+  if (/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT|could not (find|reach)|refused the connection|did not answer in time/i.test(detail)) {
+    return t('diag.address', 'Check the address and port');
+  }
+  return t('ha.testFailed', 'Connection failed');
+}
+
+function connectionDetail(id, text) {
+  const el = q(id);
+  if (el.textContent !== text) el.textContent = text;
+  el.hidden = !text;
+}
+
+// The broker accepting a connection does not establish that Home Assistant
+// has registered this TV. Check the registry only when asked.
+let deviceCheck = 0;
+function updateDeviceCheck() {
+  const available = cfgHaWritable && cfgHaEnabled && haLastStatus && haLastStatus.state === 'connected' && haLastStatus.wsConnected &&
+    cfgMqttSaved.enabled && cfgLastStatus && cfgLastStatus.state === 'connected';
+  q('mqtt-check-tv').hidden = !available;
+  if (!available) {
+    deviceCheck++;
+    q('mqtt-check-tv').disabled = false;
+    connectionDetail('mqtt-check-result', '');
+  }
+}
+
+async function checkMqttDevice() {
+  const id = ++deviceCheck;
+  const button = q('mqtt-check-tv');
+  button.disabled = true;
+  connectionDetail('mqtt-check-result', t('ha.status.checking', 'Checking...'));
+  let result;
+  try {
+    const response = await fetch(api('/api/ha/check-tv'), { method: 'POST' });
+    if (response.ok) result = await response.json();
+  } catch (e) { /* a failed request cannot rule out a match */ }
+  if (id !== deviceCheck) return;
+  button.disabled = false;
+  connectionDetail('mqtt-check-result', !result || !result.ok ? t('diag.unknown', 'Could not check the device list.')
+    : result.found ? t('diag.found', 'Home Assistant lists this TV under MQTT.')
+    : t('diag.missing', 'TV not found. Check MQTT discovery in Home Assistant.'));
+}
+
 function formatMqttLinkMetric(st, isEnabled) {
   if (!isEnabled) return { text: t('common.off', 'Off'), title: '' };
   if (st.state === 'connected') {
     let metric = t('mqtt.net.reachable', 'Reachable');
     if (st.latencyMs != null) metric += ' · ' + t('mqtt.net.latency', '{ms} ms', { ms: st.latencyMs });
-    if (st.lastPublishMs != null) metric += ' · ' + t('mqtt.net.sentAge', 'sent {age}', { age: cfgAge(st.lastPublishMs) });
     return { text: metric, title: '' };
   }
   if (st.state === 'connecting') {
@@ -117,7 +163,7 @@ function formatMqttLinkMetric(st, isEnabled) {
   }
   if (st.state === 'error') {
     const detail = st.detail || t('mqtt.state.error', 'Error');
-    return { text: t('mqtt.net.unreachable', 'Unreachable') + ': ' + detail, title: detail };
+    return { text: connectionProblem(detail, true), title: detail };
   }
   return { text: t('common.off', 'Off'), title: '' };
 }
@@ -197,6 +243,11 @@ function renderMqttTopology(st) {
     linkEl.textContent = metric.text;
     linkEl.title = metric.title;
   }
+  connectionDetail('mqtt-detail', isErr ? st.detail || '' : '');
+  q('mqtt-facts').hidden = !isEnabled || st.state !== 'connected';
+  q('mqtt-discovery-count').textContent = st.discoveryCount != null ? st.discoveryCount : t('mqtt.age.never', 'not yet');
+  q('mqtt-last-publish').textContent = cfgAge(st.lastPublishMs);
+  updateDeviceCheck();
   updateMqttPublishPulse(st, isEnabled);
 
   renderMqttBrokerNode(st, isEnabled);
@@ -267,7 +318,7 @@ function renderMqttGoal(st, saved) {
   const state = st && st.state;
   if (!saved) setGoal('mqtt', 'idle', cfgMqttSaved.host ? t('ha.goal.off', 'Turned off') : t('ha.goal.notSet', 'Not set up'), !!cfgMqttSaved.host);
   else if (state === 'connected') setGoal('mqtt', 'good', t('mqtt.state.connected', 'Connected'), true);
-  else if (state === 'error') setGoal('mqtt', 'bad', t('ha.goal.brokerError', 'Cannot reach the broker'), true);
+  else if (state === 'error') setGoal('mqtt', 'bad', connectionProblem(st.detail, true), true);
   else setGoal('mqtt', 'warn', t('mqtt.state.connecting', 'Connecting'), true);
 
   const works = saved && state === 'connected' && !haEditing.mqtt;
@@ -279,8 +330,7 @@ function renderMqttGoal(st, saved) {
   renderMqttCameraNote();
   const msgEl = q('mqtt-done-msg');
   if (msgEl && works) {
-    msgEl.textContent = t('mqtt.done.connected', 'Connected to the broker at {broker}. Home Assistant finds the TV as {name}.', {
-      broker: resolveBrokerAddress(st) || cfgMqttSaved.host,
+    msgEl.textContent = t('mqtt.done.connected', 'In Home Assistant, look for {name} under MQTT.', {
       name: (cfgDevice && cfgDevice.name) || 'LG webOS TV'
     });
   }
@@ -1062,16 +1112,11 @@ function formatHaLinkMetric(st, statusObj) {
     let metric = t('mqtt.net.reachable', 'Reachable');
     if (statusObj && statusObj.latencyMs != null) metric += ' · ' + t('mqtt.net.latency', '{ms} ms', { ms: statusObj.latencyMs });
     if (statusObj && statusObj.lastReadMs != null) metric += ' · ' + t('ha.net.readAge', 'read {age}', { age: cfgAge(statusObj.lastReadMs) });
-    if (statusObj && statusObj.updateMode === 'websocket') {
-      metric += ' · ' + (statusObj.wsConnected
-        ? t('ha.updateMode.wsPushing', 'pushing changes')
-        : t('ha.updateMode.wsReconnecting', 'reconnecting…'));
-    }
     return { text: metric, title: '' };
   }
   if (st === 'error') {
     const detail = (statusObj && statusObj.error) || t('mqtt.state.error', 'Error');
-    return { text: t('mqtt.net.unreachable', 'Unreachable') + ': ' + detail, title: detail };
+    return { text: connectionProblem(detail, false), title: detail };
   }
   return { text: t('ha.savedStatus', 'Configured'), title: '' };
 }
@@ -1110,6 +1155,16 @@ function renderHaStatus(statusObj) {
     metricEl.textContent = metric.text;
     metricEl.title = metric.title;
   }
+  connectionDetail('ha-detail', st === 'error' ? statusObj.error || '' : '');
+  q('ha-facts').hidden = st !== 'connected';
+  q('ha-last-check').textContent = cfgAge(statusObj && statusObj.checkedMs);
+  const reconnecting = statusObj && statusObj.updateMode === 'websocket' && !statusObj.wsConnected;
+  q('ha-live-updates').textContent = statusObj && statusObj.updateMode === 'polling' ? t('diag.poll', 'Polling')
+    : reconnecting ? t('ha.updateMode.wsReconnecting', 'reconnecting…')
+    : statusObj && statusObj.wsConnected ? t('ha.updateMode.wsPushing', 'pushing changes') : '—';
+  q('ha-live-updates').classList.toggle('retrying', reconnecting);
+  q('ha-recheck').hidden = !cfgHaWritable || haEditing.ha;
+  updateDeviceCheck();
   updateHaReadPulse(st, statusObj);
 
   let address = cfgHaUrl;
@@ -1135,8 +1190,10 @@ function renderHaGoal(st, address) {
   const configured = !!(cfgHaUrl && cfgHaTokenSet);
   if (!configured) setGoal('ha', 'idle', t('ha.goal.notSet', 'Not set up'), false);
   else if (st === 'disabled') setGoal('ha', 'idle', t('ha.goal.off', 'Turned off'), true);
-  else if (st === 'connected') setGoal('ha', 'good', t('mqtt.state.connected', 'Connected'), true);
-  else if (st === 'error') setGoal('ha', 'bad', t('ha.goal.haError', 'Cannot reach Home Assistant'), true);
+  else if (st === 'connected' && haLastStatus && haLastStatus.updateMode === 'websocket' && !haLastStatus.wsConnected) {
+    setGoal('ha', 'warn', t('ha.updateMode.wsReconnecting', 'reconnecting…'), true);
+  } else if (st === 'connected') setGoal('ha', 'good', t('mqtt.state.connected', 'Connected'), true);
+  else if (st === 'error') setGoal('ha', 'bad', connectionProblem(haLastStatus && haLastStatus.error, false), true);
   else setGoal('ha', 'warn', t('ha.goal.checking', 'Checking'), true);
 
   // Once it is set up and not failing, a line stands for the address and token.
@@ -1169,7 +1226,7 @@ async function checkHaStatus(showFeedback) {
     });
     const j = await r.json();
     if (j.ok) {
-      renderHaStatus({ state: 'connected', message: j.message });
+      renderHaStatus(j.status || { state: 'connected', message: j.message, checkedMs: 0 });
       if (showFeedback) setHaFeedback(t('ha.connected', 'Connected: {msg}', { msg: j.message || 'OK' }), 'good');
     } else {
       renderHaStatus({ state: 'error', error: j.error || errTitle });
@@ -1279,7 +1336,7 @@ async function testHaConnection() {
     const j = await r.json();
     const unsaved = haUnsaved();
     if (j.ok) {
-      if (!unsaved && cfgHaEnabled) renderHaStatus({ state: 'connected', message: j.message });
+      if (!unsaved && cfgHaEnabled) renderHaStatus(j.status || { state: 'connected', message: j.message, checkedMs: 0 });
       setHaFeedback(unsaved
         ? t('ha.connectedUnsaved', 'Connected: {msg} (click Save to apply)', { msg: j.message || 'OK' })
         : t('ha.connected', 'Connected: {msg}', { msg: j.message || 'OK' }), 'good');
