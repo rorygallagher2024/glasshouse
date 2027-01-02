@@ -343,6 +343,9 @@ function hdmiKey(d) {
 
 const remoteModel = rem => String(rem.model || '').replace(/^LGE\s*/i, '');
 
+// A room's light as a share of the bar: by tenfold steps, as eyes take light, up to a sunlit room's 1000 lux.
+function lightShare(lux) { return Math.min(1, Math.log10(lux + 1) / 3); }
+
 function renderRemoteBattery(rem) {
   const hasBattery = !!(rem && Number.isFinite(rem.battery) && rem.battery >= 0 && rem.battery <= 100);
   if (hasBattery) {
@@ -680,8 +683,10 @@ async function tick() {
     if (lux && q('lux')) {
       const level = Math.max(0, Math.round(lux.lux));
       q('lux').textContent = level;
-      // By tenfold steps, as eyes take light, up to a sunlit room's 1000 lux.
-      q('lux-fill').style.width = Math.min(100, Math.log10(level + 1) / 3 * 100).toFixed(0) + '%';
+      const share = lightShare(level);
+      q('lux-fill').style.width = (share * 100).toFixed(0) + '%';
+      // The lamp's light, never quite out: a dark room still reads a little.
+      q('lux-glow').style.opacity = (0.15 + 0.85 * share).toFixed(2);
       q('lux-sub').textContent = (level < 10 ? t('metrics.light.dark', 'Dark') : level < 50 ? t('metrics.light.dim', 'Dim')
         : level < 200 ? t('metrics.light.moderate', 'Moderate') : t('metrics.light.bright', 'Bright')) +
         ' \u00b7 ' + t('metrics.light.from', 'approximate, from the TV\u2019s light sensor');
