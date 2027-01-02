@@ -1064,7 +1064,7 @@ December 2026:
 - At 4K 30 Hz over the same cable they stayed at 0.
 - With no steady picture `Stable Time Updated` keeps the time of the last one.
 
-## App audio on a C1 (webOS 6.5.3, Sonos Arc Ultra on eARC)
+## App audio on a C1 (webOS 6, Sonos Arc Ultra on eARC)
 
 On 2 January 2027 an OLED55C16LA had no `getAudioInputProperty`
 (`Unknown method`). While Nuvio played, both `/proc/lgtv-driver/audio/adec.p0`
