@@ -4,6 +4,8 @@ Show a camera on the TV when someone rings, with buttons such as Unlock. It need
 
 ![Graphite doorbell notification with a sample picture, Unlock and Dismiss. Dismiss is selected.](../screenshots/ha-camera-card.jpg)
 
+To set it up without YAML, use [Show a camera](automations.md#ready-made).
+
 Choose the card colour and transparency in [Appearance](../dashboard/appearance.md). Black is always solid.
 
 Publish to `lgtv/command/haCamera`. This example unlocks the door when you press **Unlock**:

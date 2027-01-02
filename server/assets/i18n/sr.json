@@ -10691,6 +10691,18 @@
     "text": "Kamera sa ulaznih vrata",
     "from": "A doorbell camera"
   },
+  "ha.ready": {"from": "Ready-made automations", "text": "Gotove automatizacije"},
+  "ha.ready.desc": {"from": "Each opens in Home Assistant as a form to fill in, with no code to write.", "text": "Svaka se otvara u Home Assistantu kao obrazac za popunjavanje, bez pisanja koda."},
+  "ha.ready.ask": {"from": "Ask a question", "text": "Postavi pitanje"},
+  "ha.ready.light": {"from": "Picture profile by room light", "text": "Profil slike prema svetlu u sobi"},
+  "ha.ready.light.desc": {"from": "Changes between your saved picture profiles as the room gets darker or brighter. Needs a light sensor.", "text": "Menja sačuvane profile slike kako soba postaje tamnija ili svetlija. Potreban je senzor svetla."},
+  "ha.ready.camera": {"from": "Show a camera", "text": "Prikaži kameru"},
+  "ha.ready.camera.desc": {"from": "When the doorbell rings or something moves, with a button such as Unlock. Needs the API connection too.", "text": "Kada neko pozvoni ili se nešto pomeri, sa dugmetom kao što je Otključaj. Potrebna je i API veza."},
+  "ha.ready.appliance": {"from": "Say when the washing is done", "text": "Javi kada je veš gotov"},
+  "ha.ready.appliance.desc": {"from": "A message on the TV when an appliance on a smart plug has finished.", "text": "Poruka na televizoru kada uređaj na pametnoj utičnici završi."},
+  "ha.ready.ask.desc": {"from": "Yes or no, answered with the remote or on a phone.", "text": "Da ili ne, uz odgovor daljinskim ili na telefonu."},
+  "ha.ready.button": {"from": "Use a remote button for lights", "text": "Upravljaj svetlima dugmetom daljinskog"},
+  "ha.ready.button.desc": {"from": "Switches lights, fans or blinds with a button on the TV’s remote.", "text": "Uključuje svetla, ventilatore ili roletne dugmetom na daljinskom upravljaču televizora."},
   "mqtt.try.camera.desc": {
     "text": "Slika kamere uživo preko sadržaja koji se reprodukuje, sa tasterima kao što je Otključaj.",
     "from": "The camera's live picture over what's playing, with buttons such as Unlock."

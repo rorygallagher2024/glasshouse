@@ -1,0 +1,150 @@
+blueprint:
+  name: Show a camera on the TV (Glasshouse)
+  description: >-
+    Shows a camera over the picture of an LG TV running Glasshouse when someone
+    rings the doorbell or something moves, with a button that can unlock the
+    door, switch on a light or anything else.
+
+
+    Needs both of Glasshouse's connections to Home Assistant: MQTT, and its
+    address and token, which the TV reads the camera with.
+  domain: automation
+  source_url: https://github.com/rorygallagher2024/glasshouse/blob/main/blueprints/automation/glasshouse/camera-on-tv.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    when:
+      name: When
+      icon: mdi:doorbell-video
+      input:
+        show_triggers:
+          name: Show when
+          description: Such as the doorbell's event, or a motion sensor.
+          selector:
+            trigger: {}
+        show_conditions:
+          name: Only if
+          description: Conditions that must hold for the camera to be shown. Leave empty to always show it.
+          default: []
+          selector:
+            condition: {}
+    card:
+      name: On the TV
+      icon: mdi:television
+      input:
+        answer_entity:
+          name: TV
+          description: The TV's Camera Answer event entity, such as event.lg_tv_camera_answer.
+          selector:
+            entity:
+              filter:
+                - integration: mqtt
+                  domain: event
+        topic_prefix:
+          name: Topic prefix
+          description: The TV's MQTT topic prefix, as on Glasshouse's Home Assistant tab.
+          default: lgtv
+          selector:
+            text: {}
+        camera:
+          name: Camera
+          selector:
+            entity:
+              filter:
+                - domain: camera
+        title:
+          name: Title
+          default: Someone is at the door
+          selector:
+            text: {}
+        message:
+          name: Text under the title
+          default: ""
+          selector:
+            text: {}
+        timeout:
+          name: Time on screen
+          default: 30
+          selector:
+            number:
+              min: 5
+              max: 600
+              unit_of_measurement: seconds
+              mode: box
+        sound:
+          name: Sound
+          default: follow
+          selector:
+            select:
+              options:
+                - label: As Notification sound is set on the TV
+                  value: follow
+                - label: Doorbell
+                  value: doorbell
+                - label: Chime
+                  value: chime
+                - label: None
+                  value: none
+    answer:
+      name: A button on the card
+      icon: mdi:gesture-tap-button
+      collapsed: true
+      input:
+        button_label:
+          name: Button
+          description: Such as Unlock. Dismiss is beside it and is chosen at first. Leave empty for no buttons.
+          default: ""
+          selector:
+            text: {}
+        button_actions:
+          name: What it does
+          default: []
+          selector:
+            action: {}
+
+mode: restart
+
+triggers: !input show_triggers
+conditions: !input show_conditions
+
+variables:
+  answer_entity: !input answer_entity
+  topic_prefix: !input topic_prefix
+  camera: !input camera
+  title: !input title
+  message: !input message
+  timeout: !input timeout
+  sound: !input sound
+  button_label: !input button_label
+
+actions:
+  # One id per run tells this card's answer from another's on the same TV.
+  - variables:
+      card_id: "{{ 'camera_' ~ (context.id[-12:] | lower) }}"
+      has_button: "{{ button_label | trim | length > 0 }}"
+  - action: mqtt.publish
+    data:
+      topic: "{{ topic_prefix }}/command/haCamera"
+      payload: >-
+        {% set card = {'id': card_id, 'camera': camera, 'title': title, 'message': message, 'timeout': timeout | int} %}
+        {% if has_button %}
+          {% set card = dict(card, options=[{'id': 'do', 'label': button_label | trim}, {'id': 'dismiss', 'label': 'Dismiss'}], focus=1) %}
+        {% endif %}
+        {% if sound != 'follow' %}
+          {% set card = dict(card, sound=false if sound == 'none' else sound) %}
+        {% endif %}
+        {{ card | to_json }}
+  - condition: template
+    value_template: "{{ has_button }}"
+  - wait_for_trigger:
+      - trigger: template
+        value_template: "{{ state_attr(answer_entity, 'id') == card_id }}"
+    # Longer than the card's time, as the button that keeps it up for longer may be pressed.
+    timeout:
+      seconds: "{{ timeout | int + 600 }}"
+    continue_on_timeout: false
+  - condition: template
+    value_template: >-
+      {{ state_attr(answer_entity, 'event_type') == 'answer' and state_attr(answer_entity, 'choice') == 'do' }}
+  - choose: []
+    default: !input button_actions

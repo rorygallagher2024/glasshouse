@@ -1,10 +1,33 @@
 # Automation examples
 
+## Ready made
+
+Each opens in Home Assistant as a form to fill in, with no code to write. They need the TV [connected over MQTT](../HOME-ASSISTANT.md#setting-it-up-from-the-dashboard). The same list is on the Home Assistant tab.
+
+![Ready-made automations on the Home Assistant tab, each with a button that opens it](../screenshots/ha-ready-made.png)
+
+| What it does | You also need | |
+| :-- | :-- | :-- |
+| **Picture profile by room light:** changes between your saved [picture profiles](../dashboard/picture.md#picture-profiles) as the room gets darker or brighter | A light sensor | [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fpicture-by-light.yaml) |
+| **Show a camera:** when the doorbell rings or something moves, with a button such as Unlock | A camera, and [the API connection](../HOME-ASSISTANT.md#configuring-the-home-assistant-api) | [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fcamera-on-tv.yaml) |
+| **Say when the washing is done:** a message when an appliance has finished | A smart plug that measures power | [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fappliance-finished.yaml) |
+| **Ask a question:** [yes or no](messages.md#without-yaml), answered with the remote or on a phone | | [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fask-on-tv.yaml) |
+| **Use a remote button for lights:** [switches lights, fans or blinds](../HOME-ASSISTANT-REMOTE-BUTTONS.md#or-use-the-blueprint) | | [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fremote-button-toggle.yaml) |
+
+??? note "How the room light one decides"
+
+    * Below the dark level it uses your dark profile, above the bright level your bright one. In between it keeps the one that is on, or uses a third if you name one.
+    * The light has to stay there for two minutes, so a passing cloud changes nothing.
+    * A profile you choose by hand stays until the light next crosses a level, or you switch the TV on again.
+    * Profiles are for SDR or for HDR. For both, make one automation for each and choose the TV's **Dynamic Range** under **More options**.
+
+## Write your own
+
 Copy one into Home Assistant: add an automation, choose **Edit in YAML**, paste it, and change the names to your own.
 
 They need the TV [connected over MQTT](../HOME-ASSISTANT.md#setting-it-up-from-the-dashboard), and use `lgtv` as its topic prefix and `lg_tv` at the start of its entity names.
 
-## Around the room
+### Around the room
 
 ??? example "Turn the screen off while music plays"
 
@@ -59,7 +82,7 @@ They need the TV [connected over MQTT](../HOME-ASSISTANT.md#setting-it-up-from-t
 
     To have it as a light in Home Assistant, open the switch's settings and set **Show as** to **Light**. It works while the TV is off only if the TV stays on the network.
 
-## On the TV
+### On the TV
 
 ??? example "Switch to an HDMI input"
 
@@ -100,7 +123,7 @@ They need the TV [connected over MQTT](../HOME-ASSISTANT.md#setting-it-up-from-t
           payload: "101"
     ```
 
-## On Glasshouse Home
+### On Glasshouse Home
 
 <span id="the-weather"></span>
 
@@ -187,7 +210,7 @@ They need the TV [connected over MQTT](../HOME-ASSISTANT.md#setting-it-up-from-t
             {{ {'title': 'Football today', 'minutes': 30, 'lines': ns.lines} | to_json }}
     ```
 
-## Add-ons
+### Add-ons
 
 <span id="send-a-message-to-an-add-on"></span>
 
