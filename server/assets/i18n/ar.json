@@ -4540,7 +4540,7 @@
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "يثبّت الإصدارات الجديدة دون سؤال، أثناء إيقاف تشغيل التلفاز أو بعد تشغيله مباشرة."},
  "server.autoInstall.heading": {"from": "Automatic updates", "text": "التحديثات التلقائية"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "الانتظار قبل التثبيت"},
- "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "المدة التي يظل فيها الإصدار متاحًا قبل أن يثبّته Glasshouse، حتى لا يصل إصدار مُسحَب إلى التلفاز. مدة الانتظار الافتراضية والموصى بها هي 3 أيام."},
+ "server.autoInstall.delay.desc": {"from": "How long a release must be out before it is installed. 3 days is recommended.", "text": "المدة التي يجب أن تمر على صدور الإصدار قبل تثبيته. يُنصح بثلاثة أيام."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "فورًا"},
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "يوم واحد"},
  "server.autoInstall.delay.days": {"from": "{n} days", "one": "يوم واحد", "two": "يومان", "few": "{n} أيام", "many": "{n} يومًا", "text": "{n} يوم"},

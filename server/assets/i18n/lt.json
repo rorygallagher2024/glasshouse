@@ -3243,7 +3243,7 @@
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "Įdiegia naujas versijas neklausiant, kai televizorius išjungtas arba vos jį įjungus."},
  "server.autoInstall.heading": {"from": "Automatic updates", "text": "Automatiniai naujinimai"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "Laukti prieš diegiant"},
- "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "Kiek laiko versija turi būti išleista, kol Glasshouse ją įdiegs, kad atšaukta versija niekada nepasiektų televizoriaus. Numatytasis ir rekomenduojamas laukimo laikas yra 3 dienos."},
+ "server.autoInstall.delay.desc": {"from": "How long a release must be out before it is installed. 3 days is recommended.", "text": "Kiek laiko versija turi būti išleista, kad būtų įdiegta. Rekomenduojamos 3 dienos."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "Iš karto"},
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 diena"},
  "server.autoInstall.delay.days": {"from": "{n} days", "one": "{n} diena", "few": "{n} dienos", "text": "{n} dienų"},

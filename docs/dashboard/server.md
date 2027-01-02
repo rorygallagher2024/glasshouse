@@ -79,7 +79,7 @@ You don't need to change anything here for everyday use.
 
 Shown only while **Install updates automatically** is on.
 
-* **Wait before installing:** how long a version must be out before it is installed: **Straight away**, 1, 2, 3, 5 or 7 days. Three days is recommended, so that a version withdrawn in that time never reaches the TV.
+* **Wait before installing:** how long a version must be out before it is installed: **Straight away**, 1, 2, 3, 5 or 7 days. Three days is recommended.
 
 ### Network
 

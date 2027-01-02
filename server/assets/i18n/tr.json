@@ -3004,7 +3004,7 @@
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "Yeni sürümleri sormadan, TV kapalıyken veya açıldıktan hemen sonra yükler."},
  "server.autoInstall.heading": {"from": "Automatic updates", "text": "Otomatik güncellemeler"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "Yüklemeden önce bekle"},
- "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "Geri çekilen bir sürümün TV’ye ulaşmaması için Glasshouse’un yüklemeden önce sürümün ne kadar yayında kalacağı. Varsayılan ve önerilen bekleme süresi 3 gündür."},
+ "server.autoInstall.delay.desc": {"from": "How long a release must be out before it is installed. 3 days is recommended.", "text": "Bir sürümün yüklenmeden önce ne kadar süredir yayında olması gerektiği. 3 gün önerilir."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "Hemen"},
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 gün"},
  "server.autoInstall.delay.days": {"from": "{n} days", "text": "{n} gün"},

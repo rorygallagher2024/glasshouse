@@ -12560,10 +12560,7 @@
     "text": "Sačekaj pre instalacije",
     "from": "Wait before installing"
   },
-  "server.autoInstall.delay.desc": {
-    "text": "Koliko dugo izdanje ostaje objavljeno pre nego što ga Glasshouse instalira, kako povučeno izdanje ne bi stiglo na TV. Podrazumevano i preporučeno čekanje je 3 dana.",
-    "from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days."
-  },
+  "server.autoInstall.delay.desc": {"from": "How long a release must be out before it is installed. 3 days is recommended.", "text": "Koliko dugo verzija mora da bude objavljena pre nego što se instalira. Preporučuju se 3 dana."},
   "server.autoInstall.delay.immediate": {
     "text": "Odmah",
     "from": "Straight away"

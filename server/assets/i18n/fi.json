@@ -2836,7 +2836,7 @@
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "Asentaa uudet versiot kysymättä, TV:n ollessa pois päältä tai heti päälle kytkemisen jälkeen."},
  "server.autoInstall.heading": {"from": "Automatic updates", "text": "Automaattiset päivitykset"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "Odota ennen asennusta"},
- "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "Kuinka kauan version on oltava julkaistuna ennen kuin Glasshouse asentaa sen, jotta pois vedetty versio ei päädy TV:hen. Oletus- ja suositeltu odotusaika on 3 päivää."},
+ "server.autoInstall.delay.desc": {"from": "How long a release must be out before it is installed. 3 days is recommended.", "text": "Kuinka kauan julkaisun on oltava saatavilla ennen asennusta. Suositus on 3 päivää."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "Heti"},
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 päivä"},
  "server.autoInstall.delay.days": {"from": "{n} days", "text": "{n} päivää"},

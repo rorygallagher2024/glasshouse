@@ -4534,7 +4534,7 @@
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "Installerar nya versioner utan att fråga, medan TV:n är av eller strax efter att den slagits på."},
  "server.autoInstall.heading": {"from": "Automatic updates", "text": "Automatiska uppdateringar"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "Vänta före installation"},
- "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "Hur länge en version ska ha varit ute innan Glasshouse installerar den, så att en tillbakadragen version aldrig når TV:n. Standard och rekommenderad väntetid är 3 dagar."},
+ "server.autoInstall.delay.desc": {"from": "How long a release must be out before it is installed. 3 days is recommended.", "text": "Hur länge en version måste ha varit ute innan den installeras. 3 dagar rekommenderas."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "Direkt"},
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 dag"},
  "server.autoInstall.delay.days": {"from": "{n} days", "text": "{n} dagar"},
