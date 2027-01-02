@@ -745,7 +745,7 @@ lgs.reapply(function () {
   var LIST = 'whiteBalanceColorTemperature', SLIDER = 'colorTemperature';
   [['4.4.3', 'expert2', LIST], ['4.4.3', 'cinema', LIST], ['4.4.3', 'hdrCinema', LIST], ['4.9.7', 'dolbyHdrCinema', LIST],
     ['4.4.3', 'game', SLIDER], ['4.4.3', 'normal', SLIDER], ['4.4.3', 'vivid', SLIDER],
-    ['5.6.2', 'game', LIST], ['5.6.2', 'hdrGame', LIST], ['5.6.2', 'expert1', LIST], ['5.6.2', 'normal', SLIDER], ['5.6.2', 'filmMaker', SLIDER],
+    ['5.6.2', 'game', LIST], ['5.6.2', 'hdrGame', LIST], ['5.6.2', 'expert1', LIST], ['5.6.2', 'normal', SLIDER], ['5.6.2', 'vivid', SLIDER], ['5.6.2', 'filmMaker', LIST], ['5.6.2', 'hdrFilmMaker', LIST],
     ['3.9.2', 'expert2', SLIDER], ['6.5.3', 'expert2', SLIDER], ['9.2.2', 'expert2', SLIDER], ['9.2.2', 'game', SLIDER], ['10.3.1', 'cinema', SLIDER], ['11.2.0', 'cinema', SLIDER],
     [null, 'expert2', SLIDER]].forEach(function (c) {
     assert.strictEqual(temperature(c[0], c[1]), c[2], 'webOS ' + c[0] + ' in ' + c[1]);

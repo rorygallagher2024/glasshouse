@@ -27,7 +27,7 @@ picture settings, as some older webOS versions may, has no Picture tab.
 TVs on webOS 4 and 5 have two colour temperatures: a slider from Warm 50 to
 Cool 50, and a list from Cool to Warm 3 that LG keeps under White Balance. As
 in LG's menu, **Colour temperature** is the list in Cinema, Expert and similar
-modes, and in Game on webOS 5, and the slider in the others. Newer TVs have the
+modes, and in Game and Filmmaker on webOS 5, and the slider in the others. Newer TVs have the
 slider in every mode.
 
 ## The picture on screen
