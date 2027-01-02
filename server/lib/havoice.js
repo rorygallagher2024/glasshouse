@@ -51,6 +51,12 @@ var monotonicMs = require('./util').monotonicMs;
 var VOICE_KEY = 'glasshouse.voice';
 var VOICE_INPUT = 'com.webos.service.voiceinput';
 var VOICE_INPUT_BIN = '/usr/sbin/voiceinput';
+// The stream's owner is the sender's luna service name, and only it may stop
+// the stream (a webOS 5.6 CX answers stopStreaming from another name with 4000
+// permission fail). luna-send names each process com.webos.lunasend-<pid>, so
+// both the start subscription and every stop call use this fixed name instead.
+// A name under com.webos.lunasend-* is allowed to call voiceinput's private API.
+var VOICE_SERVICE = 'com.webos.lunasend-havoice';
 var MRCU = 'com.webos.service.mrcu';
 var MRCU_BIN = '/usr/sbin/lginput2';
 var SHM_DIR = '/dev/shm';
@@ -638,10 +644,10 @@ function openMic(s) {
         if (list[i] && list[i].deviceType === 'remote' && typeof list[i].id === 'string') { remoteId = list[i].id; break; }
       }
       if (!remoteId) { s.opening = false; return micRetry(s, 'no remote among the voice devices'); }
-      lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); });
+      lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); }, null, VOICE_SERVICE);
     });
   }
-  lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); });
+  lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); }, null, VOICE_SERVICE);
 }
 
 // The remote, as LG's voice input takes it: by its id on webOS 11, by its type before.
@@ -657,7 +663,7 @@ function startMic(s) {
   var sub = s.sub = new SubscriptionCtor(VOICE_INPUT + '/startStreaming', params, null, {
     message: function (r) { if (s.sub === sub) micMessage(s, r); },
     close: function () { if (s.sub === sub && session === s && s.listening && !s.sock) micRetry(s, 'closed'); }
-  });
+  }, VOICE_SERVICE);
   sub.start();
 }
 
@@ -800,7 +806,21 @@ function closeMic(s) {
     if (lunaFn) lunaFn(MRCU + '/voice/sendCommand', { command: 1 }, function () {});
     return;
   }
-  if (lunaFn) lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () {});
+  if (!lunaFn) return;
+  var target = micTarget();
+  function stop(tries) {
+    lunaFn(VOICE_INPUT + '/stopStreaming', target, function (r) {
+      // 2004 is already stopped. Retry briefly: luna-send releases the shared
+      // service name as the subscription child stops, and the stop needs it.
+      var done = r && (r.returnValue === true || r.errorCode === '2004');
+      if (done || tries >= 4) return;
+      setTimeout(function () {
+        // Pressed again meanwhile: that press stops what is left, and this one would be in its way.
+        if (!session || !session.listening) stop(tries + 1);
+      }, 100);
+    }, null, VOICE_SERVICE);
+  }
+  stop(1);
 }
 
 function stopListening(s) {

@@ -891,6 +891,26 @@ already running, so its `voice stop` with the reason `timeout occurs` can come
 a fraction of a second into that press. A stop and a start after it turn the
 microphone on again, with a new 10 seconds.
 
+## The remote's microphone on webOS 5 (CX, webOS 5.6.2)
+
+Measured on an OLED55CX5LB (webOS 5.6.2, firmware 04.64.00, LGE MR20) with
+`com.webos.service.voiceinput` running.
+
+- `startStreaming` with `{"deviceType":"remote","subscribe":true}` answers
+  `errorCode` 2000, "fail to find voice device", while the remote has slept.
+  Asked again as the button is held, it opened about half a second after the
+  press and gave a `socketPath` with 16 kHz mono PCM.
+- `stopStreaming` only accepts the luna service name that called
+  `startStreaming`. From another luna-send process it answers `errorCode` 4000,
+  "permission fail", and the remote's microphone light stays on until LG's own
+  stop. `deviceType`, `id`, `key` and extra fields make no difference; without
+  a device field it answers 1000, "invalid key value". `-a` sets the message's
+  app id, not the sender's service name.
+- luna-send registers as `com.webos.lunasend-<pid>` by default, a new name in
+  each process. `-m com.webos.lunasend-havoice` registers a fixed name that is
+  allowed to call voiceinput's private API; start and stop both using it made
+  `stopStreaming` answer true and the light went out on release.
+
 ## The speech output (QNED85, webOS 11.2)
 
 Measured on 24 December 2026 on a 75QNED85TUA (webOS 11.2.0), sound out over HDMI ARC (`external_arc`).
