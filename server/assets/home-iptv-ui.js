@@ -509,8 +509,24 @@
       return null;
     }
 
+    /*
+     * webOS 3's <video> plays a stream that is sound alone in silence, its clock
+     * moving and nothing muted, where an <audio> is heard (an OLED65C7P on
+     * webOS 3.5, #3233). So there, and on no other webOS, stations play in one.
+     */
+    var radioAudio = null;
+    function audioEl() {
+      var d = h.data();
+      if (!d || !d.supported || parseInt(d.supported.webos, 10) !== 3) return null;
+      if (!radioAudio) radioAudio = document.createElement('audio');
+      return radioAudio;
+    }
+    // What the channel or station plays in.
+    function mediaEl() { return tvStream && tvStream.inAudio ? radioAudio : $('pvVideo'); }
+
     var iptvPlayer = /** @type {any} */ (window).TVWebHomeIptv.create({
-      videoEl: function () { return $('pvVideo'); },
+      videoEl: mediaEl,
+      audioEl: audioEl,
       holdEl: function () { return $('pvHold'); },
       getJson: getJson,
       postJson: postJson,
@@ -561,7 +577,7 @@
     var streamEvent = iptvPlayer.streamEvent;
 
     function formatText() {
-      var v = $('pvVideo'), out = [];
+      var v = mediaEl(), out = [];
       if (tvStream.item && tvStream.item.tuner) {
         if (tvStream.size) out.push(t('home.plate.sizeOnly', '{width} × {height}', { width: tvStream.size.w, height: tvStream.size.h }));
         return out;
@@ -914,7 +930,7 @@
         tvStream.item = playerChannel();
         tvStream.onState = playerState;
         iptvPlayer.promote();
-        $('pvVideo').muted = false;
+        mediaEl().muted = false;
         pv.className = 'on full';
         expandFrom(pv, from);
         // The same stream, now full screen.
@@ -1445,7 +1461,7 @@
       endCatchup();
       if (keep) {
         tvStream.muted = previewMuted();
-        $('pvVideo').muted = tvStream.muted;
+        mediaEl().muted = tvStream.muted;
         pv.className = 'on';
         tilePreview.target = { key: 'tv' + it.id, row: rowOf(it), col: indexIn(items(rowOf(it)), it.id), item: it, port: 0, tv: true };
         tilePreview.playing = true;
@@ -1804,7 +1820,7 @@
         tvStream.paused = false;
         return archiveFrom(ms);
       }
-      var w = dvrWindow(), v = $('pvVideo');
+      var w = dvrWindow(), v = mediaEl();
       if (w && v) {
         tvStream.dvr = true;
         try { v.currentTime = Math.max(w.start + 2, Math.min(w.end, w.end - behind)); } catch (e) {}
@@ -1856,7 +1872,7 @@
       // Only with a window the player says it has, and the picture in it: a live stream whose
       // seekable and currentTime are on different timelines would put the dot at the programme's start.
       if (tvStream.dvr || dvrOk()) {
-        var w = dvrWindow(), v = $('pvVideo'), at = v ? v.currentTime : NaN;
+        var w = dvrWindow(), v = mediaEl(), at = v ? v.currentTime : NaN;
         return w && isFinite(at) && at >= w.start - 2 && at <= w.end + 2 ? dvrBehind() : null;
       }
       return null;
@@ -1939,7 +1955,7 @@
       }
       if (fromLive) tvStream.kept = null;
       else {
-        try { $('pvVideo').pause(); } catch (e) {}
+        try { mediaEl().pause(); } catch (e) {}
         tvStream.paused = true;
         tvStream.pausedAt = Date.now();
       }
@@ -1953,7 +1969,7 @@
       if (tvStream.livePause) return archiveResume();
       if (tvStream.dvr) {
         // The window moved on while paused: from its start, the oldest it still has.
-        var w = dvrWindow(), pv = $('pvVideo');
+        var w = dvrWindow(), pv = mediaEl();
         if (w && pv && pv.currentTime < w.start) { try { pv.currentTime = w.start + 2; } catch (e) {} }
       }
       if (iptvPlayer.resumePause()) return showBand();
@@ -1964,7 +1980,7 @@
       tvStream.tsTimer = null;
       // A seek still opening will start the decoder itself.
       if (tvStream.playing) {
-        var played = $('pvVideo').play();
+        var played = mediaEl().play();
         if (played && played.then) played.then(null, function () {});
       }
       lease(true);
@@ -2128,7 +2144,7 @@
       return !!(it && it.catchup && it.archive > 0 && !it.radio && !player.catchup && !tvStream.timeshift && streaming(it));
     }
     function dvrWindow() {
-      var v = $('pvVideo'), own = iptvPlayer.dvrRange();
+      var v = mediaEl(), own = iptvPlayer.dvrRange();
       if (own) return own.end - own.start >= DVR_MIN_S ? own : null;
       try {
         var s = v && v.seekable;
@@ -2139,7 +2155,7 @@
     }
     // The <video>'s seekable ranges and duration, for the log: "<ranges>/<start>-<end>/<duration>" in whole seconds.
     function seekableDetail() {
-      var v = $('pvVideo'), out = '0';
+      var v = mediaEl(), out = '0';
       try {
         var s = v && v.seekable;
         if (s && s.length) out = s.length + '/' + Math.round(s.start(s.length - 1)) + '-' + Math.round(s.end(s.length - 1));
@@ -2156,13 +2172,13 @@
         tvStream.engine !== 'mse' && streaming(playerChannel()) && !!dvrWindow();
     }
     function dvrBehind() {
-      var w = dvrWindow(), v = $('pvVideo');
+      var w = dvrWindow(), v = mediaEl();
       return w && v ? Math.max(0, w.end - v.currentTime) : 0;
     }
     function livePause() {
       var archive = archivePauseOk();
       streamEvent(archive ? 'archive-pause' : 'dvr-pause', {});
-      try { $('pvVideo').pause(); } catch (e) {}
+      try { mediaEl().pause(); } catch (e) {}
       tvStream.paused = true;
       tvStream.pausedAt = Date.now();
       if (archive) tvStream.livePause = tvStream.pausedAt;
@@ -2207,7 +2223,7 @@
       }, ZAP_DWELL_MS);
     }
     function dvrStep(delta) {
-      var w = dvrWindow(), v = $('pvVideo');
+      var w = dvrWindow(), v = mediaEl();
       if (!w || !v) return showBand();
       tvStream.dvr = true;
       try { v.currentTime = Math.max(w.start + 2, Math.min(w.end, v.currentTime - delta)); } catch (e) {}
@@ -2216,7 +2232,7 @@
     // Back to live from a pause or a step back that did not open the archive, or from the DVR window.
     function liveAgain() {
       if (tvStream.dvr) {
-        var w = dvrWindow(), v = $('pvVideo');
+        var w = dvrWindow(), v = mediaEl();
         if (tvStream.paused) tsPlay();
         if (w && v) { try { v.currentTime = w.end - 1; } catch (e) {} }
         tvStream.dvr = false;
@@ -4942,6 +4958,7 @@
       indexIn: indexIn,
       lineupReady: function () { return tvLineup !== null; },
       listMenuClick: listMenuClick,
+      mediaEl: mediaEl,
       listMenuKey: listMenuKey,
       lmenu: lmenu,
       loadLineup: loadLineup,

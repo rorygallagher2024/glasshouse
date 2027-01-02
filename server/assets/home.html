@@ -1103,6 +1103,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     lineupItems: function () { return []; },
     lineupReady: function () { return false; },
     listMenuClick: noop,
+    mediaEl: function () { return $('pvVideo'); },
     listMenuKey: function () { return false; },
     lmenu: { open: false, okDown: false, typing: false, row: 0 },
     loadLineup: noop,
@@ -4301,7 +4302,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // A preview already playing takes Preview sound switched on a dashboard.
   function applyPreviewSound() {
-    var muted = previewMuted(), v = $('pvVideo');
+    var muted = previewMuted(), v = iptv.mediaEl();
     if (iptv.tvStream.item) iptv.tvStream.muted = muted;
     if (v.muted === muted) return;
     v.muted = muted;

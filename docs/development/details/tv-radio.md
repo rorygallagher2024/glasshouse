@@ -69,6 +69,8 @@ A source added before the list grew from 200 to 1,000 keeps its link until its c
 
 **Choose your own** takes up to 200 stations picked one by one instead. The TV searches Radio Browser by name, in one country or any (`/api/iptv/radio`, `server/lib/iptv-stations.js`), and lists the 50 most played matches. The source keeps each station's Radio Browser id and name, and is read with one request for all the ids, so the nightly read follows a station whose link changes. Stations added go into the lineup when the source is saved and those removed leave it. One taken out of the lineup by hand stays out while it is still in the source.
 
+On webOS 3, a station marked as radio plays in an `<audio>` element, because that TV's `<video>` plays sound-only streams without a sound. This covers internet radio, and stations of an M3U or Xtream source that are marked as radio. A station in your own M3U that isn't marked stays silent there, so add `radio="true"` to its `#EXTINF` line. Stations of a satellite tuner or HDHomeRun, and every station on other webOS versions, play in the `<video>` as before.
+
 ### Satellite tuner (Enigma2)
 
 Glasshouse reads a Dreambox's DMM WebInterface when the OpenWebif service list answers HTTP 404. The Dreambox path uses curl and reads programme titles and short descriptions for the same seven-day guide window.
