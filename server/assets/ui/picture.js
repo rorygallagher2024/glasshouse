@@ -119,6 +119,8 @@ function syncPicSubTabs(has) {
     if (btn.hidden && btn.classList.contains('on')) setPicSubView('settings');
   });
   nav.hidden = !nav.querySelector('[data-pic-view]:not([data-pic-view="settings"]):not([hidden])');
+  // A view named in the address was chosen before the tabs had their words and their width.
+  syncSubtabs(nav);
 }
 
 // The tab is shown only where the TV offers picture settings, as the Game tab

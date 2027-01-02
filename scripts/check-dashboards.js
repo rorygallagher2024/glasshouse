@@ -3083,6 +3083,16 @@ async function visitPictureCards(browser, base, problems) {
     await page.waitForFunction(() => !document.querySelector('.tc-close'));
     if (JSON.stringify(sent) !== JSON.stringify(['hdr-5', 'white', null])) fail('sent ' + JSON.stringify(sent));
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('the page scrolls sideways on a phone');
+    // Opened by its address in a language whose tabs are wider than the phone.
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(base + '/?tab=picture&open=cards&lang=ru');
+    await page.waitForSelector('.tc-card');
+    const inSight = await page.evaluate(() => {
+      const row = document.getElementById('pic-subnav');
+      const on = row.querySelector('.on');
+      return on.getAttribute('data-pic-view') === 'cards' && row.scrollWidth > row.clientWidth && on.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1;
+    });
+    if (!inSight) fail('the tab opened by its address is off the side of a phone');
   } finally {
     await page.close();
   }
