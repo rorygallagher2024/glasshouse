@@ -5745,7 +5745,7 @@ async function visitHomeBarOrder(browser, base, problems) {
     if (await page.locator('#home-bar-order-reset').count()) fail('the usual order is offered with nothing changed');
     await page.locator(row + ' .home-tile').nth(2).getByRole('button', { name: 'Earlier' }).click();
     await shows('One,Console,Two,Player', 'an input did not move between the apps');
-    await page.locator('#home-rows .home-row[data-kind="app"] summary').click();
+    await page.locator('#home-rows .home-row[data-kind="app"] summary .prot-title').click();
     if (!await page.locator('#home-rows .home-row[data-kind="app"] .home-move[aria-label="Later"]').first().isDisabled()) {
       fail('the Apps row can still be put in order, which the Bar no longer follows');
     }
@@ -5880,7 +5880,7 @@ async function visitHomeOrder(browser, base, problems) {
 
     layout.sort.app = 'recent';
     await page.goto(base + '/?tab=home');
-    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.locator('details.home-row[data-kind="app"] summary .prot-title').click();
     await page.waitForSelector('#home-sort-app:not(:disabled)');
     if (!await page.locator('details.home-row[data-kind="app"] .home-tile button[aria-label="Later"]').first().isDisabled()) {
       problems.push('Home order: tiles in a Last opened row can be moved on the Home tab');
@@ -5893,7 +5893,7 @@ async function visitHomeOrder(browser, base, problems) {
     // A card's grip drags it into the row's order, after the card it is dropped on.
     // Reloaded first, so the save's own reload has finished drawing the cards.
     await page.goto(base + '/?tab=home');
-    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.locator('details.home-row[data-kind="app"] summary .prot-title').click();
     await page.waitForSelector('#home-rows .home-row[data-kind="app"] .drag-grip');
     const appCards = page.locator('#home-rows .home-row[data-kind="app"] .home-tile[data-home-app]');
     const cardCount = await appCards.count();
@@ -5910,7 +5910,7 @@ async function visitHomeOrder(browser, base, problems) {
     // Right to left, as in Arabic, a card's left half is the later one.
     await page.goto(base + '/?tab=home');
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
-    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.locator('details.home-row[data-kind="app"] summary .prot-title').click();
     await page.waitForSelector('#home-rows .home-row[data-kind="app"] .drag-grip');
     const savesBefore = saves.length;
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout', { timeout: 5000 }).catch(() => null);
@@ -5924,7 +5924,7 @@ async function visitHomeOrder(browser, base, problems) {
     // A regular app keeps its shape and offers its own upload, separate from wide cards.
     layout.iconShape = 'squircle';
     await page.goto(base + '/?tab=home');
-    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.locator('details.home-row[data-kind="app"] summary .prot-title').click();
     await page.locator('[data-card-app="one"]').click();
     const preview = page.locator('#home-card-modal-preview');
     if (!await preview.isVisible() || await preview.evaluate(el => getComputedStyle(el).borderRadius) !== '34%' ||
@@ -5937,7 +5937,7 @@ async function visitHomeOrder(browser, base, problems) {
     // With Apps as cards, a card's icon opens its window on Rows and tiles itself, not only once another sub-tab is shown (#2054).
     layout.appCards = true;
     await page.goto(base + '/?tab=home');
-    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.locator('details.home-row[data-kind="app"] summary .prot-title').click();
     const cardBtn = page.locator('#home-rows .home-row[data-kind="app"] .home-card-btn:not(:disabled)').first();
     await cardBtn.waitFor();
     await cardBtn.click();
@@ -6033,8 +6033,8 @@ async function visitHomeEditor(browser, base, problems) {
       return button && !button.disabled;
     });
     await ready();
-    await page.locator('details.home-row[data-kind="app"] summary').click();
-    await page.locator('details.home-row[data-kind="ch"] summary').click();
+    await page.locator('details.home-row[data-kind="app"] summary .prot-title').click();
+    await page.locator('details.home-row[data-kind="ch"] summary .prot-title').click();
     await page.getByRole('button', { name: 'Show channels', exact: true }).click();
     const add = id => page.locator('#home-ch-list .prot-row').filter({ hasText: id + ' ' + id.toUpperCase() }).getByRole('button', { name: 'Add', exact: true });
     await add('b').click();
