@@ -1002,13 +1002,15 @@ setTimeout(function () {
     function timer(fn, ms) { return { fn: fn, ms: ms }; }
     function cancel(t) { if (t) t.cancelled = true; }
     require('vm').runInNewContext(require('fs').readFileSync(require.resolve('../server/assets/home-iptv'), 'utf8'), env);
+    var soundEl = null, stationOver = null;
     var p = env.TVWebHomeIptv.create({
-      videoEl: function () { return fakeVideo; },
+      videoEl: function () { return p && p.state.inAudio ? soundEl : fakeVideo; },
+      audioEl: function () { return soundEl; },
       isFullOpen: function () { return full; },
       postJson: function (url, b) { if (b.event) events.push(b); },
       getJson: function (url, cb) {
         requests.push(url);
-        if (radio) return cb({ ok: true, format: 'mp3', url: 'http://a.example/live', radio: true });
+        if (radio) return cb({ ok: true, format: (stationOver || {}).format || 'mp3', url: (stationOver || {}).url || 'http://a.example/live', radio: true });
         if (alternate) return cb({ ok: true, format: 'hls', url: 'https://a.example/live.m3u8', fallback: 'https://b.example/live.m3u8?q=1' });
         cb({ ok: true, format: 'ts', url: '/api/iptv/relay?pl=p1&key=a1', hdhomerun: tuner });
       },
@@ -1084,6 +1086,41 @@ setTimeout(function () {
     radioFrom(2);
     run(4000);
     assert.deepEqual(states, ['playing', 'reconnecting'], 'and one with nothing to play in 3 s');
+    /*
+     * Where the page gives an <audio> for stations (webOS 3), one plays in it and the
+     * <video> is left alone; stopped, or followed by a TV channel, it is let go.
+     */
+    var gone = [], sound = { muted: true, play: function () { gone.push('play'); }, pause: function () { gone.push('pause'); },
+      load: function () { gone.push('load'); }, removeAttribute: function (n) { gone.push('no ' + n); delete sound.src; } };
+    soundEl = sound;
+    fakeVideo.src = 'untouched';
+    start();
+    assert.equal(sound.src, 'http://a.example/live', 'a station plays in the <audio>');
+    assert.equal(sound.muted, false);
+    assert.equal(fakeVideo.src, 'untouched', 'and not in the <video>');
+    sound.onplaying();
+    assert.deepEqual(states, ['playing']);
+    assert.equal(p.state.inAudio, true);
+    gone = [];
+    sound.onerror();
+    assert.deepEqual(gone, ['pause', 'no src', 'load'], 'a station that fails is let go before it is opened again');
+    p.state.retryTimer.fn();
+    assert.equal(sound.src.split('?')[0], 'http://a.example/live', 'and is opened again in the <audio>');
+    gone = [];
+    radio = false;
+    start();
+    assert.deepEqual(gone, ['pause', 'no src', 'load'], 'a TV channel after it stops the station');
+    assert.equal(sound.onplaying, null);
+    assert.equal(p.state.inAudio, false);
+    assert.equal(fakeVideo.src, '/api/iptv/relay?pl=p1&key=a1', 'and plays in the <video>');
+    stationOver = { format: 'ts', url: '/api/iptv/relay?pl=p1&key=r1' };
+    radio = true;
+    start();
+    assert.equal(p.state.inAudio, false, 'a tuner\'s station, with a black picture of its own, stays in the <video>');
+    stationOver = soundEl = null;
+    start();
+    assert.equal(fakeVideo.src, 'http://a.example/live', 'every other TV plays stations in the <video>');
+    console.log('  \u2713 a station plays in an <audio> where the page gives one, and lets it go');
     radio = false;
     alternate = true;
     start();

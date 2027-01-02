@@ -8135,6 +8135,9 @@ async function visitHomeRadioRow(browser, base, problems) {
   const fail = m => problems.push('Home radio row: ' + m);
   page.on('pageerror', e => fail(e.message));
   await page.addInitScript(() => {
+    window.audioMade = [];
+    const make = document.createElement;
+    document.createElement = function (name) { const el = make.apply(document, arguments); if (name === 'audio') window.audioMade.push(el); return el; };
     HTMLMediaElement.prototype.load = function () {};
     HTMLMediaElement.prototype.pause = function () {};
     HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
@@ -8142,12 +8145,12 @@ async function visitHomeRadioRow(browser, base, problems) {
   });
   const channels = [{ id: 'p1:x1', pl: 'p1', key: 'x1', name: 'Harbour TV', group: 'TV', number: '1' },
     { id: 'p1:x2', pl: 'p1', key: 'x2', name: 'Hill Radio', group: 'Radio', number: '2', radio: true }];
-  let previewSound = false, tv = ['p1:x1'];
+  let previewSound = false, tv = ['p1:x1'], webos = '9.2.2';
   const streams = [];
   await page.route('**/api/home/**', route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/catalogue')) return route.fulfill({ json: { ok: true, layoutVersion: 1,
-      layout: { rows: ['radio', 'iptv'], order: {}, sort: {}, hidden: {}, channels: [], hintSeen: true, searchHintSeen: true, livePreview: true, previewSound, previewSize: 'large' },
+      layout: { rows: ['radio', 'iptv'], order: {}, sort: {}, hidden: {}, channels: [], hintSeen: true, searchHintSeen: true, livePreview: true, previewSound, previewSize: 'large' }, supported: { ok: true, webos },
       apps: [], devices: [], channels: [], iptv: channels, iptvStatus: { count: 2, lineup: 2, lineupRevision: 1 }, sources: { iptv: true }, order: { iptv: tv, radio: ['p1:x2'] } } });
     return route.fulfill({ json: { ok: true, layoutVersion: 1 } });
   });
@@ -8175,6 +8178,32 @@ async function visitHomeRadioRow(browser, base, problems) {
     if (await page.locator('#preview').isVisible()) fail('a station heard shows an empty picture');
     if (!await page.locator('#srcTitle').isVisible() || await page.locator('#srcTitle').textContent() !== 'Hill Radio') fail('a station heard is not named');
     if ((await names('radio')).join() !== 'Hill Radio,IPTV Guide' || (await names('iptv')).length) fail('with stations alone the guide is not on their row');
+    if (await page.evaluate(() => window.audioMade.length)) fail('a TV other than webOS 3 made an <audio> for a station');
+    if (await page.evaluate(() => document.getElementById('pvVideo').getAttribute('src')) !== 'http://s.test/a.mp3') fail('the station is not in the <video>');
+
+    // webOS 3: the same station in an <audio>, which the preview's sound, the player and leaving it all act on.
+    webos = '3.5.0';
+    await page.reload();
+    await page.waitForSelector('#preview.on.heard', { state: 'attached' });
+    const heard = () => page.evaluate(() => {
+      const a = window.audioMade[0], v = document.getElementById('pvVideo');
+      return { made: window.audioMade.length, audio: a ? a.getAttribute('src') : null, muted: a && a.muted, video: v.getAttribute('src') };
+    });
+    const expect = async (what, want) => {
+      const got = await heard();
+      if (Object.keys(want).some(k => got[k] !== want[k])) fail('on webOS 3, ' + what + ': ' + JSON.stringify(got));
+    };
+    await expect('a station previewed', { made: 1, audio: 'http://s.test/a.mp3', muted: false, video: null });
+    await page.evaluate(() => window.audioMade[0].onplaying());
+    await page.evaluate(() => { for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 13, bubbles: true })); });
+    await page.waitForSelector('#preview.full', { state: 'attached' });
+    await expect('a station in the player', { made: 1, audio: 'http://s.test/a.mp3', muted: false, video: null });
+    // Back closes the banner, then the player, and the station goes on as the preview until its tile is left.
+    await page.evaluate(() => { for (const type of ['keydown', 'keyup', 'keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461, bubbles: true })); });
+    await page.waitForFunction(() => !document.querySelector('#preview.full'), null, { timeout: 5000 });
+    await expect('a station back on its tile', { made: 1, audio: 'http://s.test/a.mp3', muted: false, video: null });
+    await page.evaluate(() => { for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 39, bubbles: true })); });
+    await page.waitForFunction(() => window.audioMade[0].getAttribute('src') === null, null, { timeout: 5000 }).catch(() => fail('a station left goes on in the <audio>'));
   } catch (e) {
     fail(e.message);
   } finally {

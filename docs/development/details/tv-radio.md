@@ -63,6 +63,8 @@ Select **Tuner on your network**, then **HDHomeRun**, and enter the tuner's addr
 
 Select **Add internet radio** (under **Settings → Sources** or on the setup card), pick a country (or **Worldwide (top 200)**), and add it alongside any IPTV sources. Glasshouse loads the top 200 working stations from [Radio Browser](https://www.radio-browser.info/) with their logos, groups them by genre under **Radio** in **Manage channels**, and marks every station as radio for the dedicated **Radio** sub-tab, **Radio screen** mode, and idle screen saver hold.
 
+On webOS 3, a station marked as radio plays in an `<audio>` element, because that TV's `<video>` plays sound-only streams without a sound. This covers internet radio, and stations of an M3U or Xtream source that are marked as radio. A station in your own M3U that isn't marked stays silent there, so add `radio="true"` to its `#EXTINF` line. Stations of a satellite tuner or HDHomeRun, and every station on other webOS versions, play in the `<video>` as before.
+
 ### Satellite tuner (Enigma2)
 
 Glasshouse reads a Dreambox's DMM WebInterface when the OpenWebif service list answers HTTP 404. The Dreambox path uses curl and reads programme titles and short descriptions for the same seven-day guide window.

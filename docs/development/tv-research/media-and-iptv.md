@@ -249,6 +249,20 @@ audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
 - The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
   without, so it cannot stand in for Home's page in such tests.
 
+## Sound-only streams are silent in a `<video>` on webOS 3.5 (OLED65C7P-U)
+
+Reported from an OLED65C7P-U (webOS 3.5, firmware 06.10.65) in the **Glasshouse IPTV** app (#3233):
+
+| Stream | `<audio>` | `<video>` |
+| :-- | :-- | :-- |
+| MP3 over http | Heard | Silent |
+| HLS over https, sound only | Heard | Silent |
+
+- The silent `<video>` looks as if it plays: `paused` false, `muted` false, `volume` 1, `readyState` 4, no error, and `currentTime` moving on. LG's media pipeline says `play` and has a sound decoder.
+- Channels with a picture are heard in a `<video>` there.
+- So nothing in the page can tell that a station is silent. Home goes by the webOS version instead: stations play in an `<audio>` on webOS 3 only.
+- Not known: whether webOS 3.0 to 3.4 and 3.9 do the same.
+
 ## Brief black when an HD channel changes scan type (C5, webOS 10)
 
 Reported from an OLED55C54LA with UK Freeview HD channels from an HDHomeRun, played by Home's own player (#3124):

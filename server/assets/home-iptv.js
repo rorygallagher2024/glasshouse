@@ -755,6 +755,8 @@
       engine: '', mse: null,
       // size: a tuner channel's picture as the TV gives it, { w, h }.
       size: null,
+      // inAudio: a radio station playing in the page's <audio> (deps.audioEl) rather than its <video>.
+      inAudio: false,
       pastCache: false, account: false, switchable: false, output: '', outputs: [], radio: false, boost: 0, boostAt: 0, starved: false, trickleAt: 0,
       slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false,
       // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
@@ -863,7 +865,27 @@
       openingMute = null;
     }
 
+    /*
+     * A station goes to the page's <audio> where deps.audioEl gives one (webOS 3,
+     * home-iptv-ui.js). A tuner's station stays in the <video>: it comes as
+     * MPEG-TS, with a black picture of its own.
+     */
+    function playsInAudio(r) {
+      return r.radio === true && !r.relay && r.format !== 'ts' && r.format !== 'dash' && !!deps.audioEl && !!deps.audioEl();
+    }
+    function releaseAudio() {
+      if (!tvStream.inAudio) return;
+      var a = deps.videoEl();
+      tvStream.inAudio = false;
+      a.onplaying = a.onerror = a.ontimeupdate = a.onloadedmetadata = a.onended = a.onresize = null;
+      try { a.pause(); } catch (e) {}
+      a.removeAttribute('src');
+      // Emptied and loaded, it closes its connection, as the <video> does.
+      try { a.load(); } catch (e) {}
+    }
+
     function releaseVideo(keepWall) {
+      releaseAudio();
       try { deps.releaseVideo(keepWall); }
       finally { restoreOpeningMute(); }
     }
@@ -1367,6 +1389,7 @@
         // A new recording starts at the live point.
         if (!tvStream.timeshift || (tvStream.seekTo === null && !pauseJob && r.url !== tvStream.tsUrl)) tvStream.behindMs = 0;
         tvStream.tsUrl = tvStream.timeshift ? r.url : '';
+        tvStream.inAudio = playsInAudio(r);
         var v = deps.videoEl();
         var seekTo = tvStream.seekTo, soundResume = tvStream.soundResume;
         var openingPause = pauseJob && pauseJob.opening && !pauseJob.returning;
