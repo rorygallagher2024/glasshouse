@@ -249,7 +249,8 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
       inHomeBar: !!(homeModule && homeModule.haBarInHomeBar()),
       homeBarOffered: !!(homebarModule && homebarModule.status().offered),
       entities: haBarCfg.entities,
-      showHints: haBarCfg.showHints
+      showHints: haBarCfg.showHints,
+      closeAfter: haBarCfg.closeAfter
     }));
   }
 
@@ -263,9 +264,9 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return readJsonBody(req, res, function (body) {
       var saved;
       if (body && body.entities !== undefined) {
-        saved = haBarModule.saveConfig(body.entities, typeof body.showHints === 'boolean' ? { showHints: body.showHints } : null);
-      } else if (body && typeof body.showHints === 'boolean') {
-        saved = haBarModule.setOptions({ showHints: body.showHints });
+        saved = haBarModule.saveConfig(body.entities, body);
+      } else if (body && (body.showHints !== undefined || body.closeAfter !== undefined)) {
+        saved = haBarModule.setOptions(body);
       } else {
         saved = haBarModule.saveConfig(body && body.entities);
       }

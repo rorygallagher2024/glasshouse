@@ -3785,6 +3785,13 @@
               </div>
               <button type="button" class="pill idle" id="ha-bar-hints-btn" onclick="haBarToggleHints()" data-t="common.on">On</button>
             </div>
+            <div class="pv-row" id="ha-bar-close-row">
+              <div>
+                <div class="n" id="ha-bar-close-label" data-t="ha.bar.closeAfter">Close automatically</div>
+                <div class="d" data-t="ha.bar.closeAfterWhen">Closes the control bar after this long without a button press or pointer movement. It stays while a card is open.</div>
+              </div>
+              <select class="pill-sel" id="ha-bar-close-sel" aria-labelledby="ha-bar-close-label" onchange="haBarCloseAfterSet(this.value)"></select>
+            </div>
           </div>
           <div class="pv-sub ha-bar-home-note" id="ha-bar-home-note" hidden>
             <span data-t="ha.bar.homeNote">Glasshouse Home can show these entities as a row, and Glasshouse Bar as a tile, both set on the</span>
