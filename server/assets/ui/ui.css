@@ -3728,10 +3728,6 @@ button.tc-card{display:flex;flex-direction:column;justify-content:flex-start;ali
   #home-model[open]{position:sticky;top:18px;grid-column:2;grid-row:1}
   .hmv-editor{grid-column:1;grid-row:1}
   #home-model[open]:not([hidden])+.hmv-editor .home-preset-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
-  #home-model[open]:not([hidden])+.hmv-editor .home-row>summary{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 0}
-  #home-model[open]:not([hidden])+.hmv-editor .home-row>summary::after{grid-area:1/2}
-  #home-model[open]:not([hidden])+.hmv-editor .home-row>summary .prot-title{min-height:32px;display:flex;align-items:center}
-  #home-model[open]:not([hidden])+.hmv-editor .home-row-move{grid-column:1/-1;flex-wrap:wrap;margin-left:0}
 }
 @media(max-width:1149px){#home-model button{max-width:min(640px,46vh);margin:auto}}
 @media(max-width:1149px) and (min-height:660px){
@@ -4176,19 +4172,23 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .hm-inpbar-tile b{flex:1;height:2.5px;border-radius:1px;background:currentColor;opacity:.75}
 .hm-inpbar-tile.focus{opacity:1;background:#fff;color:#111;border-color:#fff;transform:scale(1.06)}
 .hm-inpbar-tile.now::after{content:'';position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#30de61}
-#home-rows{margin-top:14px}
+#home-rows{margin-top:14px;container:home-rows / inline-size}
 .home-row{border-top:1px solid var(--edge);padding:10px 0}
-.home-row>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:6px 0}
-.home-row-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 24px 6px 0}
+.home-row>summary,.home-row-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:6px 0;padding-inline-end:24px}
+.home-row>summary{position:relative;cursor:pointer;list-style:none}
+.home-row>summary .prot-title,.home-row-head .prot-title{min-height:32px;display:flex;align-items:center;min-width:0}
 /* Folds as the dashboard's other sections do: a plus that turns to a minus. */
 .home-row>summary::-webkit-details-marker{display:none}
-.home-row>summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
+.home-row>summary::after{content:'+';position:absolute;inset-inline-end:0;top:6px;width:12px;height:32px;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;color:var(--w60)}
 .home-row[open]>summary::after{content:'\2212'}
 .home-row>summary:hover::after{color:var(--w90)}
-/* Pushed right, beside the fold's plus, rather than spread to the middle. */
-.home-row-move{display:flex;gap:6px;margin-left:auto}
+.home-row-move{display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
 .home-row-move button.pill{min-width:96px}
-@media(max-width:600px){.home-row-move{min-width:0;flex-wrap:wrap;justify-content:flex-end}}
+@container home-rows (max-width:470px){
+  .home-row>summary,.home-row-head{padding-inline-end:0}
+  .home-row>summary .prot-title{padding-inline-end:24px}
+  .home-row-move{flex-basis:100%}
+}
 .home-tile .prot-title{display:flex;align-items:center;gap:10px}
 .home-tile .prot-status{display:flex;gap:6px;align-items:center}
 .home-tile .rk-ico{width:28px;height:28px;border-radius:var(--r-sm);flex:none}
