@@ -4,19 +4,27 @@ Choose what the remote's buttons do, and how the Magic Remote's pointer behaves.
 
 ## Remote keys
 
+Select a button on the diagram to see its actions. A green dot marks a changed button. The groups below list all available buttons, including those outside the diagram.
+
 Click a button's **Press** or **Hold** row and pick what it should do. The change works straight away and stays after a restart.
 
 ![Remote keys: the changed buttons first, each showing what a press and a hold do, then the other groups folded](../screenshots/apps-remote-keys.png)
 
 * **Default** gives a button back to LG.
 * **Reset all buttons** does that for every button.
-* Home, Back, volume, mute and power can't be changed.
+* Home, Back, volume, mute and power can't be changed. On webOS 4 the MR18’s **STB Power** button is available only without a configured set-top box. On the MR18, **List** beside 0 and **Guide** below the wheel have separate assignments.
+
+When Glasshouse recognises a single [remote model](../development/remotes.md), the diagram follows its shape. Shortcut labels and positions can vary by country. If the model is unknown or several remotes are in use, a generic diagram appears.
+
+![Magic Remote layouts for MR18, MR19, MR20, MR22N, MR24N, MR25GA and the Russian MR26GA](../screenshots/remote-models.png)
 
 ### Press and hold {#hold}
 
-On webOS 4 to 10, most buttons can do one thing when pressed and another when held.
+On webOS 4 to 11, most buttons can do one thing when pressed and another when held.
 
 With a hold set, the press acts when you let go, so it can feel slightly slower. Buttons without one are as fast as before. Setting a hold replaces LG's own, such as holding Settings to open LG's Settings.
+
+Set Press or Hold to **Home Assistant** to send the button to an automation. A hold sends a start event, then a stop when released. This choice needs MQTT and is available on webOS 4 to 11.
 
 ### What a key can do {#available-actions}
 
@@ -31,20 +39,21 @@ With a hold set, the press acts when you let go, so it can feel slightly slower.
 | **Power off** | Puts the TV in standby |
 | **Brightness up / down** | Changes the [panel brightness](#brightness-keys) |
 | **Sound output** | Moves to the [next output](#sound-output-key) |
+| **AirPlay** | Opens the TV's AirPlay page, on TVs with AirPlay |
 | **Ambient light** | Turns [PicCap](../piccap.md) on or off |
 | **Buttons** | Acts as another button: arrows, OK, play and pause, volume or colours |
-| **Home Assistant** | Leaves the button to your [automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md) |
+| **Home Assistant** | Sends press, hold start and hold stop events to your [automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md) |
 | **Home Assistant voice** | Hold and speak to [ask Home Assistant](../HOME-ASSISTANT.md#home-assistant-voice) |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one |
 | **LG signal info (VRR, HDMI)** | Shows the HDMI signal details, on webOS 4 to 10 |
 | **Screenshot** | Saves a [picture of the screen](tools.md#screenshots) |
 | **Nothing** | Does nothing |
 
-You see only the choices your TV and that button can use. webOS 11 has [fewer](#webos-11).
+You see only the choices your TV and that button can use.
 
 ### App switcher
 
-Shows your recent apps and inputs over the picture, whichever launcher you use. Press the button again to step along, and **OK** to open.
+Shows your recent apps and inputs over the picture, whichever launcher you use. Press the button again to step along, and **OK** to open. **Back**, or a click outside it, closes it.
 
 ![App switcher with sample previews and an Apple TV input](../screenshots/app-switcher.png)
 
@@ -76,13 +85,15 @@ You see the buttons on your own remotes, under the names printed on them. Switch
     * **Microphone:** once changed, LG's voice control no longer opens from it.
     * **Text** and **T.Opt** do nothing outside Live TV, so they are good ones to change.
     * **TV (LG Channels)**, under **Streaming buttons**, is a different button from **TV** under **Menu keys**.
+    * **Previous channel** is on universal remotes. Left on **Default**, it goes back a channel in Live TV and Glasshouse IPTV.
     * **… (More actions)** is the button with three dots.
     * **List / Guide** is one button on the MR21N remote: a press is List, and a hold is Guide.
+    * **Minus / List** is on some MR21 remotes. Held, it sends Guide, so choose what holding it does under **Guide**, **Press**.
     * **Guide only in Glasshouse IPTV** changes the Guide button in the Glasshouse IPTV app, and nowhere else.
 
 ### Keyboard keys (F1 to F12) {#keyboard-keys}
 
-With a USB keyboard plugged into the TV, its F1 to F12 keys can be changed too, on webOS 4 to 10. A key left on **Default** keeps what LG gave it, such as F5 for quick settings.
+With a USB keyboard plugged into the TV, its F1 to F12 keys can be changed too, on webOS 4 to 11. A key left on **Default** keeps what LG gave it, such as F5 for quick settings.
 
 > [!WARNING]
 > If [LG Input Hook](https://repo.webosbrew.org/apps/org.webosbrew.inputhook/) is installed, it takes the streaming buttons first and Glasshouse can't change them. Uninstall it and restart the TV.
@@ -91,20 +102,25 @@ With a USB keyboard plugged into the TV, its F1 to F12 keys can be changed too, 
 
 Set the Magic Remote's **Pointer speed** and **Pointer size**, where your TV has them.
 
+## webOS 2
+
+On webOS 2, the Magic Remote's buttons can be changed where Glasshouse was installed from the Homebrew Channel. A standard remote's buttons stay as LG has them.
+
+| | |
+| :-- | :-- |
+| **Buttons** | Guide, List, Input, Settings, Info, Help, 123, the microphone, the channel keys, the colour buttons, Text, T.Opt and AD |
+| **What they can do** | Open an app, an input, an add-on or one of the bars, turn the screen off, change the brightness, or do nothing |
+
+* There is no **Hold** row.
+* The buttons work while Glasshouse is running. Three quick presses of Home give them all back to LG for 30 seconds.
+* The bars open within a second or two, one at a time.
+
 ## webOS 11
 
-LG allows less on webOS 11 (LG's webOS 26):
+On supported webOS 11 TVs (LG's webOS 26), button changes work without restarting the screen. If Glasshouse stops responding, LG handles the buttons again.
 
-| Button | What you can do |
-| :-- | :-- |
-| **Streaming buttons, Apps, Guide, Home Hub, AI, Alexa** | Open an app, input or add-on. Some of them can do more, such as Screen off or Screenshot. |
-| **?** | The same, with a press and a hold |
-| **Colour buttons** | Open an app or input, or take a screenshot. The app on screen still gets the press. |
-| **Input, Channel up and down** | On some TVs only |
-| **Search, Info, Home, 123** | Can't be changed |
+If the remote misbehaves, switch off [Full remote keys (webOS 11)](../experimental.md#full-remote-keys-webos-11) under **Server → Advanced → Experimental features**. Your choices are kept.
 
-* Changing **AI** turns off LG's voice assistant, and changing **Alexa** turns off Alexa, until you set them back.
-* While Live TV or an HDMI input is on, **Guide** usually opens the TV's own guide.
-* Setting **Guide**, **Input** or a channel button restarts the TV's screen, which takes about 35 seconds. This happens again each time the TV starts.
+**Programme info** appears only for buttons the TV can pass back to LG outside Glasshouse Home and IPTV. Try **Info** or a colour button.
 
-[webOS 11 remote keys in detail](../IMPLEMENTATION.md#webos-11-remote-keys-in-detail) covers each button and TV.
+See [webOS 11 native key filter](../IMPLEMENTATION.md#webos-11-native-key-filter) for details.

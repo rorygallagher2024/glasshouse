@@ -97,6 +97,17 @@
       selector: '[data-oled="logoDimming"]',
       fallbackId: 'oled-rows'
     },
+    {
+      key: 'picture:profiles',
+      title: () => t('pic.prof', 'Picture profiles'),
+      tab: 'picture',
+      kind: 'section',
+      aliases: ['picture profile', 'picture preset', 'day and night', 'sunrise', 'sunset', 'schedule'],
+      searchText: 'Picture profiles Save your picture settings as a profile, switch between them, or give each a time of day',
+      selector: '#pic-saved .pic-profile,#pic-saved .pic-intro',
+      fallbackId: 'pic-saved',
+      when: () => !document.querySelector('#pic-subnav [data-pic-view="profiles"]').hidden
+    },
     // Its rows are drawn only once the Apps tab has loaded, so the section is
     // found from anywhere by what it holds. Its heading's own entry shares the key.
     {
@@ -227,7 +238,9 @@
   }
 
   function isExcluded(el) {
-    return !el || el.hidden || el.closest('#global-search') || el.closest('#catalog-box') || el.closest('#apps-installed-list');
+    return !el || el.hidden || el.closest('#global-search') || el.closest('#catalog-box') || el.closest('#apps-installed-list') ||
+      // The makes of network soundbar that are not chosen.
+      el.closest('#audio-system > [hidden]');
   }
 
   function tabAvailable(tab) {
@@ -559,12 +572,16 @@
     if (iptvSub && typeof setIptvSubView === 'function') setIptvSubView(iptvSub.getAttribute('data-iptv-sub'));
     const appsSub = item.target && item.target.closest ? item.target.closest('[data-apps-sub]') : null;
     if (appsSub && typeof setAppsSubView === 'function') setAppsSubView(appsSub.getAttribute('data-apps-sub'));
+    const inputsSub = item.target && item.target.closest ? item.target.closest('[data-inputs-top-panel]') : null;
+    if (inputsSub) setInputsTopView(inputsSub.getAttribute('data-inputs-top-panel'));
     const metricsSub = item.target && item.target.closest ? item.target.closest('[data-metrics-sub]') : null;
     if (metricsSub && typeof setMetricsSubView === 'function') setMetricsSubView(metricsSub.getAttribute('data-metrics-sub'));
     const serverSub = item.target && item.target.closest ? item.target.closest('[data-server-sub]') : null;
     if (serverSub && typeof setServerSubView === 'function') setServerSubView(serverSub.getAttribute('data-server-sub'));
     const advSub = item.target && item.target.closest ? item.target.closest('[data-adv-sub]') : null;
     if (advSub && typeof setAdvSubView === 'function') setAdvSubView(advSub.getAttribute('data-adv-sub'));
+    const picSub = item.target && item.target.closest ? item.target.closest('[data-pic-sub]') : null;
+    if (picSub && typeof setPicSubView === 'function') setPicSubView(picSub.getAttribute('data-pic-sub'));
     const toolsSub = item.target && item.target.closest ? item.target.closest('[data-tools-sub]') : null;
     if (toolsSub && typeof setToolsSubView === 'function') setToolsSubView(toolsSub.getAttribute('data-tools-sub'));
     if (item.target && item.target !== document.body) {

@@ -12,7 +12,7 @@ async function loadAddons() {
     addonsData = d;
   } catch (e) {
     const note = q('addons-note');
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
     return;
   }
   renderAddons();
@@ -20,33 +20,6 @@ async function loadAddons() {
 
 function addonsWritable() {
   return !!(addonsData && addonsData.writable);
-}
-
-function addonField(a, i, f) {
-  const id = 'addon-' + a.id + '-' + i;
-  const help = launcherText(f.help);
-  const title = `<label class="prot-title" for="${id}">${esc(launcherText(f.label))}</label>` +
-    (help ? `<div class="prot-desc">${esc(help)}</div>` : '');
-  const save = value => `addonSaveSetting('${esc(a.id)}', ${i}, ${value})`;
-  let control;
-  if (f.type === 'toggle') {
-    control = `<button type="button" class="pill pill-toggle ${f.value ? 'good' : 'idle'}" id="${id}" aria-pressed="${f.value}"
-      onclick="${save(String(!f.value))}">${esc(f.value ? t('common.on', 'On') : t('common.off', 'Off'))}</button>`;
-  } else if (f.type === 'select') {
-    control = `<select class="pill-sel" id="${id}" onchange="${save('this.value')}">` +
-      f.options.map(o => `<option value="${esc(o.value)}"${o.value === f.value ? ' selected' : ''}>${esc(launcherText(o.label))}</option>`).join('') +
-      '</select>';
-  } else if (f.type === 'number') {
-    const attr = k => f[k] !== undefined ? ` ${k}="${f[k]}"` : '';
-    control = `<input class="pill-sel home-ls-num" type="number" id="${id}" value="${f.value}"${attr('min')}${attr('max')}${attr('step')}
-      onchange="${save("this.value === '' ? null : Number(this.value)")}">`;
-  } else {
-    const ph = launcherText(f.placeholder);
-    return `<div class="prot-row"><div class="prot-main">${title}
-      <input class="home-ls-text" type="text" id="${id}" value="${esc(f.value)}" maxlength="${f.maxLength}" autocomplete="off" spellcheck="false"
-        ${ph ? `placeholder="${esc(ph)}"` : ''} onchange="${save('this.value')}"></div></div>`;
-  }
-  return `<div class="prot-row"><div class="prot-main">${title}</div><div class="prot-status">${control}</div></div>`;
 }
 
 function renderAddons() {
@@ -66,7 +39,7 @@ function renderAddons() {
   if (box.dataset.drawn === drawn || box.contains(document.activeElement)) return;
   box.dataset.drawn = drawn;
   const can = addonsWritable() && !addonsSaving;
-  box.innerHTML = list.map(a => {
+  drawSettings(box, list.map(a => {
     const dis = can ? '' : 'disabled';
     const acts = [];
     if (a.revoked) {
@@ -77,9 +50,9 @@ function renderAddons() {
         acts.push(`<button type="button" class="pill idle" ${dis} onclick="addonOpen('${esc(a.id)}', '${esc(x.id)}')">${esc(launcherText(x.label))}</button>`);
       });
     }
-    const changed = a.settings.some(f => f.value !== f.default);
+    const changed = a.settings.some(settingChanged);
     const settings = a.settings.length
-      ? `<div class="prot-table">${a.settings.map((f, i) => addonField(a, i, f)).join('')}</div>
+      ? `<div class="prot-table">${settingRows(a.settings, 'addon-' + a.id + '-', (i, value) => `addonSaveSetting('${esc(a.id)}', ${i}, ${value})`)}</div>
          <div class="comm-actions"><button type="button" class="pill idle" ${can && changed ? '' : 'disabled'}
            onclick="addonResetSettings('${esc(a.id)}')">${esc(t('home.launcher.settingsReset', 'Reset to defaults'))}</button></div>`
       : '';
@@ -100,7 +73,7 @@ function renderAddons() {
       <div class="comm-actions">${acts.join('')}</div>
       ${settings}
     </div>`;
-  }).join('');
+  }).join(''));
 }
 
 function addonById(id) {
@@ -127,7 +100,7 @@ async function addonSaveSettings(id, values) {
   try {
     await addonPost('/api/addons/settings', { id, settings: values });
   } catch (e) {
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
   } finally {
     addonsSaving = '';
     // Drawn again from what was saved, a refused value included.
@@ -142,7 +115,7 @@ function addonSaveSetting(id, i, value) {
 
 function addonResetSettings(id) {
   const values = {};
-  (addonById(id)?.settings || []).forEach(f => { if (f.value !== f.default) values[f.key] = null; });
+  (addonById(id)?.settings || []).forEach(f => { if (settingChanged(f)) values[f.key] = null; });
   if (Object.keys(values).length) addonSaveSettings(id, values);
 }
 
@@ -152,7 +125,7 @@ async function addonOpen(id, action) {
   try {
     await addonPost('/api/addons/open', { id, action });
   } catch (e) {
-    if (note) note.textContent = e.message;
+    noteError(note, e.message);
   }
 }
 

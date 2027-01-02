@@ -773,5 +773,38 @@ console.log('Running test-ha.js ...');
   console.log('  ✓ the media player reads off and asleep as not available, and online as available');
 })();
 
+// Building discovery entities reads the screen saver catalog once rather than
+// rescanning per RENAMED entry.
+(function testSingleScreensaverCatalogRead() {
+  var screensavers = require('../server/lib/screensavers');
+  var origCatalog = screensavers.catalog;
+  var calls = 0;
+  screensavers.catalog = function () {
+    calls++;
+    return origCatalog.apply(screensavers, arguments);
+  };
+  try {
+    ha.buildEntities({ pfx: 'test/tv', allowControl: true });
+    assert.strictEqual(calls, 1, 'buildEntities reads screensavers.catalog() once');
+  } finally {
+    screensavers.catalog = origCatalog;
+  }
+  console.log('  ✓ buildEntities scans the screen saver catalog only once');
+})();
+
+// Volume up, Volume down and Mute key presses are named in the Remote Button
+// event entity's discovery, so Home Assistant accepts them as event types.
+(function testRemoteButtonVolumeEvents() {
+  var item = ha.buildEntities({ pfx: 'lgtv' }).filter(function (e) {
+    return e.type === 'event' && e.id === 'remote_button';
+  })[0];
+  assert.ok(item, 'the Remote Button event entity exists');
+  assert.strictEqual(item.payload.state_topic, 'lgtv/events/button');
+  ['volume_up', 'volume_down', 'mute'].forEach(function (name) {
+    assert.ok(item.payload.event_types.indexOf(name) !== -1, name + ' is in event_types');
+  });
+  console.log('  ✓ Volume up, Volume down and Mute are Remote Button event types');
+})();
+
 console.log('ALL test-ha.js assertions passed!\n');
 

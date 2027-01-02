@@ -61,10 +61,15 @@ setTimeout(function () {
 // #2340: a long-lived child is started through sh, which closes what it inherited.
 function inheritedChecks() {
   var same = children.withoutInherited('/bin/echo', ['x']);
-  assert.deepEqual(same, { cmd: '/bin/echo', args: ['x'] }, 'unchanged where no palmbus handle can be retired');
-  assert.deepEqual(children.withoutInherited('/no/such/program', ['x'], true), { cmd: '/no/such/program', args: ['x'] },
+  assert.deepEqual(same, { cmd: '/bin/echo', args: ['x'] }, 'unchanged where no palmbus handle was opened');
+  var palmbus = require('../server/lib/palmbus');
+  var opened = palmbus.opened;
+  palmbus.opened = function () { return true; };
+  assert.equal(children.withoutInherited('/bin/echo', ['x']).cmd, '/bin/sh', 'through sh once one was, on any Node');
+  palmbus.opened = opened;
+  assert.deepEqual(children.withoutInherited('/no/such/program', ['x'], 3, true), { cmd: '/no/such/program', args: ['x'] },
     'a missing program is left for spawn to report');
-  var run = children.withoutInherited('echo', ['a  b', '$HOME', '"q"'], true);
+  var run = children.withoutInherited('echo', ['a  b', '$HOME', '"q"'], 3, true);
   assert.equal(run.cmd, '/bin/sh');
   var out = '';
   var child = require('child_process').spawn(run.cmd, run.args);
@@ -73,9 +78,41 @@ function inheritedChecks() {
     assert.equal(code, 0);
     assert.equal(out, 'a  b $HOME "q"\n', 'the program gets its arguments as given, found in PATH');
     console.log('  ✓ a long-lived child is started through sh with its arguments unchanged');
-    console.log('ALL test-children.js assertions passed!\n');
-    process.exit(0);
+    keptPipes();
   });
+}
+
+// The pipes a child is given stay open, and what else it holds is closed: a fifth stands in for a socket.
+// Needs Linux's /proc, and bash, as the TVs have: dash cannot close 10 and up, so there nothing is closed.
+function keptPipes() {
+  var fs = require('fs'), path = require('path');
+  var lib = path.join(__dirname, '..', 'server', 'lib');
+  fs.readdirSync(lib).forEach(function (f) {
+    if (!/\.js$/.test(f)) return;
+    fs.readFileSync(path.join(lib, f), 'utf8').split('\n').forEach(function (line) {
+      if (/spawn\w*\(.*detached: true/.test(line)) assert.ok(/spawn\w*\((run|guarded)\.cmd, /.test(line), f + ' starts a background program without withoutInherited: ' + line.trim());
+    });
+  });
+  console.log('  ✓ every background program in server/lib is started that way');
+  if (!fs.existsSync('/proc/self/fd') || !fs.existsSync('/bin/bash')) {
+    console.log('  - what a child keeps open is not checked here: no /proc or no bash');
+    return finished();
+  }
+  var run = children.withoutInherited('sh', ['-c', 'for n in 3 4; do [ -e /proc/$$/fd/$n ] && echo "open $n"; done; exit 0'], 4, true);
+  var out = '';
+  var child = require('child_process').spawn('/bin/bash', run.args, { stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe'] });
+  child.stdout.on('data', function (d) { out += d; });
+  child.on('close', function (code) {
+    assert.equal(code, 0);
+    assert.equal(out, 'open 3\n', 'its own fourth pipe is kept, and nothing above it');
+    console.log('  ✓ a child keeps the pipes it was given and nothing else');
+    finished();
+  });
+}
+
+function finished() {
+  console.log('ALL test-children.js assertions passed!\n');
+  process.exit(0);
 }
 
 /*

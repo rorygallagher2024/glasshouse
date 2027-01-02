@@ -9,6 +9,7 @@ var msg = require('./say').msg;
 // Assistant without a second list to keep in step (Bokeh was missed once).
 var screensavers = require('./screensavers');
 var remotebuttons = require('./remotebuttons');
+var remoteKeys = require('./remotekeys');
 var askQuestion = require('./ask');
 var haCamera = require('./hacamera');
 var topics = require('./topics');
@@ -19,13 +20,14 @@ var APP_ID_RE = require('./iconserver').APP_ID_RE;
 // [id, name] pairs, a name made unique with its id where two are the same.
 function ssChoices() {
   var seen = {};
-  var list = screensavers.catalog().filter(function (e) { return !e.problem; });
+  var all = screensavers.catalog();
+  var list = all.filter(function (e) { return !e.problem; });
   if (screensavers.RANDOM) list.splice(1, 0, screensavers.RANDOM);
   return list.map(function (e) {
     var name = seen[e.label] ? e.label + ' (' + e.id + ')' : e.label;
     seen[name] = true;
     return [e.id, name];
-  }).concat(renamedChoices());
+  }).concat(renamedChoices(all));
 }
 /*
  * A screen saver now one of another's options stays in the list under its old
@@ -33,10 +35,11 @@ function ssChoices() {
  * which the server takes as the other with that option, and is shown while
  * that option is in use.
  */
-function renamedChoices() {
+function renamedChoices(all) {
   var out = [];
+  var list = all || screensavers.catalog();
   Object.keys(screensavers.RENAMED).forEach(function (id) {
-    var r = screensavers.RENAMED[id], to = screensavers.catalog().filter(function (e) { return e.id === r.mode && !e.problem; })[0];
+    var r = screensavers.RENAMED[id], to = list.filter(function (e) { return e.id === r.mode && !e.problem; })[0];
     if (to) out.push([id, r.label, r.mode + '/' + r.choice]);
   });
   return out;
@@ -265,6 +268,7 @@ var LG_SETTING_ENTITIES = [
   { type: 'number', id: 'color_depth', row: 'color', enabled: true, cat: 'picture_settings', name: 'Colour Depth', icon: 'mdi:palette' },
   { type: 'number', id: 'tint', row: 'tint', enabled: true, cat: 'picture_settings', name: 'Tint', icon: 'mdi:palette-swatch' },
   { type: 'number', id: 'color_temperature', row: 'colorTemperature', enabled: true, cat: 'picture_settings', name: 'Colour Temperature', icon: 'mdi:thermometer' },
+  { type: 'select', id: 'white_balance_color_temperature', row: 'whiteBalanceColorTemperature', enabled: true, cat: 'picture_settings', name: 'White Balance Colour Temperature', icon: 'mdi:thermometer' },
   { type: 'select', id: 'color_gamut', row: 'colorGamut', enabled: true, cat: 'picture_settings', name: 'Colour Gamut', icon: 'mdi:palette' },
   { type: 'select', id: 'color_adjustment', row: 'dynamicColor', enabled: true, cat: 'picture_settings', name: 'Colour Adjustment', icon: 'mdi:palette' },
   { type: 'number', id: 'skin_color', row: 'skinColor', enabled: true, cat: 'picture_settings', name: 'Skin Colour', icon: 'mdi:account' },
@@ -1835,7 +1839,9 @@ function buildEntities(opts) {
           name: 'Remote Button',
           state_topic: topic.eventsButton,
           // Home Assistant ignores an event type discovery does not name.
-          event_types: remotebuttons.buttonNames(),
+          event_types: remotebuttons.buttonNames().concat(remoteKeys.KEYS.reduce(function (types, key) {
+            return types.concat([key.key, key.key + '_hold_start', key.key + '_hold_stop']);
+          }, []), ['volume_up', 'volume_down', 'mute']).filter(function (name, index, types) { return types.indexOf(name) === index; }),
           icon: 'mdi:remote'
         }
       },
@@ -2312,7 +2318,7 @@ function filterWithholds(entities, opts) {
   if (!caps.hasLightSensor) withhold(byId('ambient_light'));
 
   if (!caps.updateCheck) withhold(byId('server_update'));
-  if (!caps.hasRemoteButtons) withhold(byId('remote_button'));
+  if (!caps.hasRemoteButtons && !caps.hasMappedRemoteButtons) withhold(byId('remote_button'));
 
   var hdmiSeen = caps.hdmiSeen || {};
   withhold(function (e) {

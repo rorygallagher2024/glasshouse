@@ -1,20 +1,13 @@
 // The readouts, the app launcher and tick(), the 2s telemetry poll that fills them.
 
-/* Level is carried by fill and opacity, never by hue - so "hi" is a state
-   class that brightens the row rather than turning it red. */
 const ROWS = [
-  { k: 'cpu',   label: t('metrics.processor', 'Processor'), warn: 85 },
-  { k: 'mem',   label: t('metrics.memory', 'Memory'),       warn: 90 },
-  /* No threshold either: these TVs keep a compressed swap mostly full in
-     ordinary use, so a high figure is not a fault. */
-  { k: 'swap',  label: t('metrics.swap', 'Swap'),           warn: 101, flat: true },
-  /* Throughput has no threshold to cross - warn: 101 was the tell. A level
-     hue on it would be a lie, and the fixed blue it used to carry read as
-     level anyway, sitting in a column where every other bar meant exactly
-     that. Its domain shows on the unit instead. */
-  { k: 'net',   label: t('metrics.network', 'Network'),    warn: 101, flat: true }
+  { k: 'cpu', label: t('metrics.processor', 'Processor') },
+  { k: 'mem', label: t('metrics.memory', 'Memory') },
+  // Compressed swap is often full in normal use. Neither it nor network
+  // throughput has a warning threshold.
+  { k: 'swap', label: t('metrics.swap', 'Swap') },
+  { k: 'net', label: t('metrics.network', 'Network') }
 ];
-const FLAT = Object.fromEntries(ROWS.map(r => [r.k, !!r.flat]));
 
 /*
  * The hero stays white through the whole normal operating band, and only takes
@@ -78,13 +71,27 @@ if (typeof document !== 'undefined') {
 
 q('readouts').innerHTML = ROWS.map(r =>
   `<div class="r" id="row-${r.k}">
-     <div><div class="lbl">${r.label}</div><div class="sub" id="sub-${r.k}"></div></div>
-     <div class="track"><b id="bar-${r.k}" style="width:0%"></b></div>
+     <div class="lbl">${r.label}</div>
      <div class="v num" id="val-${r.k}">—</div>
+     <svg id="trend-${r.k}" viewBox="0 0 244 52" preserveAspectRatio="none" aria-hidden="true"></svg>
+     <div class="sub" id="sub-${r.k}"></div>
    </div>`).join('');
 
 // The sound system followed over ARC has not reported its level, so none is shown.
 let volumeUnknown = false;
+
+// A TV counter can keep its last value on a dedicated ARC output. Preserve
+// combined speaker routes and the server's own direct soundbar controls.
+function dashboardVolumeSource(d) {
+  const arcOnly = d.audio_output ? d.audio_output === 'HDMI ARC' :
+    ['external_arc', 'ext_speaker_arc', 'hdmi_arc', 'earc'].includes(d.sound?.output_raw?.replace(/^mastervolume_/, ''));
+  const reported = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
+  // Some eARC soundbars share their level and slider with the TV (#406).
+  if (arcOnly && d.volume_syncable === true && !d.sound_system_direct) {
+    return { followed: false, system: null };
+  }
+  return { followed: arcOnly || d.sound_system_volume !== undefined, system: reported };
+}
 let hist = [], lastOk = 0, muted = false, installedApps = [], lastAppId = '', lastMemTotalMb = 0;
 
 const POPULAR_APPS = [
@@ -136,6 +143,20 @@ function renderApps(currentAppId) {
     return `<button id="${btnId}" class="${isCur ? 'on' : ''}" title="${esc(a.title)}" onclick="sendCommand('launchApp','${jsq(a.id)}')">${esc(clean)}</button>`;
   }).join('');
   renderRemoteApps(sorted, currentAppId);
+}
+
+// Keep the port visible beside a device name. The Apps summary also reads
+// the button's textContent, so the port is a separate visual label.
+function controlSourceButton(id, name, center) {
+  const match = /^hdmi[_-]?(\d+)$/i.exec(id);
+  const port = match && 'HDMI ' + match[1];
+  const named = port && String(name).replace(/\s/g, '').toUpperCase() !== port.replace(' ', '');
+  const label = named ? name + ' · ' + port : name;
+  const icon = match
+    ? '<path d="M2 6.5h20v7l-3 3.5H5l-3-3.5zM6 11h12M8 11v2m4-2v2m4-2v2"/>'
+    : '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>';
+  return `<button type="button" id="in_${esc(id)}"${center ? ' class="span-center"' : ''} aria-label="${esc(label)}"
+    onclick="sendCommand('input','${jsq(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span class="lbl" title="${esc(label)}"${named ? ' data-port="' + port + '"' : ''}>${esc(name)}</span></button>`;
 }
 
 // The apps along the foot of the remote. Drawn again only when the list changes, so the icons are not fetched over and over.
@@ -195,13 +216,60 @@ function trace(vals) {
   q('trace').innerHTML = out;
 }
 
+// Keep the last minute in this browser. A suspended page or a missed poll
+// leaves a gap instead of drawing a trend through a period with no readings.
+const overviewSamples = [];
+function recordOverview(now, cpu, mem, swap, net) {
+  const previous = overviewSamples[overviewSamples.length - 1];
+  if (previous && now < previous.time) overviewSamples.length = 0;
+  while (overviewSamples.length && now - overviewSamples[0].time > 60000) overviewSamples.shift();
+  overviewSamples.push({ time: now, cpu, mem, swap, net });
+  if (overviewSamples.length > 120) overviewSamples.shift();
+}
+
+function overviewTrend(key) {
+  const latest = overviewSamples[overviewSamples.length - 1];
+  if (!latest || !Number.isFinite(latest[key])) return '';
+  // Percentages share the same scale. Network traffic has no known ceiling.
+  const max = key === 'net' ? Math.max(1, ...overviewSamples.map(s => s.net || 0)) : 100;
+  let path = '', area = '', last = null, start, x, y;
+  for (const sample of overviewSamples) {
+    if (!Number.isFinite(sample[key])) {
+      if (last) area += ` L${x} 52H${start}Z`;
+      last = null;
+      continue;
+    }
+    const gap = !last || sample.time - last.time > 6000;
+    if (gap && last) area += ` L${x} 52H${start}Z`;
+    x = Math.round(240 - (latest.time - sample.time) / 250);
+    y = Math.round(49 - 46 * Math.max(0, Math.min(1, sample[key] / max)));
+    if (gap) start = x;
+    const point = (gap ? 'M' : 'L') + x + ' ' + y;
+    path += point;
+    area += point;
+    last = sample;
+  }
+  return `<path d="${area} L240 52H${start}Z" fill="currentColor" opacity=".09"/>
+    <path d="${path}" vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="240" cy="${y}" r="3" fill="currentColor"/>`;
+}
+
+function drawOverview() {
+  if (activeTab !== 'metrics' || metricsSubView !== 'overview') return;
+  for (const { k } of ROWS) {
+    const chart = q('trend-' + k);
+    const html = overviewTrend(k);
+    if (chart.lastDrawing !== html) {
+      chart.innerHTML = html;
+      chart.lastDrawing = html;
+    }
+  }
+}
+
 function row(k, val, pct, sub, warn) {
-  q('val-' + k).innerHTML = val;
-  const bar = q('bar-' + k);
-  bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
-  bar.style.background = FLAT[k] ? 'var(--w60)' : headroom(pct, warn);
+  q('val-' + k).innerHTML = Number.isFinite(pct) ? val : '—';
+  q('trend-' + k).style.color = !warn || !Number.isFinite(pct) ? 'var(--w80)' : headroom(pct, warn);
   q('sub-' + k).textContent = sub || '';
-  q('row-' + k).classList.toggle('hi', pct >= warn);
 }
 
 // For the Game tab, which names inputs as the TV does.
@@ -273,22 +341,23 @@ function hdmiKey(d) {
           diag.chroma || '', diag.hdcp || '', d.colorimetry || pe.colorimetry || '', pe.hdr_mode || ''].join('|');
 }
 
+const remoteModel = rem => String(rem.model || '').replace(/^LGE\s*/i, '');
+
 function renderRemoteBattery(rem) {
   const hasBattery = !!(rem && Number.isFinite(rem.battery) && rem.battery >= 0 && rem.battery <= 100);
-  const readRow = q('remote-read-row'), readVal = q('remote-read-val');
   if (hasBattery) {
     q('remoteblock').hidden = false;
     q('remote-pct').textContent = rem.battery;
     const gFill = q('remote-gauge-fill');
     gFill.style.width = Math.max(0, Math.min(100, rem.battery)) + '%';
     gFill.style.background = rem.battery <= 15 ? 'var(--red)' : rem.battery <= 30 ? 'var(--cand)' : 'var(--green)';
-    if (readRow && readVal) {
-      readRow.hidden = !rem.batteryUpdatedAt;
-      readVal.textContent = rem.batteryUpdatedAt ? new Date(rem.batteryUpdatedAt).toLocaleString() : '';
-    }
-    q('remote-model-val').textContent = rem.model ? rem.model.replace(/^LGE\s*/i, '') : t('metrics.remote.name', 'Magic Remote');
-    q('remote-fw-val').textContent = rem.firmware || '—';
-    if (q('remote-fw-row')) q('remote-fw-row').hidden = !rem.firmware;
+    // Seen on hovering over the drawing. System info has the rest.
+    const name = [t('metrics.remote.name', 'Magic Remote'), remoteModel(rem)].filter(Boolean).join(' ');
+    if (q('remote-name').textContent !== name) q('remote-name').textContent = name;
+    // The body it has, as the Remote tab draws it: plain where the model is not known.
+    const year = Number((/MR(\d\d)/i.exec(rem.model) || [])[1]);
+    q('remote-art').setAttribute('class', 'meter-device ' + (year >= 18 && year <= 20 ? 'classic'
+      : year >= 21 && year <= 24 ? 'pad' : year >= 25 && year <= 26 ? 'compact' : 'generic'));
     if (q('remote-signal-row')) {
       q('remote-signal-row').hidden = !rem.signal;
       if (rem.signal) {
@@ -304,16 +373,22 @@ function renderRemoteBattery(rem) {
       rPill.textContent = isConn ? t('metrics.remote.connected', 'Connected') : t('metrics.remote.standby', 'Standby');
       rPill.title = rem.mac ? t('metrics.remote.bluetooth', 'Bluetooth: {address}', { address: rem.mac }) + ' · ' + (isConn ? t('metrics.remote.connected', 'Connected') : t('metrics.remote.standby', 'Standby')) : '';
     }
-    q('remoteblock').title = [rem.model || t('metrics.remote.name', 'Magic Remote'),
-      rem.firmware ? t('metrics.remote.firmware', 'Firmware: {version}', { version: rem.firmware }) : '',
-      rem.mac ? t('metrics.remote.bluetooth', 'Bluetooth: {address}', { address: rem.mac }) : ''].filter(Boolean).join(' · ');
   } else {
     q('remoteblock').hidden = true;
-    if (readRow && readVal) {
-      readRow.hidden = true;
-      readVal.textContent = '';
-    }
   }
+}
+
+// The screens behind the drawn one: one for every 10 Hz, always over the same
+// depth, so a faster rate stands closer together.
+function refreshFrames(hz) {
+  const n = Math.max(1, Math.round(hz / 10));
+  const dx = 54 / n, dy = 28.8 / n;
+  let path = '';
+  for (let i = 1; i <= n; i++) {
+    path += 'M' + (22 + dx * i).toFixed(1) + ' ' + (32 - dy * (i - 2)).toFixed(1) +
+      'v' + (-2 * dy).toFixed(1) + 'l63 33.6v44l' + (-dx).toFixed(1) + ' ' + (-dy).toFixed(1);
+  }
+  return path;
 }
 
 async function tick() {
@@ -335,7 +410,7 @@ async function tick() {
     renderKeyboardHint(d);
     glowNoteStats(d);
     const hk = hdmiKey(d);
-    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiLoaded) loadHdmi();
+    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiViewOpen()) loadHdmi();
     lastHdmiKey = hk;
 
     const model = (d.device && d.device.model) || '';
@@ -425,13 +500,14 @@ async function tick() {
       const clock12Val = getLease('clockHour12', d.clockHour12);
       const clock12Now = clock12Val !== undefined ? clock12Val : d.clockHour12;
       setClock12(clock12Now === true);
-      lastArOff = d.alwaysReadyOff;
+      const pendingStart = getLease('alwaysReadyOffStart', d.alwaysReadyOff?.start);
+      lastArOff = pendingStart ? standbyWindow(parseInt(pendingStart, 10)) : d.alwaysReadyOff;
       const arLeased = getLease('alwaysReady', d.alwaysReady);
       const arVal = arLeased !== undefined ? arLeased : d.alwaysReady;
       advPill('ar', 'btn_ar', arVal);
       const arsVal = getLease('alwaysReadyScreen', d.alwaysReadyScreen);
       advPill('ars', 'btn_ars', arsVal !== undefined ? arsVal : d.alwaysReadyScreen);
-      arOffRow(arVal ? d.alwaysReadyOff : undefined);
+      arOffRow(arVal ? lastArOff : undefined);
       const nrRow = q('row-nightlyrefresh');
       if (nrRow) {
         const nrSupported = typeof d.nightlyRefresh === 'boolean';
@@ -444,6 +520,7 @@ async function tick() {
       powerTimerRows(d.powerTimers);
       const wolVal = getLease('wakeOnLan', d.wakeOnLan);
       advPill('wol', 'btn_wol', wolVal !== undefined ? wolVal : d.wakeOnLan);
+      renderStandbyPreview();
       advPill('clock12', 'btn_clock12', clock12Now);
       if (typeof clock12Now === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.clockHour12 !== clock12Now) {
         homeStatus.clockHour12 = clock12Now;
@@ -459,7 +536,7 @@ async function tick() {
       advPill('standby', 'lt_standby', sbVal !== undefined ? sbVal : lights.standby);
       const ltLogoVal = getLease('logoLight', lights.logo);
       advPill('logolight', 'lt_logo', lights.hasLogo ? (ltLogoVal !== undefined ? ltLogoVal : lights.logo) : undefined);
-      if (q('adv-display')) q('adv-display').hidden = d.lgLogo === undefined && d.clockHour12 === undefined;
+      if (q('adv-display')) q('adv-display').hidden = d.clockHour12 === undefined;
       if (q('adv-lights')) q('adv-lights').hidden = lights.standby === undefined && !lights.hasLogo;
       const pc = d.piccapCapture;
       const pcVal = getLease('piccap', pc ? pc.running : undefined);
@@ -481,10 +558,11 @@ async function tick() {
       if (typeof syncAdvSubTabs === 'function') syncAdvSubTabs();
       if (q('tl-cur')) {
         q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
+        if (activeTab === 'settingspanel' && settingsBarChoice) refreshSettingsPreviewTime();
       }
 
       q('ds-cur').textContent = picModeName(pic);
-      if (q('snd-cur')) q('snd-cur').textContent = d.audio_output || '';
+      if (q('snd-cur')) q('snd-cur').textContent = soundOutputLabel(d.sound?.output_raw, d.audio_output || '');
     }
 
     renderRemoteBattery(d.remote);
@@ -510,6 +588,7 @@ async function tick() {
     const modeBadge = modeName ? `<span class="stream-mode stream-pic">${esc(modeName)}</span>` : '';
     const resStr = d.signal ? `<span class="stream-mode">${esc(d.signal)}</span>` : '';
     lastInputNames = d.inputs || {};
+    if (typeof inputsPortStats === 'function') inputsPortStats(d);
 
     const primList = [drBadge, resStr, modeBadge].filter(Boolean);
     q('stream-primary').innerHTML = primList.length ? primList.join('') : '';
@@ -554,18 +633,20 @@ async function tick() {
     row('cpu', d.load + '<small>%</small>', d.load, cores, 85);
 
     lastMemTotalMb = d.mem.total ? d.mem.total / 1024 : 0;
-    const mu = d.mem.total ? 100 * (d.mem.total - d.mem.avail) / d.mem.total : 0;
+    const mu = d.mem.total ? 100 * (d.mem.total - d.mem.avail) / d.mem.total : NaN;
+    q('row-mem').hidden = !d.mem.total;
     row('mem', mu.toFixed(0) + '<small>%</small>', mu,
         mb(d.mem.total - d.mem.avail) + ' / ' + mb(d.mem.total) + ' MB', 90);
 
-    const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : 0;
+    const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : NaN;
+    q('row-swap').hidden = !d.swap.total;
     row('swap', su.toFixed(0) + '<small>%</small>', su,
         mb(d.swap.total - d.swap.free) + ' / ' + mb(d.swap.total) + ' MB' +
-        (d.swap.backing ? ' ' + d.swap.backing : ''), 101);
+        (d.swap.backing ? ' ' + d.swap.backing : ''));
 
     // Wired sets report no wlan0; hide rather than showing a blank signal.
     q('row-net').hidden = !(d.wifi || d.net);
-    const rx = d.net ? (d.net.rx / 1024) : 0, tx = d.net ? (d.net.tx / 1024) : 0;
+    const rx = d.net && Number.isFinite(d.net.rx) ? d.net.rx / 1024 : NaN, tx = d.net ? (d.net.tx / 1024) : 0;
     /* Totals are per-interface and come from whichever link the rate was
        measured on, so a Wi-Fi set reads its own counters, not a dormant eth0. */
     const nt = d.netTotal;
@@ -576,8 +657,10 @@ async function tick() {
     else if (d.wifiPercent) netParts.push(t('metrics.sys.signalPercent', 'Signal {percent}%', { percent: d.wifiPercent }));
     if (tx > 0) netParts.push(t('metrics.net.up', '{rate} kB/s up', { rate: tx.toFixed(0) }));
     if (nt) netParts.push('↓ ' + bytes(nt.rx) + ' ↑ ' + bytes(nt.tx));
-    row('net', rx.toFixed(0) + '<small>kB/s</small>', Math.min(100, rx / 20),
-        netParts.join('  ·  ') || t('metrics.net.connected', 'Connected'), 101);
+    row('net', rx.toFixed(0) + '<small>kB/s</small>', rx,
+        netParts.join('  ·  ') || t('metrics.net.connected', 'Connected'));
+    recordOverview(lastOk, d.load, mu, su, rx);
+    drawOverview();
 
     // System info: what the TV is, what it runs and how it is connected.
     if (typeof sysinfoStats === 'function') sysinfoStats(d);
@@ -585,7 +668,10 @@ async function tick() {
     /* The ambient sensor is a reading rather than panel wear, so it stays on
        the System tab while the panel figures live with the protections. */
     if (q('refreshblock')) q('refreshblock').hidden = !d.screen_refresh_hz;
-    if (d.screen_refresh_hz && q('refresh-hz')) q('refresh-hz').textContent = d.screen_refresh_hz;
+    if (d.screen_refresh_hz && q('refresh-hz')) {
+      q('refresh-hz').textContent = d.screen_refresh_hz;
+      q('refresh-frames').setAttribute('d', refreshFrames(d.screen_refresh_hz));
+    }
     const lux = d.lightSensor;
     if (q('luxblock')) q('luxblock').hidden = !lux;
     if (lux && q('lux')) {
@@ -606,8 +692,10 @@ async function tick() {
     }
     /* Flash wear is independent of panel type, but the counters do not exist
        on webOS 3.x - drop the cells rather than print "unknown" twice. */
-    const wear_ = !(d.capabilities && d.capabilities.emmcWear === false) && !(d.emmc && d.emmc.wear === 'unknown');
+    const wear_ = !(d.capabilities && d.capabilities.emmcWear === false) &&
+      !!(d.emmc && d.emmc.wear && d.emmc.wear !== 'unknown');
     q('flash-row').hidden = !wear_;
+    q('meter-storage').hidden = !st_ && !wear_;
     if (wear_) {
       const wear = (d.emmc && d.emmc.wear) || '';
       q('flash-wear').textContent = wear.replace('-', '–') || '—';
@@ -636,16 +724,17 @@ async function tick() {
     muted = mLeased !== undefined ? mLeased : !!d.muted;
     if (!volDragging) {
       // A sound system's own level over ARC (Show the sound system's volume): shown in
-      // place of the TV's count, which setting a level would move instead, so it is stepped.
+      // place of the TV's count, which setting a level would move instead, so it is stepped
+      // unless the server can set the sound system's own.
       // It is null until the sound system reports one: no level is shown then.
-      const followed = d.sound_system_volume !== undefined;
-      const system = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
+      const {followed, system} = dashboardVolumeSource(d);
       volumeUnknown = followed && system === null;
-      const vLeased = followed ? undefined : getLease('volume', d.volume);
-      const v = followed ? system || 0 : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
+      const vLeased = followed && !d.sound_system_direct ? undefined : getLease('volume', followed ? system : d.volume);
+      const v = vLeased !== undefined ? vLeased : followed ? system || 0 : (typeof d.volume === 'number' ? d.volume : 0);
       // The server says how the volume can be changed: set, stepped (a
       // receiver on HDMI ARC/eARC takes only up and down), or not at all.
-      const ctl = followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
+      volumeDirect = followed && d.sound_system_direct === true;
+      const ctl = volumeDirect ? 'level' : followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
       const level = ctl === 'level';
       const settling = Date.now() < volSettleUntil;
       /* On HDMI ARC the slider sets the TV's own level, which a receiver that
@@ -671,6 +760,7 @@ async function tick() {
       // support mute"), and passed on where up and down are.
       if (q('mute')) q('mute').disabled = ctl === 'none' || settling;
       if (q('vol-fill')) q('vol-fill').style.width = (level ? v : 0) + '%';
+      q('vol').title = volumeUnknown ? t('ctl.volumeExternal', 'The volume is set on the sound device') : '';
       q('vol').textContent = muted ? t('ctl.muted', 'MUTED') : level || system !== null ? v : '—';
       if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', muted);
       const hdrVol = q('hdr-vol'), hdrVolVal = q('hdr-vol-val'), hdrVolFill = q('hdr-vol-fill');
@@ -689,11 +779,8 @@ async function tick() {
 
     if (d.inputs && !q('inputs').dataset.built) {
       const inKeys = Object.keys(d.inputs);
-      const totalInputs = inKeys.length + 1;
-      const liveTvClass = (totalInputs % 2 !== 0) ? ' class="span-center"' : '';
-      q('inputs').innerHTML = inKeys.map(k =>
-        `<button id="in_${esc(k)}" onclick="sendCommand('input','${jsq(k)}')"><span class="lbl" title="${esc(d.inputs[k])}">${esc(d.inputs[k])}</span></button>`).join('') +
-        `<button id="in_livetv"${liveTvClass} onclick="sendCommand('input','livetv')"><span class="lbl" title="${esc(t('ctl.liveTv', 'Live TV'))}">${esc(t('ctl.liveTv', 'Live TV'))}</span></button>`;
+      q('inputs').innerHTML = inKeys.map(k => controlSourceButton(k, d.inputs[k], false)).join('') +
+        controlSourceButton('livetv', t('ctl.liveTv', 'Live TV'), inKeys.length % 2 === 0);
       q('inputs').dataset.built = '1';
     }
 
@@ -723,6 +810,7 @@ async function tick() {
       for (let b of inBtns) {
         const isCur = b.id === 'in_' + activeApp;
         b.classList.toggle('on', isCur);
+        if (b.getAttribute('aria-pressed') !== String(isCur)) b.setAttribute('aria-pressed', String(isCur));
         if (isCur) {
           if (q('currapp-lbl')) q('currapp-lbl').textContent = b.textContent;
           foundInBtn = true;
@@ -737,6 +825,7 @@ async function tick() {
       const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
       for (let b of inBtns) {
         b.classList.toggle('on', false);
+        b.setAttribute('aria-pressed', 'false');
       }
     }
 
@@ -849,7 +938,7 @@ async function tick() {
       const soRaw = { external_optical: 'optical', internal: 'tv_speaker' }[d.sound.output_raw] || d.sound.output_raw || '';
       const soLeased = getLease('soundOutput', soRaw);
       const curSo = soLeased !== undefined ? soLeased : soRaw;
-      if (q('soundout-lbl') && !soLeased) q('soundout-lbl').textContent = (d.sound.output || d.sound.output_raw || '').toUpperCase();
+      if (q('soundout-lbl') && !soLeased) q('soundout-lbl').textContent = soundOutputLabel(soRaw, d.sound.output || d.sound.output_raw || '').toUpperCase();
       // Bluetooth only with an audio device connected: without one the TV
       // opens its own pairing prompt and falls back to the speakers.
       const noBt = d.sound.bt_audio === false;

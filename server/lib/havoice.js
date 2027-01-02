@@ -43,6 +43,7 @@
 var fs = require('fs');
 var net = require('net');
 var path = require('path');
+var crypto = require('crypto');
 var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
@@ -76,6 +77,14 @@ var FOLLOW_UP_MS = 60000;
 var followUpMs = FOLLOW_UP_MS;
 var conversation = null;   // { id, pipeline, at } of the last answer
 var LEVEL_EVERY_MS = 120;
+// No state lasts longer than this: the card is gone 20 s after an answer at the latest
+// (lib/voicecard). What was said is then cleared.
+var CLEAR_MS = 30000;
+var clearMs = CLEAR_MS;
+var clearTimer = null;
+var ASK_S = 60;
+var askModule = null;
+var asked = null;   // { id, address } of the question up
 // The remote's microphone link comes up only around a press when the remote
 // has slept: until it does, startStreaming answers "fail to find voice device"
 // (errorCode 2000). It is asked again every MIC_RETRY_MS while the key is
@@ -132,6 +141,10 @@ function init(opts) {
   micRetryMs = typeof opts.micRetryMs === 'number' ? opts.micRetryMs : MIC_RETRY_MS;
   keys = opts.remoteKeys || null;
   tvSpeaker = opts.tvSpeaker || null;
+  askModule = opts.ask || null;
+  asked = null;
+  clearMs = typeof opts.clearMs === 'number' ? opts.clearMs : CLEAR_MS;
+  clearTimeout(clearTimer);
   settingsFile = opts.stateDir ? path.join(opts.stateDir, 'havoice.json') : '';
   nativeFn = typeof opts.native === 'function' ? opts.native : function () { return false; };
   watchMicFn = typeof opts.watchMic === 'function' ? opts.watchMic : function () {};
@@ -148,6 +161,14 @@ function init(opts) {
 // webOS 11: the button is read while the switch is on and voice can work there.
 function start() {
   if (nativeFn()) watchMicFn(readSettings().mic && available());
+  // The address set up before voice asked about one (see addressAllowed) goes on as it was.
+  var st = readSettings();
+  if (settingsFile && st.address === null) {
+    st.address = addressNow();
+    try { writeSettings(st); } catch (e) { console.error('havoice: could not save the settings: ' + e.message); }
+  }
+  // What was said before a restart.
+  if (available()) forget();
 }
 
 /*
@@ -184,12 +205,65 @@ function available() {
  * microphone button did before the Voice switch set it ({ action } as
  * lib/remotekeys keeps it: null for LG's own, '' for nothing, or an id).
  */
+/*
+ * address, the Home Assistant address voice may go to. Anyone who can use the
+ * dashboard can change where Home Assistant is, and what is said at the TV
+ * would go there: so at the first press after a change the TV asks, and voice
+ * waits until someone there allows it with the remote.
+ */
+function addressNow() { return ha && ha.address ? String(ha.address() || '') : ''; }
+function addressAllowed() {
+  var was = readSettings().address;
+  return was === null || was === addressNow();
+}
+
+function askAddress(cb) {
+  function no(text) { cb({ ok: false, error: text }); }
+  var address = addressNow();
+  if (asked) return no(msg('srv.haVoice.askFirst', 'Answer the question on the TV, then try again.'));
+  if (!askModule) return no('not ready');
+  if (askModule.busy()) return no(msg('srv.sideload.busy', 'Something else is being asked on the TV. Answer it, then try again.'));
+  var id = 'voice-' + crypto.randomBytes(8).toString('hex');
+  asked = { id: id, address: address };
+  askModule.ask({
+    id: id,
+    title: msg('srv.haVoice.askTitle', 'Send voice requests to this Home Assistant?'),
+    message: msg('srv.haVoice.askMessage', '{address} is new. What you say with the microphone button goes there, so allow it only if you set it up.',
+                 { address: address.replace(/^https?:\/\/(?:[^\/@]*@)?/i, '').replace(/\/.*$/, '') }),
+    options: [
+      { id: 'allow', label: msg('srv.sideload.allow', 'Allow') },
+      { id: 'refuse', label: msg('srv.sideload.refuse', 'Don\'t allow') }
+    ],
+    focus: 1,
+    keyDelay: 2,
+    timeout: ASK_S
+  }, function (r) {
+    if ((!r || !r.ok) && asked && asked.id === id) asked = null;
+  }, { remoteOnly: true });
+  console.log('havoice: asking on the TV about a new Home Assistant address');
+  no(msg('srv.haVoice.askFirst', 'Answer the question on the TV, then try again.'));
+}
+
+// The end of a question (lib/ask.js); true when it was this one's.
+function onAskEvent(ev) {
+  if (!asked || !ev || ev.id !== asked.id) return false;
+  var address = asked.address;
+  asked = null;
+  var yes = ev.event_type === 'answer' && ev.choice === 'allow';
+  console.log('havoice: the new address was ' + (yes ? '' : 'not ') + 'allowed on the TV');
+  if (!yes) return true;
+  var st = readSettings();
+  st.address = address;
+  try { writeSettings(st); } catch (e) { console.error('havoice: could not save the settings: ' + e.message); }
+  return true;
+}
+
 var MEDIA_PLAYER_ID = /^media_player\.[a-z0-9_]+$/;
 var THIS_TV = 'tv';
 function speakerId(v) { return typeof v === 'string' && (v === THIS_TV || MEDIA_PLAYER_ID.test(v)); }
 
 function readSettings() {
-  var out = { pipeline: '', mediaPlayer: '', briefCard: false, before: null, hasBefore: false, mic: false };
+  var out = { pipeline: '', mediaPlayer: '', briefCard: false, before: null, hasBefore: false, mic: false, address: null };
   if (!settingsFile) return out;
   try {
     var j = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
@@ -197,6 +271,7 @@ function readSettings() {
     if (j && speakerId(j.mediaPlayer)) out.mediaPlayer = j.mediaPlayer;
     if (j && typeof j.briefCard === 'boolean') out.briefCard = j.briefCard;
     out.mic = !!(j && j.mic === true);
+    if (j && typeof j.address === 'string') out.address = j.address;
     if (j && j.before && Object.prototype.hasOwnProperty.call(j.before, 'action')) {
       out.hasBefore = true;
       out.before = typeof j.before.action === 'string' ? j.before.action : null;
@@ -212,6 +287,7 @@ function writeSettings(v) {
   if (v.briefCard) out.briefCard = true;
   if (v.hasBefore) out.before = { action: v.before };
   if (v.mic) out.mic = true;
+  if (v.address !== null) out.address = v.address;
   var tmp = settingsFile + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(out));
   fs.renameSync(tmp, settingsFile);
@@ -385,6 +461,19 @@ function setBriefCard(brief, cb) {
 function show(state) {
   state.at = Date.now();
   latest = state;
+  clearTimeout(clearTimer);
+  clearTimer = setTimeout(forget, clearMs);
+  if (clearTimer.unref) clearTimer.unref();
+  write(state);
+}
+
+// Nothing of what was said or answered stays on the TV. With no state the card does not open for it.
+function forget() {
+  latest = null;
+  write({});
+}
+
+function write(state) {
   // webOS 11: the overlay asks for it (cardState()); there is no filter to follow glasshouse.voice.
   if (nativeFn()) return;
   pending = state;
@@ -396,7 +485,7 @@ function show(state) {
   configs[VOICE_KEY] = next;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function () {
     writing = false;
-    if (pending) show(pending);
+    if (pending) write(pending);
   });
 }
 
@@ -419,10 +508,24 @@ function levelOf(buf) {
  * The key went down: listening starts, and the speech goes to Home Assistant.
  * press is the filter's count, to match the release. cb({ ok, error }).
  */
+// Whether a button is set to voice: the microphone opens for nothing else.
+function switchedOn() {
+  if (nativeFn()) return readSettings().mic;
+  return !!(keys && keys.haVoiceKeys && keys.haVoiceKeys().length);
+}
+
 function press(n, cb) {
   cb = cb || function () {};
-  if (!available()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
+  if (!available() || !switchedOn()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
   if (session && session.press === n) return cb({ ok: true });
+  if (!addressAllowed()) {
+    stopSession();
+    return askAddress(function (r) {
+      // The card is up already, but on webOS 11, where it opens for a press that was taken.
+      if (!nativeFn()) show({ state: 'error', session: ++sessionNo, heard: '', reply: r.error });
+      cb(r);
+    });
+  }
   stopSession();
   // A reply still being spoken stops for the next question.
   if (tvSpeaker) tvSpeaker.stop();
@@ -488,13 +591,13 @@ function micKey(down) {
 }
 
 /*
- * webOS 11: whether the Remote tab has the AI button opening something. That
- * press is answered from the log (lib/remotekeys), so voice leaves it alone
- * rather than both happening. Set to nothing, LG's assistant is off and voice
- * still listens.
+ * webOS 11: whether the Remote tab has the microphone (AI) button opening
+ * something. That press is handled by the native key filter (lib/remotekeys),
+ * so voice leaves it alone rather than both happening. Set to nothing, LG's
+ * assistant is off and voice still listens. Checks legacy 'ai' as fallback.
  */
 function micElsewhere() {
-  return !!(nativeFn() && keys && keys.keyAction && keys.keyAction('ai'));
+  return !!(nativeFn() && keys && keys.keyAction && (keys.keyAction('voice') || keys.keyAction('ai')));
 }
 
 // webOS 11: whether the switch has the microphone button listening, which keeps LG's voice input running.
@@ -712,11 +815,16 @@ function stopListening(s) {
 }
 
 // The answer Home Assistant gives, as its own Assist would say it.
+/*
+ * The reply for the card, less the directions some voices read from it, such
+ * as ElevenLabs' [laughs] or [speaks softly]: one to three lower-case words in
+ * square brackets. The speech is made by Home Assistant and keeps them.
+ */
 function speechOf(data) {
   var r = data && data.intent_output && data.intent_output.response;
   var speech = r && r.speech;
   var text = speech && ((speech.plain && speech.plain.speech) || (speech.ssml && speech.ssml.speech));
-  return typeof text === 'string' ? text.trim() : '';
+  return typeof text === 'string' ? text.replace(/\[[a-z]+(?: [a-z]+){0,2}\]\s*/g, '').trim() : '';
 }
 
 function pipelineEvent(s, ev) {
@@ -834,6 +942,7 @@ module.exports = {
   micKey: micKey,
   micOn: micOn,
   cardState: cardState,
+  onAskEvent: onAskEvent,
   available: available,
   supported: supported,
   status: status,

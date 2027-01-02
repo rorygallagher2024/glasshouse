@@ -6,9 +6,11 @@ Install, update and remove apps, and stop the ones you don't use from taking up 
 
 ### Manage applications
 
-See every app you installed, with its size. **Launch** opens it on the TV and **Uninstall** removes it.
+See which apps are installed and which were running when the list loaded. Filter a long list by name, publisher or app ID. When the TV reports app sizes, choose **Largest first** to see what takes up the most space.
 
-![Manage applications, listing each installed app with its size and Launch and Uninstall buttons](../screenshots/apps-manage.png)
+Choose **Launch** (the play button on phones) to open an app on the TV. The bin button asks for confirmation before removing the app and its data.
+
+![Sample library with app sizes, running indicators and the Largest first option](../screenshots/apps-manage.png)
 
 LG's built-in apps can't be uninstalled, but you can [hide them](home/lg-home.md#hide-home-screen-system-apps).
 
@@ -47,7 +49,7 @@ Install an `.ipk` file from a link or from your computer.
 ![Install app from a URL or file while it is off, with the button that turns it on](../screenshots/apps-sideload.png)
 
 > [!WARNING]
-> An app from outside the catalog can do anything on the TV, so this is off until you switch it on.
+> An app from outside the catalog can do anything on the TV, so this is off until you switch it on. The TV then asks, and you allow it there with the remote.
 
 ## Background
 
@@ -82,6 +84,22 @@ Stop services most people don't need, such as LG's voice control, usage reports 
     With **Voice Control & Microphone** off, holding the Settings button can pause before Settings opens. A short press still opens it at once.
 
 ## Network
+
+### VPN for apps
+
+Give an app a VPN that is on whenever the app is on screen. YouTube can use one VPN and Jellyfin another. This needs [GlassTunnel VPN](https://github.com/Nougat00/GlassTunnel-VPN), a separate app for WireGuard and AmneziaWG. The section appears once it is installed.
+
+1. Press **Add .conf files**. A page of GlassTunnel VPN's opens, where you pick the files from your VPN provider or your own server. You can pick several at once.
+2. Under the profiles, choose an app and its profile. **All other apps** sets one for everything else on the TV.
+3. The TV app has the same under **Apps → VPN for apps**. **Add .conf files** shows a code there to scan with your phone.
+4. For a server at home, open GlassTunnel VPN on the TV, choose the profile's **Only these addresses** and enter the server's address, such as `192.168.50.10`, or its network, `192.168.50.0/24`. That VPN is then on for every app, without choosing one here, and the rest of the TV's traffic stays outside it. Before GlassTunnel VPN 1.2.0 this was called **Networks**, and the profile still had to be chosen for an app.
+
+??? note "Good to know about VPNs"
+
+    - One VPN for all traffic is used at a time, that of the app on screen. Anything other apps load in the background goes through it too.
+    - VPNs limited to some addresses work beside each other and beside one for all traffic, so one app can reach servers in several homes. The homes need different addresses. Each can be disconnected in GlassTunnel VPN.
+    - A VPN for all traffic stays on for five minutes after you go back to the Home screen. It goes off at once when you open an app without one. In standby every VPN is off.
+    - GlassTunnel VPN keeps the files and the keys in them. Glasshouse never sees them, and they aren't in its backup.
 
 ### DNS app configuration
 

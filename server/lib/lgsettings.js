@@ -19,7 +19,8 @@
  *
  * unless: another key in the same category that, where the TV has it, takes
  * this row's place - a C2 keeps one Deep Colour for the input on screen, and
- * still reports the per-port keys a B8 uses, set to off and unused.
+ * still reports the per-port keys a B8 uses, set to off and unused. Colour
+ * temperature is the exception: see temperatureList.
  *
  * Choices and ranges differ between TVs - a B8 has six sound modes where a C2
  * has eight - so each is narrowed to what the TV's settings service describes
@@ -94,14 +95,14 @@ function band(at, id, title, desc) {
 }
 
 // The languages LG lists for subtitles, each by its own name.
-var LANGUAGES = { alb: 'Shqip', ara: 'العربية', arm: 'Հայերեն', aze: 'Azərbaycan', baq: 'Euskara', bel: 'Беларуская', bos: 'Bosanski',
-  bul: 'Български', cat: 'Català', ces: 'Čeština', cym: 'Cymraeg', cze: 'Čeština', dan: 'Dansk', deu: 'Deutsch', dut: 'Nederlands',
+var LANGUAGES = { alb: 'Shqip', ara: '\u0627\u0644\u0639\u0631\u0628\u064a\u0629', arm: '\u0540\u0561\u0575\u0565\u0580\u0565\u0576', aze: 'Az\u0259rbaycan', baq: 'Euskara', bel: '\u0411\u0435\u043b\u0430\u0440\u0443\u0441\u043a\u0430\u044f', bos: 'Bosanski',
+  bul: '\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438', cat: 'Català', ces: '\u010ce\u0161tina', cym: 'Cymraeg', cze: '\u010ce\u0161tina', dan: 'Dansk', deu: 'Deutsch', dut: 'Nederlands',
   eng: 'English', est: 'Eesti', eus: 'Euskara', fin: 'Suomi', fra: 'Français', fre: 'Français', ger: 'Deutsch', gla: 'Gàidhlig',
-  gle: 'Gaeilge', glg: 'Galego', gre: 'Ελληνικά', heb: 'עברית', hrv: 'Hrvatski', hun: 'Magyar', ice: 'Íslenska', ita: 'Italiano',
-  kaz: 'Қазақша', kor: '한국어', lav: 'Latviešu', lit: 'Lietuvių', mac: 'Македонски', may: 'Melayu', nld: 'Nederlands', nor: 'Norsk',
-  pol: 'Polski', por: 'Português', ron: 'Română', rum: 'Română', rus: 'Русский', scc: 'Srpski', scr: 'Hrvatski', slk: 'Slovenčina',
-  slo: 'Slovenčina', slv: 'Slovenščina', spa: 'Español', sqi: 'Shqip', srp: 'Srpski', swe: 'Svenska', tha: 'ไทย', tur: 'Türkçe',
-  ukr: 'Українська', uzb: 'Oʻzbekcha', vie: 'Tiếng Việt', wel: 'Cymraeg' };
+  gle: 'Gaeilge', glg: 'Galego', gre: '\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac', heb: '\u05e2\u05d1\u05e8\u05d9\u05ea', hrv: 'Hrvatski', hun: 'Magyar', ice: 'Íslenska', ita: 'Italiano',
+  kaz: '\u049a\u0430\u0437\u0430\u049b\u0448\u0430', kor: '\ud55c\uad6d\uc5b4', lav: 'Latvie\u0161u', lit: 'Lietuvi\u0173', mac: '\u041c\u0430\u043a\u0435\u0434\u043e\u043d\u0441\u043a\u0438', may: 'Melayu', nld: 'Nederlands', nor: 'Norsk',
+  pol: 'Polski', por: 'Português', ron: 'Român\u0103', rum: 'Român\u0103', rus: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439', scc: 'Srpski', scr: 'Hrvatski', slk: 'Sloven\u010dina',
+  slo: 'Sloven\u010dina', slv: 'Sloven\u0161\u010dina', spa: 'Español', sqi: 'Shqip', srp: 'Srpski', swe: 'Svenska', tha: '\u0e44\u0e17\u0e22', tur: 'Türkçe',
+  ukr: '\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430', uzb: 'O\u02bbzbekcha', vie: 'Ti\u1ebfng Vi\u1ec7t', wel: 'Cymraeg' };
 function languageName(code) { return LANGUAGES.hasOwnProperty(code) ? LANGUAGES[code] : String(code); }
 
 // LG's ads and promotions. Each is 'on' when the ads show; the names and
@@ -230,10 +231,10 @@ var ROWS = [
     desc: msg('srv.lgs.soundOutputDigital.desc', 'The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio.') },
   { id: 'supportATMOS', section: 'sound', category: 'sound', key: 'supportATMOS', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.supportATMOS', 'Dolby Atmos'),
-    desc: msg('srv.lgs.supportATMOS.desc', 'Enables Dolby Atmos processing for the TV’s built-in speakers.') },
+    desc: msg('srv.lgs.supportATMOS.desc', 'Enables Dolby Atmos processing for the TV\u2019s built-in speakers.') },
   // Factory defaults read back as "0", but LG's Settings app writes numbers
   // (webOS 4.4.3 and 9.2.2) and webOS 9 audiooutputd (libumi) calls
-  // pbnjson::JValue::asNumber<int>() — strings are rejected and applied as 0.
+  // pbnjson::JValue::asNumber<int>() - strings are rejected and applied as 0.
   { id: 'audioBalance', section: 'sound', category: 'sound', key: 'audioBalance', type: 'number', min: -50, max: 50,
     title: msg('srv.lgs.audioBalance', 'Balance'),
     desc: msg('srv.lgs.audioBalance.desc', 'Between the left and right TV speakers, and only those. At 0 both play at the same level.') },
@@ -259,7 +260,7 @@ var ROWS = [
       { value: 'flat', label: msg('srv.lgs.magicSpaceSound.flat', 'Flat') }
     ],
     title: msg('srv.lgs.magicSpaceSound', 'Acoustic tuning'),
-    desc: msg('srv.lgs.magicSpaceSound.desc', 'Selects the room-tuned sound profile from LG’s One Touch Sound Tuning or AI Acoustic Tuning.') },
+    desc: msg('srv.lgs.magicSpaceSound.desc', 'Selects the room-tuned sound profile from LG\u2019s One Touch Sound Tuning or AI Acoustic Tuning.') },
   { id: 'tvSetupConfiguration', group: 'tuning', section: 'sound', category: 'sound', key: 'tvSetupConfiguration', type: 'choice', hideable: true,
     choices: [
       { value: 'stand', label: msg('srv.lgs.tvSetupConfiguration.stand', 'Stand') },
@@ -296,7 +297,7 @@ var ROWS = [
     desc: msg('srv.lgs.digitalAudioPriority.desc', 'Preferred audio format for digital broadcast channels carrying more than one track.') },
   { id: 'soundModeSync', group: 'tuning', section: 'sound', category: 'sound', key: 'soundModeSync', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.soundModeSync', 'TV Sound Mode Share'),
-    desc: msg('srv.lgs.soundModeSync.desc', 'Applies the TV’s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC.') },
+    desc: msg('srv.lgs.soundModeSync.desc', 'Applies the TV\u2019s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC.') },
   { id: 'lgSoundSync', group: 'tuning', section: 'sound', category: 'sound', key: 'lgSoundSync', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.lgSoundSync', 'LG Sound Sync'),
     desc: msg('srv.lgs.lgSoundSync.desc', 'Lets the TV remote control the volume of a compatible LG soundbar connected over optical.') },
@@ -313,7 +314,7 @@ var ROWS = [
 
   { id: 'avSyncBypass', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncBypass', on: 'on', off: 'off',
     title: msg('srv.lgs.avSyncBypass', 'AV sync bypass'),
-    desc: msg('srv.lgs.avSyncBypass.desc', 'Sends audio without the TV’s lip-sync delay. Useful when a soundbar, receiver or external amp adds its own delay; may leave TV speakers slightly ahead of the picture. LG calls this Bypass.') },
+    desc: msg('srv.lgs.avSyncBypass.desc', 'Sends audio without the TV\u2019s lip-sync delay. Useful when a soundbar, receiver or external amp adds its own delay; may leave TV speakers slightly ahead of the picture. LG calls this Bypass.') },
   { id: 'avSync', group: 'avsync', section: 'sound', category: 'sound', key: 'avSync', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.avSync', 'AV sync adjustment'),
     desc: msg('srv.lgs.avSync.desc', 'Enables manual lip-sync delay adjustments for the current input.') },
@@ -429,7 +430,7 @@ var ROWS = [
   picture({ id: 'colorTemperature', group: 'colour', key: 'colorTemperature', type: 'number', min: -50, max: 50, track: 'temperature',
     title: msg('srv.lgs.colorTemperature', 'Colour temperature'),
     desc: msg('srv.lgs.colorTemperature.desc', 'From warm, which is yellower, to cool, which is bluer. Filmmaker Mode starts at Warm 50.') }),
-  // The same setting as a list, on TVs older than the slider.
+  // The list LG's menu has under White balance on older TVs (see temperatureList).
   picture({ id: 'whiteBalanceColorTemperature', group: 'colour', key: 'whiteBalanceColorTemperature', type: 'choice', unless: 'colorTemperature',
     choices: [
       { value: 'cool', label: msg('srv.lgs.wbTemperature.cool', 'Cool') },
@@ -721,7 +722,7 @@ var ROWS = [
       { value: '8', label: msg('srv.lgs.autoPowerOff.h8', '8 hours') }
     ],
     title: msg('srv.lgs.autoPowerOff', 'Auto power off'),
-    desc: msg('srv.lgs.autoPowerOff.desc', 'LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before.') },
+    desc: msg('srv.lgs.autoPowerOff.desc', 'LG\u2019s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before.') },
 
   // LG keeps these two under names that say otherwise: the On Timer's is
   // called 2 hours on every TV, and is 2 on a B8 and 4 on a C2.
@@ -736,7 +737,7 @@ var ROWS = [
   // on, so a page leaves it out until then. Screen zoom is newer than webOS 4.
   { id: 'audioGuidance', section: 'accessibility', category: 'option', key: 'audioGuidance', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.audioGuidance', 'Audio guidance'),
-    desc: msg('srv.lgs.audioGuidance.desc', 'The TV speaks the names of LG’s menus and settings as you move through them.') },
+    desc: msg('srv.lgs.audioGuidance.desc', 'The TV speaks the names of LG\u2019s menus and settings as you move through them.') },
   { id: 'audioGuidanceSpeed', section: 'accessibility', category: 'option', key: 'audioGuidanceSpeed', type: 'choice', hideable: true, needs: 'audioGuidance',
     choices: [
       { value: 'verySlow', label: msg('srv.lgs.audioGuidance.verySlow', 'Very slow') },
@@ -761,13 +762,13 @@ var ROWS = [
   { id: 'audioDescriptionVolume', section: 'accessibility', category: 'sound', key: 'audioDescriptionVolume', type: 'number', min: -15, max: 15, store: 'string',
     hideable: true, needs: 'audioDescription',
     title: msg('srv.lgs.audioDescriptionVolume', 'Audio description volume'),
-    desc: msg('srv.lgs.audioDescriptionVolume.desc', 'How loud the description is beside the programme’s own sound.') },
+    desc: msg('srv.lgs.audioDescriptionVolume.desc', 'How loud the description is beside the programme\u2019s own sound.') },
   { id: 'highContrast', section: 'accessibility', category: 'option', key: 'highContrast', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.highContrast', 'High contrast'),
-    desc: msg('srv.lgs.highContrast.desc', 'Makes the text in LG’s own menus stand out more.') },
+    desc: msg('srv.lgs.highContrast.desc', 'Makes the text in LG\u2019s own menus stand out more.') },
   { id: 'screenZoom', section: 'accessibility', category: 'option', key: 'screenMagnification', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.screenZoom', 'Screen zoom'),
-    desc: msg('srv.lgs.screenZoom.desc', 'Enlarges everything on the TV’s screen. Hold the Home button on the remote to move around, change the size or stop.') },
+    desc: msg('srv.lgs.screenZoom.desc', 'Enlarges everything on the TV\u2019s screen. Hold the Home button on the remote to move around, change the size or stop.') },
 
   // Subtitles on the TV's own channels. LG lists the languages by code, and
   // each country's TV has its own set, so a TV offers those it describes.
@@ -790,7 +791,7 @@ var ROWS = [
   // onByUser and offByUser where the TV offers them (a C2) and on and off
   // where it does not (a B8). LG describes neither of the other two.
   { id: 'hbbTv', section: 'hbbtv', category: 'option', key: 'hbbTV', on: 'on', off: 'off', byUser: true, hideable: true,
-    title: msg('srv.lgs.hbbTv', 'Broadcasters’ online services'),
+    title: msg('srv.lgs.hbbTv', 'Broadcasters\u2019 online services'),
     desc: msg('srv.lgs.hbbTv.desc', 'Lets a TV channel load its own pages from the internet, such as its catch-up service or red button. LG calls this HbbTV.') },
   { id: 'hbbTvDnt', section: 'hbbtv', category: 'option', key: 'hbbTvDnt', on: 'on', off: 'off',
     title: msg('srv.lgs.hbbTvDnt', 'Ask broadcasters not to track'),
@@ -840,6 +841,8 @@ var lunaCached = null;
 var clearLunaCache = null;
 /** @type {typeof import('./telemetry').masterVolume | null} */
 var masterVolume = null;
+var webosMajor = 0;
+var expectEnergySavingFn = function () {};
 var heldFile = null;
 
 function init(opts) {
@@ -847,6 +850,8 @@ function init(opts) {
   lunaCached = opts.lunaCached;
   clearLunaCache = opts.clearLunaCache;
   masterVolume = opts.masterVolume || null;
+  webosMajor = parseInt(opts.webosVersion, 10) || 0;
+  expectEnergySavingFn = typeof opts.expectEnergySaving === 'function' ? opts.expectEnergySaving : function () {};
   heldFile = path.join(opts.stateDir || '/var/lib/tvweb', 'lgsettings-held.json');
 }
 
@@ -1123,6 +1128,24 @@ function ofColourSystem(r, v, cs) {
   return cs && typeof v[cs] === 'string' ? v[cs] : v;
 }
 
+/*
+ * webOS 4 and 5 keep two colour temperatures, the slider and the list under
+ * White balance, and report both as visible in every picture mode. LG's menu
+ * has the list in these modes and the slider in the others. The modes are the
+ * ones LG's Settings app names on a B8 (webOS 4.4.3); a CX (webOS 5) has the
+ * list in Game as well (#3133). A C2 (webOS 9.2.2) still reports the list, but
+ * its menu has only the slider.
+ */
+var LIST_MODES = ['expert1', 'expert2', 'cinema', 'photo', 'hdrExternal', 'hdrCinema', 'dolbyHdrCinema', 'dolbyHdrDarkAmazon',
+  'dolbyHdrCinemaBright', 'technicolorHdrCinema', 'technicolor', 'hdrTechnicolor', 'technicolorHdrTechnicolor'];
+var LIST_MODES_BY_WEBOS = { 4: LIST_MODES, 5: LIST_MODES.concat(['game', 'hdrGame']) };
+
+// Whether the list takes the slider's place for the picture on screen.
+function temperatureList(store, descs) {
+  var list = descs && descs.whiteBalanceColorTemperature;
+  return !!(list && list.visible) && (LIST_MODES_BY_WEBOS[webosMajor] || []).indexOf(store.pictureMode) !== -1;
+}
+
 // Every row in a section the TV has, with its value now, and the dimension LG
 // reports for each category: the game input and genre the game rows belong to,
 // and the input, picture mode and dynamic range the picture rows belong to.
@@ -1146,32 +1169,41 @@ function collect(section, cb, ttl, descTtl, only) {
   var colourSystem = null;
   var codes = null;
   var appId = null;
-  var i = 0;
-  if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; next(); });
-  else next();
-  function next() {
-    if (!only && i >= stores.length && sections.indexOf('picture') !== -1 && codes === null) {
+  if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; startStores(); });
+  else startStores();
+
+  function startStores() {
+    if (!stores.length) return afterStores();
+    var remaining = stores.length;
+    stores.forEach(function (store) {
+      readStore(store, function () {
+        if (--remaining === 0) afterStores();
+      });
+    });
+  }
+
+  function afterStores() {
+    if (!only && sections.indexOf('picture') !== -1 && codes === null) {
       // A code value method's points are listed for the mastering level.
       var method = values.picture && values.picture.whiteBalanceMethod;
       if (WB_POINTS[method] && WB_POINTS[method].code) {
-        return codeLevels(WB_POINTS[method], ttl, function (list) { codes = list || false; next(); });
+        return codeLevels(WB_POINTS[method], ttl, function (list) { codes = list || false; afterStores(); });
       }
     }
-    if (i >= stores.length) {
-      // Video Range kept for each colour system needs the one on screen.
-      var split = rows.some(function (r) {
-        var v = (values[storeOf(r)] || {})[r.key];
-        return r.perColourSystem && v && typeof v === 'object';
-      });
-      if (!split) return finish();
-      return colourSystemNow(ttl, function (cs) { colourSystem = cs; finish(); });
-    }
-    readStore();
+    // Video Range kept for each colour system needs the one on screen.
+    var split = rows.some(function (r) {
+      var v = (values[storeOf(r)] || {})[r.key];
+      return r.perColourSystem && v && typeof v === 'object';
+    });
+    if (!split) return finish();
+    return colourSystemNow(ttl, function (cs) { colourSystem = cs; finish(); });
   }
 
   function finish() {
     var out = [];
+    var listed = temperatureList(values.picture || {}, descs.picture);
     rows.forEach(function (r) {
+      if (listed && r.id === 'colorTemperature') return;
       if (r.type === 'points' || r.type === 'pointsData') return;
       var store = values[storeOf(r)] || {};
       var v = r.at === undefined ? ofColourSystem(r, store[r.key], colourSystem) : bandsOf(store)[r.at];
@@ -1179,7 +1211,7 @@ function collect(section, cb, ttl, descTtl, only) {
       // an app's Video Range, which LG keeps for each colour system, where
       // the colour system on screen is not known.
       if (v === undefined || v === null || typeof v === 'object') return;
-      if (r.unless && store[r.unless] !== undefined) return;
+      if (r.unless && store[r.unless] !== undefined && !(listed && r.id === 'whiteBalanceColorTemperature')) return;
       var desc = descs[storeOf(r)] && descs[storeOf(r)][r.key];
       if (r.hideable && desc && !desc.visible) return;
       // A key the TV keeps but does not describe, where it describes the
@@ -1203,12 +1235,11 @@ function collect(section, cb, ttl, descTtl, only) {
     enrichSoundOutput(out, function () { cb({ ok: true, rows: out, dimensions: dims }); });
   }
 
-  function readStore() {
-    var store = stores[i++];
+  function readStore(store, done) {
     var own = rows.filter(function (r) { return storeOf(r) === store; });
     var cat = own[0].category;
     var perApp = own[0].perApp;
-    if (perApp && !appId) return next();
+    if (perApp && !appId) return done();
     // LG's own Settings app asks for a perApp key by name, with the app; a
     // key the TV lacks fails the call but leaves the others in its answer.
     var ask = perApp ? { category: cat, app_id: appId, keys: own.map(function (r) { return r.key; }) } : { category: cat };
@@ -1217,30 +1248,47 @@ function collect(section, cb, ttl, descTtl, only) {
       if (res && res.dimension && !perApp) dims[cat] = res.dimension;
       var keys = own.map(function (r) { return r.key; })
                     .filter(function (k) { return values[store][k] !== undefined; });
-      if (!keys.length) return next();
-      if (cat !== 'sound' || perApp) return describeStore(store, cat, perApp, keys);
+      if (!keys.length) return done();
+      if (cat !== 'sound' || perApp) return maybeDescribe(store, cat, perApp, own, keys, done);
       // The sound category read whole can lag a change: a G5 on webOS 10.3
       // reported Digital Sound Output as auto there and passThrough when the
-      // key was named. Only keys the whole read returned are named, so no TV
-      // is asked for one it lacks.
-      lunaCached('com.webos.service.settings/getSystemSettings', { category: cat, keys: keys }, ttl, function (now) {
-        var current = (now && now.returnValue !== false && now.settings) || {};
-        keys.forEach(function (k) { if (current[k] !== undefined) values[store][k] = current[k]; });
-        describeStore(store, cat, perApp, keys);
+      // key was named. On a C2 (webOS 10.3.1, #1118), naming soundOutputDigital
+      // alongside other sound keys disagreed with LG's menu (passThrough vs
+      // pcm), while naming it alone matched the menu. Only keys the whole read
+      // returned are named, so no TV is asked for one it lacks.
+      var batches = [];
+      var sharedKeys = keys.filter(function (k) { return k !== 'soundOutputDigital'; });
+      if (sharedKeys.length) batches.push(sharedKeys);
+      if (keys.indexOf('soundOutputDigital') !== -1) batches.push(['soundOutputDigital']);
+      var left = batches.length;
+      batches.forEach(function (batch) {
+        lunaCached('com.webos.service.settings/getSystemSettings', { category: cat, keys: batch }, ttl, function (now) {
+          var current = (now && now.returnValue !== false && now.settings) || {};
+          batch.forEach(function (k) { if (current[k] !== undefined) values[store][k] = current[k]; });
+          if (--left === 0) maybeDescribe(store, cat, perApp, own, keys, done);
+        });
       });
     });
   }
 
+  function maybeDescribe(store, cat, perApp, own, keys, done) {
+    var present = own.filter(function (r) { return values[store][r.key] !== undefined; });
+    var needsDesc = (store === 'picture' && sections.indexOf('picture') !== -1) ||
+      present.some(function (r) { return r.hideable || r.greyable || r.choices || r.type === 'number'; });
+    if (!needsDesc) return done();
+    describeStore(store, cat, perApp, keys, done);
+  }
+
   // The values a choice or number may take on this TV, and whether it can
   // be changed now, which follows the input on screen.
-  function describeStore(store, cat, perApp, keys) {
+  function describeStore(store, cat, perApp, keys, done) {
     var describeAsk = { category: cat, keys: keys };
     if (perApp) describeAsk.app_id = appId;
     lunaCached('com.webos.service.settings/getSystemSettingDesc', describeAsk, descTtl, function (d) {
       descs[store] = {};
       ((d && d.results) || []).forEach(function (x) { descs[store][x.key] = describe(x); });
-      if (store !== 'picture' || only) return next();
-      readFactory(keys);
+      if (store !== 'picture' || only) return done();
+      readFactory(keys, done);
     });
   }
 
@@ -1251,15 +1299,15 @@ function collect(section, cb, ttl, descTtl, only) {
    * default for come back in errorKey, with returnValue false and the others
    * still in settings, so the answer is used whatever returnValue says.
    */
-  function readFactory(keys) {
+  function readFactory(keys, done) {
     var own = keys.filter(function (k) {
       return ROWS.some(function (r) { return r.key === k && r.section === 'picture' && r.modified && !r.perApp; });
     });
-    if (!own.length) return next();
+    if (!own.length) return done();
     lunaCached('com.webos.service.settings/getSystemSettingFactoryValue', { category: 'picture', keys: own }, descTtl, function (f) {
       var got = f && f.settings && typeof f.settings === 'object' ? f.settings : {};
       own.forEach(function (k) { if (got[k] !== undefined) factory[k] = got[k]; });
-      next();
+      done();
     });
   }
 }
@@ -1299,14 +1347,14 @@ function wowcastProgress(status) {
   // While a request starts, LG can report only the address it is trying.
   if (device.state === 'connecting' || device.state === 'registering' ||
       (device.p2pRequesting && Object.keys(device).length === 1)) {
-    return msg('audio.bt.connectWait', 'Connecting to {name}…', { name: 'LG WOWCAST' });
+    return msg('audio.bt.connectWait', 'Connecting to {name}\u2026', { name: 'LG WOWCAST' });
   }
   return '';
 }
 
 function wowcastReason(status, device, value) {
   if (status && status.returnValue === true) {
-    if (!device) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG’s Sound Out settings.');
+    if (!device) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG\u2019s Sound Out settings.');
     if (status.connectable === false && typeof status.reason === 'string' && status.reason.trim()) {
       return status.reason.trim();
     }
@@ -1420,7 +1468,7 @@ function set(id, value, cb) {
   if (r.type === 'points') return setPoint(r, value, cb);
   var inactive = { ok: false, error: r.section === 'picture' || r.section === 'aiPicture'
     ? msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
-    : msg('lgs.inactive', 'Not available with the TV’s current input or sound output.') };
+    : msg('lgs.inactive', 'Not available with the TV\u2019s current input or sound output.') };
   if (id === 'soundOutput' && names.wowcastOutput(value)) return selectWowcast();
   if (!r.perApp) return check({ category: r.category, keys: [r.key] });
   foregroundApp(0, function (appId) {
@@ -1504,6 +1552,7 @@ function set(id, value, cb) {
 
   // A perApp row is written as LG's app writes it, for the app on screen.
   function write(settings) {
+    if (r.key === 'energySaving') expectEnergySavingFn();
     var payload = { category: r.category, settings: settings };
     if (r.perApp) payload.current_app = true;
     luna('com.webos.service.settings/setSystemSettings', payload, finishWrite);
@@ -1603,7 +1652,7 @@ function resetPicture(cb) {
       }
       var isf = now.isfMode && typeof now.isfMode === 'object' ? now.isfMode : null;
       if (isf && typeof isf[mode] === 'string' && isf[mode] !== 'none') {
-        return cb({ ok: false, error: msg('srv.lgs.resetIsf', 'This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu.') });
+        return cb({ ok: false, error: msg('srv.lgs.resetIsf', 'This picture mode is locked by an ISF calibration. Reset it from LG\u2019s own Picture menu.') });
       }
       var dimension = { input: dim.input, pictureMode: mode };
       if (typeof dim._3dStatus === 'string') dimension._3dStatus = dim._3dStatus;
@@ -1652,7 +1701,7 @@ function resetWhiteBalance(cb) {
       }
       var isf = now.isfMode && typeof now.isfMode === 'object' ? now.isfMode : null;
       if (isf && typeof isf[mode] === 'string' && isf[mode] !== 'none') {
-        return cb({ ok: false, error: msg('srv.lgs.resetIsf', 'This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu.') });
+        return cb({ ok: false, error: msg('srv.lgs.resetIsf', 'This picture mode is locked by an ISF calibration. Reset it from LG\u2019s own Picture menu.') });
       }
       // keyListForCopyWb is kept without a dimension, so it is asked for on its own.
       luna('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['keyListForCopyWb'] }, function (got) {
@@ -1719,5 +1768,7 @@ module.exports = {
   resetPicture: resetPicture,
   resetWhiteBalance: resetWhiteBalance,
   reapply: reapply,
+  rowValue: rowValue,
+  temperatureList: temperatureList,
   ROWS: ROWS
 };

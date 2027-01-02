@@ -38,6 +38,10 @@ Down take bigger steps, and OK or Back finish.
 The **TV & Radio** tab opens the guide, finds channels by name, country and picture
 quality, and adds, removes and reorders them. See
 [Choosing channels](../../dashboard/iptv/channels.md).
+The **Timeshift** row shows **Off**, **On demand** or **Always**, as
+[on the web dashboard](tv-radio.md#timeshift). Pressing **OK** steps
+through them in that order. With **Always**, tuner channels use **On demand** by
+themselves.
 
 ### Audio capabilities
 
@@ -54,7 +58,7 @@ nothing.
 Opening the TV app on a fresh install starts an on-screen setup wizard that immediately shows a QR code and address for the web dashboard on your home network (users who want the dashboard closed to the network can set `"host": "127.0.0.1"` in `config.json`), alongside a quick remote-driven flow:
 
 1. **Welcome & QR code**: Scan the QR code to jump straight to the full web dashboard on your phone, or press **Get started** to continue on the TV.
-2. **Recommended setup**: Choose between applying Glasshouse's recommended settings for your TV's webOS version (on webOS 4–10: Glasshouse Bar, Glasshouse Input bar, Glasshouse Settings, Tracking & ads off, the Clock screen saver, and Stay connected when off where Always-on is supported; on webOS 11 and older webOS: Tracking & ads off, Clock screen saver, and Stay connected when off where supported) or keeping LG's defaults to decide later. Skipped automatically if you have already customised Glasshouse via the web dashboard, and also shown as a dismissible checklist card on the web dashboard for fresh installs.
+2. **Recommended setup**: Choose between applying Glasshouse's recommended settings for your TV's webOS version (on webOS 4–11: Glasshouse Bar, Glasshouse Input bar, Glasshouse Settings, Tracking & ads off, the Clock screen saver, and Stay connected when off where Always-on is supported; on older webOS: Tracking & ads off, Clock screen saver, and Stay connected when off where supported) or keeping LG's defaults to decide later. Skipped automatically if you have already customised Glasshouse via the web dashboard, and also shown as a dismissible checklist card on the web dashboard for fresh installs.
 3. **Stay connected when off**: On TVs with Always-on support (webOS 7+), shown if Recommended setup was skipped or declined, defaulting to **Yes, keep it connected** so Glasshouse and Home Assistant remain reachable with the screen off.
 4. **Home Assistant**: Optionally connect your TV to Home Assistant via MQTT by scanning a one-time phone link.
 5. **Ready to go**: Review your setup alongside the web dashboard QR code and open the dashboard.

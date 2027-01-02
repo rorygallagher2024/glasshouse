@@ -1,4 +1,4 @@
-// The Metrics tab's Connections view. HDMI: the four ports, then each input with a device
+// The Inputs tab's Connections view. HDMI: the four ports, then each input with a device
 // on it in detail: the mode it sends, how much of the link that takes, what
 // the two ends agreed on, and how clean the link has been, from /api/hdmi's
 // link (lib/hdmilink.js) and the picture's format from the stats. USB: each
@@ -8,8 +8,8 @@ let hdmiTimer = null;
 let hdmiFormat = null;
 
 function hdmiViewOpen() {
-  return !document.hidden && typeof activeTab !== 'undefined' && activeTab === 'metrics' &&
-    typeof metricsSubView !== 'undefined' && metricsSubView === 'hdmi';
+  return !document.hidden && typeof activeTab !== 'undefined' && activeTab === 'inputs' &&
+    typeof inputsTopView !== 'undefined' && inputsTopView === 'connections';
 }
 
 function hdmiViewChanged() {
@@ -96,7 +96,7 @@ function hdmiLinkCard(i, now) {
     (l.locked && l.width ? '<div class="perf-big num">' + l.width + ' × ' + l.height + (l.refreshHz ? ' <small>' + l.refreshHz + ' Hz</small>' : '') + '</div>' : '') +
     '</div><span class="pill ' + state[0] + '">' + esc(state[1]) + '</span></div>';
   if (!l.locked) {
-    return '<div class="perf-card hdmi-card asleep">' + head +
+    return '<div class="perf-card perf-wide hdmi-card asleep">' + head +
       '<div class="hdmi-sub">' + esc(t('metrics.hdmiv.asleepNote', 'A device is connected to this cable but is not sending a picture: it may be switched off, asleep, or showing nothing until it is chosen.')) + '</div></div>';
   }
   const fmt = i.active && hdmiFormat ? hdmiFormat : null;
@@ -153,18 +153,19 @@ function renderHdmiLinks(d) {
   const box = q('hdmi-links');
   if (!box) return;
   const now = Date.now();
-  const withLink = (d.inputs || []).filter(i => i.link).sort((a, b) =>
-    (b.active - a.active) || ((b.link.locked ? 1 : 0) - (a.link.locked ? 1 : 0)) || (a.port - b.port));
-  // Open technical details stay open across refreshes.
-  const open = {};
-  box.querySelectorAll('.hdmi-card').forEach(c => { const dt = c.querySelector('details'); if (dt && dt.open) open[c.getAttribute('data-port')] = true; });
-  box.innerHTML = withLink.length
-    ? withLink.map(i => hdmiLinkCard(i, now).replace('class="perf-card', 'data-port="' + i.port + '" class="perf-card')).join('')
-    : '<div class="perf-card perf-wide hdmi-card"><div class="hdmi-sub">' + esc((d.inputs || []).some(i => i.signal)
-      // Older drivers (a C9 on webOS 4) give the mode alone, on the ports above.
+  const selected = d.inputs.find(i => i.link && i.port === selectedHdmiPort);
+  const previous = box.querySelector('details');
+  const same = previous && box.dataset.port === String(selectedHdmiPort);
+  const focused = same && previous.contains(document.activeElement);
+  const open = same && previous.open;
+  box.dataset.port = String(selectedHdmiPort);
+  box.innerHTML = selected ? hdmiLinkCard(selected, now)
+    : '<div class="perf-card perf-wide hdmi-card"><div class="hdmi-sub">' + esc(d.inputs.some(i => i.signal)
       ? t('metrics.hdmiv.modeOnly', 'This TV reports only the mode each input sends, shown on its port above.')
       : t('metrics.hdmiv.none', 'No device on any HDMI input is switched on.')) + '</div></div>';
-  box.querySelectorAll('.hdmi-card').forEach(c => { if (open[c.getAttribute('data-port')]) { const dt = c.querySelector('details'); if (dt) dt.open = true; } });
+  const details = box.querySelector('details');
+  if (details && open) details.open = true;
+  if (details && focused) details.querySelector('summary').focus({preventScroll:true});
 }
 
 function usbKind(kind) {
@@ -184,32 +185,95 @@ function usbDevice(d) {
   const kind = usbKind(d.kind);
   const badges = [d.name ? kind : null, speed, d.milliamps ? t('metrics.usb.draw', 'Up to {n} mA', { n: d.milliamps }) : null].filter(Boolean);
   return '<div class="pl" title="' + esc(d.maker || '') + '">' + esc(d.name || kind) + '</div>' +
-    '<div class="pbadges">' + badges.map(b => '<span class="hdmi-badge">' + esc(b) + '</span>').join('') + '</div>';
+    '<div class="pbadges">' + badges.map(b => esc(b)).join(' · ') + '</div>';
 }
 
-const USB_JACK = '<svg class="port-jack" viewBox="0 0 26 13" width="22" height="11" aria-hidden="true">' +
-  '<rect x="2" y="1" width="22" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5" y="3.5" width="16" height="3" fill="currentColor"/></svg>';
+const USB_JACK = `<svg class="socket-art port-jack" viewBox="0 0 80 38" aria-hidden="true" fill="none" stroke="currentColor">
+    <rect x="2" y="3" width="76" height="32" rx="3" stroke-width="1.8"/>
+    <rect x="6" y="7" width="68" height="24" rx="1" opacity=".5"/>
+    <path d="M11 10H69V20H11Z"/><path d="M17 18H64" stroke-width="4" stroke-dasharray="7 6"/>
+  </svg>`;
 
 function usbCard(n, on, devices) {
   const state = on === null ? '' : on ? t('metrics.usb.powerOn', 'Power on') : t('metrics.usb.powerOff', 'Power off');
-  // A light in a socket is not seen, so one with power is never faded as if unused.
-  return '<div class="port ' + (on || devices.length ? 'seen' : 'empty') + '">' +
-    '<div class="ptop"><span class="pn num">' + (n || '') + '</span><div class="pstatus-wrap">' + USB_JACK + '<span class="pst">' + esc(state) + '</span></div></div>' +
-    (devices.length ? devices.map(usbDevice).join('') : '<div class="pl empty">' + esc(t('metrics.usb.none', 'No device seen')) + '</div>') +
-    '</div>';
+  return '<div class="port ' + (devices.length ? 'seen' : 'empty') + '">' + USB_JACK +
+    '<span class="socket-label" translate="no">USB' + (n ? ' ' + esc(String(n)) : '') + '</span>' +
+    (devices.length ? devices.map(usbDevice).join('') : '<span>' + esc(t('metrics.usb.none', 'No device seen')) + '</span>') +
+    (state ? '<span class="usb-power">' + esc(state) + '</span>' : '') + '</div>';
 }
 
 // Where the sockets can't be told apart only the devices are listed, and nothing at all without one.
+let usbGridHtml = '';
 function renderUsb(d) {
   const cards = d.sockets.map(s => usbCard(s.n, s.on, s.devices)).concat(d.devices.map(x => usbCard(null, null, [x])));
   q('usbblock').hidden = !cards.length;
-  q('usb-grid').innerHTML = cards.join('');
+  const grid = q('usb-grid');
+  const html = cards.join('');
+  if (html === usbGridHtml) return;
+  const previous = Array.from(grid.children, el => el.classList.contains('empty'));
+  usbGridHtml = html;
+  grid.innerHTML = html;
+  Array.from(grid.children).forEach((el, index) => {
+    if (previous[index] && el.classList.contains('seen')) el.classList.add('attached');
+  });
+}
+
+/*
+ * The drives the TV can eject, under the names it has for them, which are not
+ * always the ones their cards show. Once ejected a drive is off the TV's list
+ * but still in its socket, so it stays here as safe to remove until unplugged.
+ */
+let usbDrives = [], usbDrivesHtml = '', usbEjects = {}, usbDrivesIn = 0, usbEjected = 0;
+function readDrives(d) {
+  const drivesIn = d.sockets.reduce((all, s) => all.concat(s.devices), d.devices).filter(x => x.kind === 'drive').length;
+  const listed = d.drives || [];
+  const gone = usbDrives.filter(x => (usbEjects[x.id] === 'done' ? drivesIn >= usbDrivesIn : usbEjects[x.id] === 'busy') && !listed.some(l => l.id === x.id));
+  // One the TV lists again was plugged back in.
+  for (const x of listed) if (usbEjects[x.id] === 'done') delete usbEjects[x.id];
+  usbDrivesIn = drivesIn;
+  usbDrives = listed.concat(gone);
+  renderDrives();
+}
+
+function renderDrives() {
+  const box = q('usb-drives');
+  const focused = document.activeElement && document.activeElement.dataset.drive;
+  const html = usbDrives.map(d => {
+    const state = usbEjects[d.id];
+    const said = state === 'done' ? t('inputs.bar.ejected', 'Safe to remove') : state === 'failed' ? t('inputs.bar.ejectFailed', 'Could not eject') : '';
+    return '<div class="prot-row"><div class="prot-main"><div class="prot-title" id="usb-drive-' + esc(d.id) + '">' + esc(d.name) + '</div>' +
+      (said ? '<div class="prot-desc' + (state === 'failed' ? ' row-err' : '') + '" role="status">' + esc(said) + '</div>' : '') + '</div>' +
+      (state === 'done' ? '' : '<div class="prot-status"><button type="button" class="pill" data-drive="' + esc(d.id) + '" aria-describedby="usb-drive-' + esc(d.id) + '" onclick="ejectUsb(this.dataset.drive)">' +
+        esc(state === 'busy' ? t('inputs.bar.ejecting', 'Ejecting\u2026') : t('inputs.bar.eject', 'Eject')) + '</button></div>') + '</div>';
+  }).join('');
+  if (html === usbDrivesHtml) return;
+  usbDrivesHtml = html;
+  box.innerHTML = html;
+  const again = focused && box.querySelector('[data-drive="' + focused + '"]');
+  if (again) again.focus({ preventScroll: true });
+}
+
+async function ejectUsb(id) {
+  if (usbEjects[id] === 'busy') return;
+  usbEjects[id] = 'busy';
+  renderDrives();
+  let ok = false;
+  try {
+    const r = await fetch(api('/api/usb/eject'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    ok = (await r.json()).ok === true;
+  } catch (e) { /* said below */ }
+  // A list asked for before this answer still has the drive.
+  usbEjected++;
+  usbEjects[id] = ok ? 'done' : 'failed';
+  renderDrives();
 }
 
 async function loadUsb() {
+  const ejected = usbEjected;
   try {
     const r = await fetch(api('/api/usb'), { cache: 'no-store' });
     const d = await r.json();
     if (d.ok) renderUsb(d);
+    if (d.ok && ejected === usbEjected) readDrives(d);
   } catch (e) { /* the HDMI ports above say when the TV can't be reached */ }
 }

@@ -40,6 +40,7 @@ function renderUsbPower(mode) {
   const row = q('row-usbpower'), sel = q('sel_usbpower');
   if (!row || !sel) return;
   row.hidden = mode === undefined;
+  q('usb-power-link').hidden = row.hidden;
   // Not under an open list.
   if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
 }
@@ -218,6 +219,7 @@ function applyOptimistic(action, value) {
     const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
     for (let b of inBtns) {
       const matches = b.id === 'in_' + inp;
+      b.setAttribute('aria-pressed', String(matches));
       b.classList.toggle('on', matches);
       if (matches && q('currapp-lbl')) q('currapp-lbl').textContent = b.textContent;
     }
@@ -230,7 +232,10 @@ function applyOptimistic(action, value) {
     const appId = String(value);
     setLease('input', appId);
     const inBtns = q('inputs') ? q('inputs').querySelectorAll('button') : [];
-    for (let b of inBtns) b.classList.toggle('on', false);
+    for (let b of inBtns) {
+      b.classList.toggle('on', false);
+      b.setAttribute('aria-pressed', 'false');
+    }
     const appBtns = q('apps') ? q('apps').querySelectorAll('button') : [];
     for (let b of appBtns) {
       const matches = b.id === 'app_' + appId.replace(/[^a-zA-Z0-9_-]/g, '_') || b.id === 'app_com_webos_app_' + appId;
@@ -260,6 +265,9 @@ function applyOptimistic(action, value) {
     setLease('alwaysReady', on);
     advPill('ar', 'btn_ar', on);
     arOffRow(on ? lastArOff : undefined);
+  } else if (action === 'alwaysReadyOffStart') {
+    lastArOff = standbyWindow(value);
+    setLease(action, lastArOff.start);
   } else if (action === 'alwaysReadyScreen') {
     const on = value === 'on' || value === true;
     setLease('alwaysReadyScreen', on);
@@ -314,6 +322,7 @@ function applyOptimistic(action, value) {
     setLease('deviceScans', on);
     advPill('devscans', 'btn_devscans', on);
   }
+  if (['alwaysReady', 'alwaysReadyScreen', 'alwaysReadyOffStart', 'quickBoot', 'wakeOnLan'].includes(action)) renderStandbyPreview();
 }
 
 // Tracks what the TV's field has actually received so far, so each keystroke
@@ -361,14 +370,18 @@ function renderKeyboardRoute(method) {
 }
 
 // Backspace in a box that is already empty has nothing of the box's to delete.
-// Left alone, nothing is sent, and the page's own Backspace shortcut (the TV's
-// Back key) stays out of it: YouTube leaves its search on a Back. Deleting the
-// last character is unaffected: the box is not empty yet when the key goes down.
-// The TV's own field cannot be read, so this is judged by the box alone.
+// Stop the event so the page's own Backspace shortcut (the TV's Back key)
+// stays out of it (YouTube leaves its search on a Back), and forward a single
+// character deletion through sendText instead so text already on the TV can
+// still be erased after Enter cleared the box.
 function kbIgnoreBackspaceInEmptyBox(event) {
   if (event.key !== 'Backspace' || event.isComposing || event.target.value !== '') return;
   event.preventDefault();
   event.stopPropagation();
+  kbSend('sendText', { text: '', replace: 1 }).then(function (r) {
+    if (r && r.ok) renderKeyboardRoute(r.method);
+    else if (r && r.method === 'none') renderKeyboardRoute('none');
+  });
 }
 
 // Sends what changed in the box. full, the whole box, asks the server to pick
@@ -451,7 +464,7 @@ async function sendCommand(action, value, btn, again) {
   try {
     const r = await fetch(api('/api/control'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, value })
+      body: JSON.stringify({ action: action === 'volume' && volumeDirect ? 'soundSystemVolume' : action, value })
     });
     setBusy(true, 'rx');
     const j = await r.json();
@@ -630,6 +643,8 @@ function initBacklightSlider() {
   });
 }
 
+// The slider is a soundbar's own level, set over the network.
+let volumeDirect = false;
 let volDragging = false;
 let volActive = false;
 // While a sound output change settles: the server answers once the TV has

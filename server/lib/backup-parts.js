@@ -32,6 +32,8 @@ var screensavers = null;
 var apps = null;
 /** @type {typeof import('./home')} */
 var home = null;
+/** @type {typeof import('./iptv')} */
+var iptv = null;
 /** @type {typeof import('./resettime')} */
 var resettime = null;
 /** @type {typeof import('./habar') | null} */
@@ -89,6 +91,12 @@ function hourValid(v) { return typeof v === 'number' && v % 1 === 0 && v >= 0 &&
  * value is not restored even though the TV offers it.
  */
 var PARTS = [
+  {
+    id: 'iptvTimeshift',
+    valid: function (v) { return !!iptv && (isBool(v) || iptv.validTimeshiftMode(v)); },
+    read: function (cb) { cb(iptv ? iptv.timeshiftMode() : undefined); },
+    write: function (v, cb) { cb(iptv.setTimeshift(isBool(v) ? { on: v } : { mode: v })); }
+  },
   lgSwitch('lgLogo', 'other', 'lgLogoDisplay', 'lgLogo'),
   {
     id: 'switchOffPicture',
@@ -395,6 +403,17 @@ var PARTS = [
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
   },
   {
+    // The sound system's overlay look on webOS 11 (the pill or the dial), kept with the remote keys.
+    id: 'overlayStyle',
+    valid: function (v) { return v === 'vertical' || v === 'dial' || v === 'dial-corner'; },
+    read: function (cb) {
+      remoteKeys.getVolumeSettings(function (r) {
+        cb(r && r.overlayStyleOffered ? (r.overlayStyle || 'vertical') : undefined);
+      });
+    },
+    write: function (v, cb) { remoteKeys.setOverlayStyle(v, cb); }
+  },
+  {
     // Whether the Remote tab is folded to the remote(s) detected: { mode: 'auto' | 'all' }.
     id: 'remoteSelection',
     action: 'remoteSelection',
@@ -480,11 +499,29 @@ var PARTS = [
     write: function (v, cb) { control('audioOutputPreference', v, cb); }
   },
   {
+    id: 'notificationSound',
+    action: 'notificationSound',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.notificationSound === true); },
+    write: function (v, cb) { control('notificationSound', v, cb); }
+  },
+  {
     id: 'muteDim',
     action: 'muteDim',
     valid: isBool,
     read: function (cb) { cb(!!config && config.muteDim === true); },
     write: function (v, cb) { control('muteDim', v, cb); }
+  },
+  {
+    // Minutes before LG's idle screen saver starts (webOS 10+: 3, 10, 20 or 30).
+    id: 'screensaverIdleTimer',
+    action: 'screensaverIdleTimer',
+    valid: function (v) { return v === 3 || v === 10 || v === 20 || v === 30; },
+    read: function (cb) {
+      if (!screensavers || typeof screensavers.readIdleTimer !== 'function') return cb(undefined);
+      screensavers.readIdleTimer(function (n) { cb(n !== null ? n : undefined); });
+    },
+    write: function (v, cb) { control('screensaverIdleTimer', v, cb); }
   },
   {
     // Minutes of screen saver before the TV switches off, 0 for never.
@@ -564,7 +601,7 @@ var PARTS = [
  * each TV; 'carried' is in a backup another way.
  */
 var NOT_CARRIED = {
-  volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
+  volume: 'action', soundSystemVolume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
   input: 'action', sendText: 'action', launch_app: 'action', launchApp: 'action', launch_url: 'action',
   launchUrl: 'action', close_app: 'action', closeApp: 'action', playback: 'action', media: 'action',
   inputType: 'choose',
@@ -577,7 +614,7 @@ var NOT_CARRIED = {
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
-  pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel',
+  pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel', picturePlace: 'panel',
   screenShift: 'panel', logoDimming: 'panel', oledProtection: 'panel', serviceMenuLock: 'panel',
   // LG's sound section, carried as lgsettings.js's rows.
   sound_output: 'carried', soundOutput: 'carried',
@@ -594,16 +631,16 @@ var NOT_CARRIED = {
   tileHiding: 'choose',
   // Rewrites LG's No Signal screen, as tile hiding rewrites its app list.
   plainNoSignal: 'choose',
-  // Screen saver entity slots and colors can be chosen per TV.
-  screensaverEntities: 'choose', screensaverColor: 'choose',
-  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
+  // Screen saver entity slots, colors, own settings and Video fallback can be chosen per TV.
+  screensaverEntities: 'choose', screensaverColor: 'choose', screensaverSettings: 'choose', screensaverVideoFallback: 'choose',
+  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setNativeKeyFilterAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', setFastFullscreen: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',
   // config.json's, in backup.js's GLASSHOUSE.
   // The adBlock part's control under its other names.
   adblock: 'carried', toggleAdBlock: 'carried',
-  updateAutoCheck: 'carried', updateAskOnTv: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
-  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setScreenGlowAllowed: 'carried', setPageBrowser: 'carried',
+  updateAutoCheck: 'carried', updateAskOnTv: 'carried', updateAutoInstall: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
+  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setPageBrowser: 'carried',
   // One of lgsettings.js's rows: carried by its section.
   lgSetting: 'carried'
 };
@@ -619,6 +656,7 @@ function init(opts) {
   screensavers = opts.screensavers;
   apps = opts.apps;
   home = opts.home || null;
+  iptv = opts.iptv || null;
   if (opts.resettime) resettime = opts.resettime;
   if (opts.habar || opts.haBar) haBar = opts.habar || opts.haBar;
   if (opts.settingsBar) settingsBar = opts.settingsBar;

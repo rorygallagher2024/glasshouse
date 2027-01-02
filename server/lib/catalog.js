@@ -278,6 +278,7 @@ function keepRevokedAddons(revoked) {
   if (JSON.stringify(m.revokedAddons || {}) === JSON.stringify(kept)) return;
   m.revokedAddons = kept;
   try { writeMeta(m); } catch (e) {}
+  if (addonsModule && addonsModule.refreshReceiver) addonsModule.refreshReceiver();
 }
 
 function installedLauncherMap() {
@@ -512,7 +513,7 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
 }
 
 function urlInstallAllowed(via) {
-  return !!(config && config.allowControl && (via || (config.apps && config.apps.sideload === true) || config.token));
+  return !!(config && config.allowControl && (via || (config.apps && config.apps.sideload === true)));
 }
 
 function list(opts, cb) {

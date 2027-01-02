@@ -48,6 +48,17 @@
         warn: stale && p.guideError ? t('tv.iptv.listings.warn', 'The provider did not answer the last time they were asked for. Glasshouse keeps trying.') : '' };
     }
 
+    // **Off**, **On demand** and **Always**, in the order OK steps through them.
+    function pauseRow(timeshift) {
+      var mode = timeshift.mode;
+      var value = mode === 'demand' ? t('home.tv.pauseOnDemand', 'On demand')
+        : mode === 'always' ? t('home.tv.pauseAlways', 'Always') : t('common.off', 'Off');
+      return { label: t('tv.iptv.pause', 'Timeshift'), value: value, cls: mode === 'off' ? 'off' : 'on',
+        act: 'iptvPause', next: mode === 'off' ? 'demand' : mode === 'demand' ? 'always' : 'off',
+        press: t('tv.press.change', 'Press OK to change'),
+        hint: t('home.tv.pauseModeDesc', 'Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only.') };
+    }
+
     function rows(d) {
       if (!d || !d.playlists) return [];
       if (!d.playlists.length) {
@@ -82,9 +93,7 @@
       });
       if (d.timeshift) {
         r.push(h.head(t('tv.iptv.head.settings', 'Settings')));
-        r.push({ label: t('tv.iptv.pause', 'Pause live channels'), value: d.timeshift.on ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.timeshift.on ? 'on' : 'off',
-          act: 'iptvPause', on: !!d.timeshift.on, press: d.timeshift.on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
-          hint: t('tv.iptv.pause.hint', 'Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.') });
+        r.push(pauseRow(d.timeshift));
         if (d.playlists.some(function (p) { return p.kind === 'xtream'; })) {
           r.push({ label: t('home.tv.tsFirstTitle', 'Start Xtream channels as MPEG-TS'), value: d.tsFirst ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.tsFirst ? 'on' : 'off',
             act: 'iptvTsFirst', on: !!d.tsFirst, press: d.tsFirst ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
@@ -111,7 +120,7 @@
           h.refetch();
         });
       } else if (r.act === 'iptvPause') {
-        h.postJson('/api/iptv/timeshift', { on: !r.on }, function (x) { if (!failed(x)) h.refetch(); });
+        h.postJson('/api/iptv/timeshift', { mode: r.next }, function (x) { if (!failed(x)) h.refetch(); });
       } else if (r.act === 'iptvTsFirst') {
         h.postJson('/api/iptv/tsfirst', { on: !r.on }, function (x) { if (!failed(x)) h.refetch(); });
       } else return false;

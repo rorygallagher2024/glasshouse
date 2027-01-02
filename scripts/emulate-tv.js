@@ -177,6 +177,11 @@ async function main() {
     fs.mkdirSync(path.join(root, d), { recursive: true });
   }
 
+  // Only the emulator has this page. Its stylesheet and controls come from the checkout.
+  const assets = path.join(root, 'var/lib/tvweb/assets');
+  fs.mkdirSync(assets, { recursive: true });
+  fs.copyFileSync(path.join(__dirname, 'dashboard-components.html'), path.join(assets, 'components.html'));
+
   if (profile.oled) {
     fs.writeFileSync(path.join(root, 'var/luna/preferences/paneltype_oled'), '');
   }
@@ -325,6 +330,7 @@ async function main() {
 
   console.log(`\n✨ TV Emulator is READY! Open these in your browser:\n`);
   console.log(`  🌐 Web Dashboard:      ${base}/`);
+  console.log(`  Dashboard components: ${base}/assets/components.html`);
   console.log(`  📺 TV App Dashboard:   ${base}/assets/dashboard.html`);
   console.log(`  🏠 Glasshouse Home:    ${base}/assets/home.html`);
   console.log(`\n  (Press Ctrl+C to stop the emulator)\n`);

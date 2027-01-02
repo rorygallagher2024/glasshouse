@@ -27,11 +27,13 @@ function Subscription(uri, payload, app, handlers) {
   closeOutput = handlers.close;
 }
 Subscription.prototype.start = Subscription.prototype.stop = function () {};
+var quiet = false; // the Sonos has stopped answering
 function source() {
   return {
     active: false, target: function () { return paired; }, hasLog: function () { return log; },
+    isReady: function () { return !!paired && !quiet; }, giveUp: function () { return true; }, watchKeys: function () {}, check: function (cb) { cb(true); }, targetChanged: function () { return false; },
     start: function (opts) { this.active = true; this.report = opts.onLevel; },
-    stop: function () { this.active = false; }
+    stop: function () { this.active = false; }, powerChanged: function () {}
   };
 }
 var lg = source(), sonos = source();
@@ -40,7 +42,7 @@ device.init({
   probe: function (done) { probes++; done(mode); },
   changed: bar.refresh, launch: launch
 });
-bar.init({cecVolume: lg, sonosVolume: sonos, device: device, subscription: Subscription,
+bar.init({cecVolume: lg, networkVolume: sonos, device: device, subscription: Subscription,
   setLevel: function (level, mute, quiet) { if (level >= 0) readings.push([level, !!mute, !!quiet]); },
   muted: function (level) { muted.push(level); },
   enabled: function () { return enabled && (log || paired || device.available()); }});
@@ -170,7 +172,10 @@ setTimeout(function () {
   assert(lg.active, 'the power gate only applies to the Linux reader');
   paired = true;
   bar.refresh();
-  assert(lg.active && !sonos.active);
+  assert(sonos.active && !lg.active, 'a Sonos that answers goes before the log');
+  quiet = true;
+  bar.refresh();
+  assert(lg.active && !sonos.active, 'the log while it does not');
   bar.stop();
   backsOff();
 }, 10001);

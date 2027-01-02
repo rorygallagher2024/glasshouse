@@ -2,7 +2,9 @@
 
 Connect the TV to [Home Assistant](https://www.home-assistant.io/), to control one from the other. The connection stays on your own network.
 
-![The two cards at the top of the Home Assistant tab, Show Home Assistant on the TV and Let Home Assistant see this TV, each listing what it gives you and saying Connected](screenshots/mqtt.png)
+![The Home Assistant tab with the TV and server connected over the API and MQTT](screenshots/mqtt.png)
+
+Select **API** to show Home Assistant on the TV, or **MQTT** to let Home Assistant control the TV. Each line opens its own settings. A solid green line means that connection is working. The MQTT line shows the TV’s connection to the broker.
 
 There are two connections, and you can use either or both:
 
@@ -83,6 +85,8 @@ This uses MQTT, a small messaging service that Home Assistant can run for you.
 2. Press **Connect**. Glasshouse restarts.
 
 The TV appears in Home Assistant a few seconds later, under **Settings → Devices & services → MQTT**. **Try it** sends a test message to the TV.
+
+To stop or start sharing the TV later, use **Connect to the broker**, then **Save & restart**. While something isn't saved, the tab says **Unsaved changes**, and **Discard** puts it back. You can open other tabs without losing it.
 
 ??? failure "It doesn't connect"
 

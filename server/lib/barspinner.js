@@ -8,7 +8,9 @@
  * Strict ES5 for node 0.12 on webOS 4.
  */
 var SPINNER = 'glasshouseBarSpinner';
-var DELAY_MS = 220;
+// Warm opens take 60-240 ms on webOS 9 and ~350 ms on webOS 4; 400 ms keeps
+// normal opens spinner-free while still showing feedback on cold/slow launches.
+var DELAY_MS = 400;
 var POLL_MS = 60;
 var MAX_MS = 12000;
 
@@ -77,25 +79,29 @@ var SPINNER_QML = [
   '        border.color: "#38FFFFFF"',
   '        x: spinner.place === "right" ? spinner.width - width - 72 * spinner.s : (spinner.width - width) / 2',
   '        y: spinner.place === "right" ? (spinner.height - height) / 2 : spinner.height - height - 120 * spinner.s',
-  '        Canvas {',
+  '        Item {',
   '            id: ring',
   '            anchors.centerIn: parent',
-  '            width: 32 * spinner.s',
-  '            height: 32 * spinner.s',
-  '            onPaint: {',
-  '                var ctx = getContext("2d");',
-  '                ctx.clearRect(0, 0, width, height);',
-  '                var cx = width / 2, cy = height / 2, r = (width / 2) - 3 * spinner.s;',
-  '                ctx.lineWidth = Math.max(2, 3 * spinner.s);',
-  '                ctx.lineCap = "round";',
-  '                ctx.strokeStyle = "rgba(255,255,255,0.22)";',
-  '                ctx.beginPath();',
-  '                ctx.arc(cx, cy, r, 0, Math.PI * 2);',
-  '                ctx.stroke();',
-  '                ctx.strokeStyle = "#FFFFFF";',
-  '                ctx.beginPath();',
-  '                ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI * 0.25);',
-  '                ctx.stroke();',
+  '            width: 2 * Math.round(14.5 * spinner.s); height: width',
+  '            property int line: Math.max(2, Math.round(3 * spinner.s))',
+  '            property color track: "#38FFFFFF"',
+  '            property color ink: "#FFFFFF"',
+  // Avoid clip: true inside RotationAnimation: rotating clipped items
+  // segfaults surface-manager on webOS 6.5.3 (OLED55C14LB, #3160).
+  '            Rectangle {',
+  '                anchors.fill: parent; radius: width / 2; color: "transparent"',
+  '                border.width: ring.line; border.color: ring.track; antialiasing: true',
+  '            }',
+  '            Repeater {',
+  '                model: 8',
+  '                Item {',
+  '                    anchors.fill: parent; rotation: -index * 18',
+  '                    Rectangle {',
+  '                        anchors.horizontalCenter: parent.horizontalCenter',
+  '                        width: ring.line; height: width; radius: width / 2',
+  '                        color: ring.ink; opacity: Math.max(0.2, 1 - index * 0.11); antialiasing: true',
+  '                    }',
+  '                }',
   '            }',
   '            RotationAnimation on rotation {',
   '                from: 0; to: 360; duration: 850',

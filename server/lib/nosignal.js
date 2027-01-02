@@ -120,6 +120,8 @@ function artBlock(indent, api, nested) {
     '    property string commandUrl: api.replace("/api/art/next", "/api/art/command") + (api.indexOf("?") === -1 ? "?" : "&") + "view=nosignal"',
     '    property string fit: "fit"',
     '    property string caption: "brief"',
+    '    property string locale: ""',
+    '    property int waits: 0',
     '    property bool started: false',
     '    property var info: null',
     '    property bool labelUp: false',
@@ -140,6 +142,18 @@ function artBlock(indent, api, nested) {
     '        glasshouseArtA.waiting = false; glasshouseArtA.opacity = 0; glasshouseArtA.source = "";',
     '        glasshouseArtB.waiting = false; glasshouseArtB.opacity = 0; glasshouseArtB.source = "";',
     '    }',
+    // As the screen saver's (assets/screensavers/art/main.qml).
+    '    function dated(i) {',
+    '        if (!i) return "";',
+    '        var p = /^(\\d{4})-(\\d\\d)-(\\d\\d)$/.exec(i.day || "");',
+    '        if (!p) return i.date || "";',
+    '        try {',
+    '            var l = locale ? Qt.locale(locale) : Qt.locale();',
+    '            var f = l.dateFormat(Locale.LongFormat).replace(/^dddd\\S*\\s*/, "").replace(/,?\\s*dddd\\S*$/, "");',
+    '            if (!/d/.test(f) || !/M/.test(f) || !/yyyy/.test(f) || /ddd/.test(f)) f = "d MMMM yyyy";',
+    '            return new Date(p[1], p[2] - 1, p[3]).toLocaleDateString(l, f);',
+    '        } catch (e) { return i.date || ""; }',
+    '    }',
     '    function later(seconds) { glasshouseArtAsk.interval = Math.max(1, seconds) * 1000; glasshouseArtAsk.restart(); }',
     '    function ask(dir) {',
     '        if (!active) return;',
@@ -153,7 +167,8 @@ function artBlock(indent, api, nested) {
     '            if (seq < 0 && typeof d.seq === "number") seq = d.seq;',
     '            if (d.fit) fit = d.fit;',
     '            if (d.caption) caption = d.caption;',
-    '            if (!d.ok || !d.image) { later(d.waiting ? 10 : 60); return; }',
+    '            if (d.locale) locale = d.locale;',
+    '            if (!d.ok || !d.image) { later(d.waiting ? (waits++ < 5 ? 3 : 10) : 60); return; }',
     '            var f = glasshouseArtA.opacity > 0.5 ? glasshouseArtB : glasshouseArtA;',
     '            f.details = d.info || null;',
     '            f.seed = Math.random() * 1000;',
@@ -171,6 +186,7 @@ function artBlock(indent, api, nested) {
     '        f.z = 2; other.z = 1;',
     '        f.opacity = 1; other.opacity = 0;',
     '        started = true;',
+    '        waits = 0;',
     '        labelUp = false;',
     '        info = f.details;',
     '        corner = (corner + 1 + Math.floor(Math.random() * 3)) % 4;',
@@ -188,6 +204,7 @@ function artBlock(indent, api, nested) {
     '            if (seq < 0) { seq = d.seq; return; }',
     '            if (d.seq === seq) return;',
     '            seq = d.seq;',
+    '            waits = 0;',
     '            glasshouseArtAsk.stop();',
     '            ask(d.dir === "prev" ? "prev" : "next");',
     '        };',
@@ -253,17 +270,17 @@ function artBlock(indent, api, nested) {
     '        Behavior on opacity { NumberAnimation { duration: 1500 } }',
     '        x: (glasshouseArt.corner % 2) ? glasshouseArt.width - width - margin : margin',
     '        y: glasshouseArt.corner >= 2 ? glasshouseArt.height - height - margin : margin',
-    '        Text { id: glasshouseArtCredit; visible: false; text: glasshouseArt.info && glasshouseArt.info.credit ? glasshouseArt.info.credit : ""; font.pixelSize: 19 * glasshouseArt.k }',
-    '        Text { id: glasshouseArtTitle; visible: false; text: glasshouseArt.info && glasshouseArt.info.title ? glasshouseArt.info.title : ""; font.pixelSize: 30 * glasshouseArt.k; font.italic: true }',
+    '        Text { textFormat: Text.PlainText; id: glasshouseArtCredit; visible: false; text: glasshouseArt.info && glasshouseArt.info.credit ? glasshouseArt.info.credit : ""; font.pixelSize: 19 * glasshouseArt.k }',
+    '        Text { textFormat: Text.PlainText; id: glasshouseArtTitle; visible: false; text: glasshouseArt.info && glasshouseArt.info.title ? glasshouseArt.info.title : ""; font.pixelSize: 30 * glasshouseArt.k; font.italic: true }',
     '        Column {',
     '            id: glasshouseArtWords',
     '            x: 22 * glasshouseArt.k',
     '            y: 16 * glasshouseArt.k',
     '            spacing: 6 * glasshouseArt.k',
-    '            Text { text: headerText.text; visible: text !== ""; color: "#8c8c8c"; font.pixelSize: 19 * glasshouseArt.k; font.capitalization: Font.AllUppercase; font.letterSpacing: 2 * glasshouseArt.k }',
-    '            Text { text: glasshouseArt.info && glasshouseArt.info.title ? glasshouseArt.info.title : ""; visible: text !== ""; width: Math.min(glasshouseArtTitle.implicitWidth + 1, 760 * glasshouseArt.k); wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; color: "#f2f2f2"; font.pixelSize: 30 * glasshouseArt.k; font.italic: true }',
-    '            Text { text: glasshouseArt.info ? [glasshouseArt.info.artist, glasshouseArt.info.date].filter(function (s) { return !!s; }).join(", ") : ""; visible: text !== ""; width: Math.min(implicitWidth, 760 * glasshouseArt.k); elide: Text.ElideRight; color: "#c8c8c8"; font.pixelSize: 24 * glasshouseArt.k }',
-    '            Text { text: glasshouseArt.info && glasshouseArt.info.credit ? glasshouseArt.info.credit : ""; visible: text !== ""; width: Math.min(glasshouseArtCredit.implicitWidth + 1, 760 * glasshouseArt.k); wrapMode: Text.WordWrap; color: "#8c8c8c"; font.pixelSize: 19 * glasshouseArt.k }',
+    '            Text { textFormat: Text.PlainText; text: headerText.text; visible: text !== ""; color: "#8c8c8c"; font.pixelSize: 19 * glasshouseArt.k; font.capitalization: Font.AllUppercase; font.letterSpacing: 2 * glasshouseArt.k }',
+    '            Text { textFormat: Text.PlainText; text: glasshouseArt.info && glasshouseArt.info.title ? glasshouseArt.info.title : ""; visible: text !== ""; width: Math.min(glasshouseArtTitle.implicitWidth + 1, 760 * glasshouseArt.k); wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; color: "#f2f2f2"; font.pixelSize: 30 * glasshouseArt.k; font.italic: true }',
+    '            Text { textFormat: Text.PlainText; text: glasshouseArt.info ? [glasshouseArt.info.artist, glasshouseArt.dated(glasshouseArt.info)].filter(function (s) { return !!s; }).join(", ") : ""; visible: text !== ""; width: Math.min(implicitWidth, 760 * glasshouseArt.k); elide: Text.ElideRight; color: "#c8c8c8"; font.pixelSize: 24 * glasshouseArt.k }',
+    '            Text { textFormat: Text.PlainText; text: glasshouseArt.info && glasshouseArt.info.credit ? glasshouseArt.info.credit : ""; visible: text !== ""; width: Math.min(glasshouseArtCredit.implicitWidth + 1, 760 * glasshouseArt.k); wrapMode: Text.WordWrap; color: "#8c8c8c"; font.pixelSize: 19 * glasshouseArt.k }',
     '        }',
     '    }',
     '    Rectangle {',
@@ -278,8 +295,8 @@ function artBlock(indent, api, nested) {
     '        Behavior on opacity { NumberAnimation { duration: 1500 } }',
     '        x: (glasshouseArt.corner % 2) ? 40 * glasshouseArt.k : glasshouseArt.width - width - 40 * glasshouseArt.k',
     '        y: glasshouseArt.height - height - 36 * glasshouseArt.k',
-    '        Text { id: glasshouseArtSmallMeasure; visible: false; text: parent.line; font.pixelSize: 17 * glasshouseArt.k }',
-    '        Text { id: glasshouseArtSmall; x: 10 * glasshouseArt.k; y: 6 * glasshouseArt.k; text: parent.line; width: Math.min(glasshouseArtSmallMeasure.implicitWidth + 1, 900 * glasshouseArt.k); wrapMode: Text.WordWrap; color: "#b4b4b4"; font.pixelSize: 17 * glasshouseArt.k }',
+    '        Text { textFormat: Text.PlainText; id: glasshouseArtSmallMeasure; visible: false; text: parent.line; font.pixelSize: 17 * glasshouseArt.k }',
+    '        Text { textFormat: Text.PlainText; id: glasshouseArtSmall; x: 10 * glasshouseArt.k; y: 6 * glasshouseArt.k; text: parent.line; width: Math.min(glasshouseArtSmallMeasure.implicitWidth + 1, 900 * glasshouseArt.k); wrapMode: Text.WordWrap; color: "#b4b4b4"; font.pixelSize: 17 * glasshouseArt.k }',
     '    }',
     '}'
   );
@@ -356,6 +373,11 @@ function iconBlock(indent, dynamic) {
 // An input on screen, which restarting the input app would blank.
 var INPUT_IN_FRONT = /^com\.webos\.app\.(hdmi|externalinput|livetv|inputcommon|livemenuplayer|livezoom|acrhdmi|adhdmi)/;
 var RETRY_MS = 60000;
+// A player changing its video mode leaves the input empty for a second or two,
+// and one starting from off for about 25 s, so the input has to be empty at each
+// look for a minute before it is restarted (#3162).
+var EMPTY_AGAIN_MS = 10000;
+var EMPTY_LOOKS = 7;
 // After the restart on webOS 9, SAM learns the input closed about 1 s later and
 // opens Home; an input launched before then is closed with it (a C2). So the
 // input is opened again once Home is in front, or after REOPEN_WAIT_MS where
@@ -370,6 +392,7 @@ var stateDir = '/var/lib/tvweb';
 var userNoSignalsDir = USER_NOSIGNALS_DIR;
 var appQml = APP_QML;
 var retryMs = RETRY_MS;
+var emptyAgainMs = EMPTY_AGAIN_MS;
 var reopenPollMs = REOPEN_POLL_MS;
 var reopenWaitMs = REOPEN_WAIT_MS;
 var mountinfo = '/proc/self/mountinfo';
@@ -623,7 +646,7 @@ function readCustomDir(dir, id) {
     if (wrong) return problem(wrong);
     sources.push(src);
   }
-  entry.cautions = qmlcheck.reaches(sources.join('\n'));
+  entry.cautions = qmlcheck.reachesFiles(sources);
   return entry;
 }
 
@@ -806,6 +829,7 @@ function init(opts) {
   skipSavers = Array.isArray(opts.skipSavers) ? opts.skipSavers : [];
   saverCache = null;
   retryMs = opts.retryMs || RETRY_MS;
+  emptyAgainMs = opts.emptyAgainMs || EMPTY_AGAIN_MS;
   reopenPollMs = opts.reopenPollMs || REOPEN_POLL_MS;
   reopenWaitMs = opts.reopenWaitMs || REOPEN_WAIT_MS;
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
@@ -1106,6 +1130,8 @@ function restartWhenFree() {
     retryTimer = setTimeout(check, retryMs);
     if (retryTimer.unref) retryTimer.unref();
   };
+  // The input in front at the last look, where that found nothing coming in, and how many looks running.
+  var emptyInput = '', emptyLooks = 0;
   // reopen: the input in front. On webOS 9 (a C2) the input closes with the
   // input app and Home opens about 1 s later; an input launched before that is
   // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
@@ -1157,6 +1183,9 @@ function restartWhenFree() {
   };
   var check = function () {
     retryTimer = null;
+    var wasEmpty = emptyInput, looks = emptyLooks + 1;
+    emptyInput = '';
+    emptyLooks = 0;
     if (!restartPending) return;
     ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
       var appId = r && typeof r.appId === 'string' ? r.appId : '';
@@ -1184,6 +1213,15 @@ function restartWhenFree() {
           if (!restartPending) return;
           if (!inputs || !Array.isArray(inputs.devices)) return wait('the input manager has not said which inputs have a picture');
           if (!nothingComingIn(inputs, appId)) return wait(appId + ', in front, has a picture');
+          if (wasEmpty !== appId) looks = 1;
+          if (looks < EMPTY_LOOKS) {
+            if (retryTimer) return;
+            emptyInput = appId;
+            emptyLooks = looks;
+            retryTimer = setTimeout(check, emptyAgainMs);
+            if (retryTimer.unref) retryTimer.unref();
+            return;
+          }
           // Asked again just before: on a wake, Glasshouse Home opens over the
           // input a few seconds in, and reopening the input then puts it back
           // over Home, which a webOS 11.2 C3 left unable to open until the

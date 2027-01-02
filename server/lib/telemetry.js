@@ -304,6 +304,7 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
+  directVolumeFn = typeof opts.directVolume === 'function' ? opts.directVolume : function () { return null; };
   soundSystemLevelFn = typeof opts.soundSystemLevel === 'function' ? opts.soundSystemLevel : function () { return -1; };
   onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
   siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
@@ -896,12 +897,15 @@ function parseRemoteInfo(raw) {
   if (!raw) return null;
   // The threshold pair has its "(M)" straight after the first number.
   var bMatch = raw.match(/Battery\s*=\s*(\d+)\s*(\()?/i);
+  var tMatch = raw.match(/Battery\s*=\s*(\d+)\s*\(M\)\s+(\d+)\s*\(L\)/i);
   var nMatch = raw.match(/Name\s*=\s*([^\r\n]+)/i);
   var macMatch = raw.match(/BDAddr\s*=\s*([^\r\n]+)/i);
   var fwMatch = raw.match(/fwVer\s*=\s*([^\r\n]+)/i);
   if (!bMatch && !nMatch) return null;
   return {
     battery: bMatch && !bMatch[2] ? parseInt(bMatch[1], 10) : null,
+    batteryMid: tMatch ? parseInt(tMatch[1], 10) : null,
+    batteryLow: tMatch ? parseInt(tMatch[2], 10) : null,
     model: nMatch ? nMatch[1].trim() : null,
     mac: macMatch ? macMatch[1].trim() : null,
     firmware: fwMatch ? fwMatch[1].trim() : null,
@@ -2186,6 +2190,12 @@ function withSoundSystemLevel(stats) {
   var copy = {};
   for (var k in stats) copy[k] = stats[k];
   copy.sound_system_volume = level;
+  // A soundbar set over the network has a mute of its own, which the dashboards' button sets, and takes a level.
+  var direct = directVolumeFn();
+  if (direct && direct.level !== null) {
+    copy.muted = direct.muted;
+    copy.sound_system_direct = true;
+  }
   return copy;
 }
 
@@ -2441,12 +2451,16 @@ function probeLightSensor(out, next) {
 // One call at a time so background stats leave luna.js's second PARALLEL slot
 // free for control commands and never overlap /bin/df with luna-send.
 function readSystemAndDisplayStats(out, done) {
-  // The whole category, for the sleep timer and LG's On and Off Timers.
+  // The whole category, for LG's On and Off Timers and the sleep timer fallback.
   lunaCachedFn('com.webos.service.settings/getSystemSettings',
        { category: 'time' }, 30000, function (tm) {
-    out.sleepTimer = (tm && tm.settings && tm.settings.sleepTimer) || 'off';
+    var fallbackSleep = (tm && tm.settings && tm.settings.sleepTimer) || 'off';
     out.powerTimers = timers.fromSettings(tm && tm.returnValue !== false ? tm.settings : null);
     if (tm && tm.returnValue !== false) powerTimersSeen = out.powerTimers || {};
+
+    lunaCachedFn(timers.SLEEP_REMAIN, {}, 15000, function (sr) {
+      var remain = timers.sleepFromRemain(sr);
+      out.sleepTimer = remain !== null ? remain : fallbackSleep;
 
     lunaCachedFn('com.webos.service.settings/getSystemSettings',
          { category: 'option', keys: ['standByLight', 'logoLight', 'powerOnLight', 'quickStartMode'] }, 60000, function (op) {
@@ -2499,6 +2513,7 @@ function readSystemAndDisplayStats(out, done) {
           });
         });
       });
+    });
     });
   });
 }
@@ -2588,6 +2603,8 @@ function wifiPercent(out, cb) {
 // A sound system's own level over ARC, where Show the sound system's volume
 // follows it (lib/speakerbar.js); null while not known, -1 where none is followed.
 var soundSystemLevelFn = function () { return -1; };
+/** @type {function(): ({level: number | null, muted: boolean} | null)} */
+var directVolumeFn = function () { return null; };
 
 function readSoundAndMediaStats(out, done) {
   lunaCachedFn('com.webos.audio/getSoundOut', {}, 10000, function (sound) {
@@ -2600,6 +2617,7 @@ function readSoundAndMediaStats(out, done) {
       // the newer service has the soundbar's level (#406).
       if (vs) {
         if (typeof vs.volume === 'number') out.volume = vs.volume;
+        if (vs.volumeSyncable === true) out.volume_syncable = true;
         if (typeof vs.muteStatus === 'boolean') out.muted = vs.muteStatus;
       }
       if (sound || vs) out.audio_output = audioOutput(vs, sound);
@@ -2642,6 +2660,10 @@ function readSoundAndMediaStats(out, done) {
               var rawLower = prop && typeof prop.codec === 'string' ? prop.codec.trim().toLowerCase() : '';
               var aa = rawLower && rawLower !== 'none' ? audio.aaudioDecoderInput(false) : null;
               lastSoundInput = aa ? { codec: aa.input.codec, codec_raw: aa.codecRaw } : null;
+              return;
+            }
+            if (audio.appSendsMat(ap)) {
+              lastSoundInput = { codec: names.audioCodec('mat').display, codec_raw: 'mat' };
               return;
             }
             var input = { codec: codec.display, codec_raw: String(prop.codec) };
@@ -2887,6 +2909,7 @@ function getCapabilities(extra) {
     hasGpuClock: gpuClockMhz() !== null,
     isOled: !!extra.isOled,
     hasRemoteButtons: !!extra.hasRemoteButtons,
+    hasMappedRemoteButtons: !!extra.hasMappedRemoteButtons,
     watchHistory: !!extra.watchHistory,
     hasSoundFormat: soundFormatSupported === true,
     hasGsrStressCount: (oledModule && typeof oledModule.hasGsrStressCount === 'function')

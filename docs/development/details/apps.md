@@ -27,6 +27,10 @@ Lists the web pages on the Home screen, each of which opens in the TV's browser.
 
 With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. A browser that is slow to start is waited for, not replaced by the other. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
 
+### Hide LG system tiles
+
+On webOS 11, hiding a built-in tile updates its launch point directly; LG keeps that `hidden` flag across TV restarts. Glasshouse records the tiles it hid and restores them automatically before removing its server on Homebrew Channel uninstall. For a manual uninstall, run `tvwebctl restore-tiles` first; if LG refuses a restore, the tile stays recorded and automatic uninstall keeps Glasshouse installed so restoration can be retried.
+
 ## Catalog
 
 ### Install homebrew apps
@@ -67,7 +71,7 @@ Lists user-facing apps currently open or loaded in memory on the TV, sorted with
 
 LG keeps some apps loaded so they open faster, including ones that are never used, and each takes up memory. Each app is a tile with roughly how much memory it takes once loaded, and whether it is loaded now; choosing one switches it off, or keeps it ready again. A switched-off app's tile is dimmed and marked in orange, the colour the Apps tab uses for a change from LG's own setting.
 
-Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. **Search**, LG's search and voice app, is listed too: LG loads it once at each start, and with it off Search opens about a second slower (on a C2, 1.35 s rather than 0.28 s), which matters little if the remote's microphone button is set to something else. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on.
+Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. **Search**, LG's search and voice app, is listed too: LG loads it once at each start, and with it off Search opens about a second slower (on a C2, 1.35 s rather than 0.28 s), which matters little if the remote's microphone button is set to something else. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on. Where the TV's settings and the preload manager disagree, an app either of them keeps ready is listed.
 
 ### Close LG's input apps when not in use
 
@@ -88,6 +92,14 @@ Stops background services that most TVs don't need, such as the connected-car li
 The TV looking up every address on the home network, which a network-wide ad blocker such as Pi-hole shows as hundreds of requests, is switched off in [Devices and connectivity](../../dashboard/advanced.md#devices-and-connectivity), as **Network device scans**.
 
 ## Network
+
+### VPN for apps
+
+`lib/appvpn.js` asks [GlassTunnel VPN](https://github.com/Nougat00/GlassTunnel-VPN), a separate app, over its Luna service: `status` for its profiles and which app uses which, `assign` to change that, `prepare` before Glasshouse Home opens an app that has a VPN, and `upload` for the address of its page that takes `.conf` files. That address must be `http://` or `https://`, with no spaces or control characters: `lib/appvpn.js` checks it, and the dashboard again before it opens it. GlassTunnel holds the profiles, their keys, the choices and the tunnels, and follows the app on screen itself. Glasshouse stores nothing and runs none of its programs. Errors come from GlassTunnel in the dashboard's language.
+
+The TV app has its own lists for it (`vpnRows` in `dashboard.html`), read again every three seconds while one is open. It shows the address for adding files as a code to scan, without Glasshouse's token.
+
+An app opened from Glasshouse Home waits up to 1.5 seconds for its VPN's server to answer. Which apps have one is remembered from GlassTunnel's last answer, so opening any other app asks nothing.
 
 ### DNS app configuration
 

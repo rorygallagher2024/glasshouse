@@ -120,7 +120,7 @@ function makeAddon(o) {
   var pkg = o.pkg || 'com.tvweb.addon.' + id;
   var app = o.appId || pkg;
   var base = './usr/palm/applications/' + app + '/';
-  var info = { id: app, title: 'Weather', version: o.version || '1.2.0', type: 'web', main: 'index.html' };
+  var info = { id: app, title: 'Weather', version: o.version || '1.2.0', type: o.type !== undefined ? o.type : 'web', main: o.main !== undefined ? o.main : 'index.html' };
   if (o.icon !== false) info.icon = 'icon.png';
   var entries = [tarEntry(base, undefined, '5'), tarEntry(base + 'appinfo.json', JSON.stringify(info)),
     tarEntry(base + 'index.html', '<html></html>')];
@@ -251,6 +251,10 @@ test('an app id other than the package is refused', refused({ appId: 'com.tvweb.
 test('a background service is refused', refused({ service: true }, 'weather', /background service/));
 test('native code is refused', refused({ elf: true }, 'weather', /native programs/));
 test('no icon is refused', refused({ icon: false }, 'weather', /icon/));
+test('non-web app type is refused', refused({ type: 'qml' }, 'weather', /web app/));
+test('remote start page is refused', refused({ main: 'https://evil.example/app.html' }, 'weather', /local \.html/));
+test('traversal start page is refused', refused({ main: '../index.html' }, 'weather', /local \.html/));
+test('non-html start page is refused', refused({ main: 'app.qml' }, 'weather', /local \.html/));
 test('no addon.json is refused', refused({ manifest: null }, 'weather', /no addon\.json/));
 test('a newer API level is refused', refused({ manifest: { api: 9 } }, 'weather', /newer version/));
 
@@ -535,7 +539,10 @@ test('source changes only preload an approved, installed add-on', function (done
   assert.ok(addons.parseManifest('{"api":3,"permissions":["sourceChanges"]}').error);
   var manifest = { api: 4, permissions: ['sourceChanges'] };
   var pkg = makeAddon({ manifest: manifest });
-  function send() { addons.sourceChanged('com.webos.app.hdmi2', 2); }
+  function send() {
+    addons.sourceChanged('com.webos.app.hdmi2', 2);
+    addons.powerChanged('standby');
+  }
   ctx.install(pkg, 'weather', function (refused) {
     assert.deepEqual(refused.permissions, ['sourceChanges']);
     send();
@@ -562,6 +569,33 @@ test('source changes only preload an approved, installed add-on', function (done
       });
     }, metaWith(['sourceChanges']));
   }, metaWith([]));
+});
+
+test('power events need their own grant and carry no source details', function (done) {
+  var ctx = setup();
+  assert.ok(addons.parseManifest('{"api":3,"permissions":["powerChanges"]}').error);
+  var pkg = makeAddon({ manifest: { api: 4, permissions: ['powerChanges'] } });
+  ctx.install(pkg, 'weather', function (refused) {
+    assert.deepEqual(refused.permissions, ['powerChanges']);
+    addons.powerChanged('wake');
+    assert.strictEqual(ctx.calls.length, 0);
+    ctx.install(pkg, 'weather', function (installed) {
+      assert.ok(installed.ok);
+      ctx.launchFails = true;
+      addons.sourceChanged('player', null);
+      ['standby', 'wake'].forEach(function (change) {
+        addons.powerChanged(change);
+        assert.deepEqual(ctx.calls.shift(), {
+          uri: 'com.webos.applicationManager/launch',
+          payload: { id: 'com.tvweb.addon.weather', preload: 'full', params: { powerChange: change } }
+        });
+      });
+      ctx.revoked.weather = { reason: 'withdrawn' };
+      addons.powerChanged('wake');
+      assert.strictEqual(ctx.calls.length, 0, 'no retry or launch after revocation');
+      done();
+    }, metaWith(['powerChanges']));
+  }, metaWith(['sourceChanges']));
 });
 
 test('an add-on with a permission is installed only once the owner agrees', function (done) {

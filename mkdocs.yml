@@ -123,6 +123,7 @@ nav:
       - Roadmap: ROADMAP.md
       - Contributing: CONTRIBUTING.md
       - Glasshouse design language: development/design-language.md
+      - Dashboard design: development/dashboard-design.md
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
@@ -178,7 +179,17 @@ nav:
           - LG NU80 (43NU800BPSC): development/tv-specs/nu80.md
       - Testing and CI: development/testing.md
       - Home performance baseline: development/performance.md
-      - TV research: development/TV-RESEARCH.md
+      - TV research:
+          - Overview: development/TV-RESEARCH.md
+          - Performance, memory and scheduling: development/tv-research/performance.md
+          - Audio, volume and HDMI CEC: development/tv-research/audio-and-cec.md
+          - Home screen, overlays and apps: development/tv-research/home-and-apps.md
+          - Remote controls, key filters and voice: development/tv-research/remote-and-keys.md
+          - IPTV, tuner, DRM and video playback: development/tv-research/media-and-iptv.md
+          - Screen savers, display and picture settings: development/tv-research/screensavers-and-display.md
+          - Power, standby, boot and timers: development/tv-research/power-and-timers.md
+          - Privacy, ad blocking, services and notifications: development/tv-research/privacy-and-services.md
+          - Platform internals and webOS versions: development/tv-research/platform-and-webos.md
       - Screen saver design: development/SCREENSAVER-DESIGN.md
       - Screen saver performance: development/screensaver-performance.md
       - Writing a screen saver: development/WRITING-SCREENSAVERS.md

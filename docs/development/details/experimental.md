@@ -13,7 +13,7 @@ Four features are experimental and off by default, turned on under **Server** �
 
 ## Hiding home screen system apps
 
-Hides built-in LG apps, such as Gallery, Music and Sports, from the Home screen ribbon. Once it is turned on, the apps to hide are chosen on the **Home** tab. It is experimental on every TV.
+Hides built-in LG apps, such as Gallery, Music and Sports, from the Home screen ribbon. Once it is turned on, the apps to hide are chosen on the **Home** tab. It is experimental on webOS 2 to 9; webOS 11 hides launch points directly without the experimental switch.
 
 ## Custom screen savers on webOS 12 and later
 
@@ -26,6 +26,14 @@ On webOS 10 and 11 they were experimental too, until TVs had run them. Switching
 Switches off parts of LG's Home screen, chosen on the **Home** tab under **Home screen layout**, which also has the switch, with its warning. On webOS 9 it works without turning anything on. It is not offered on other versions.
 
 The Flutter home app keeps its layout on the TV's read-only system and looks nowhere else for it, so Glasshouse lays its own over LG's with an overlay mount and restarts the home app to read it. The mount does not survive a restart of the TV, so it is put back when Glasshouse starts, and LG's Home screen can show for a moment before that. It has been tried through Glasshouse on a C2 with webOS 10.3.1, on an OLED65C45LA with webOS 11.2.0, and on a few other webOS 10 TVs outside it. **Put back LG's Home screen**, or switching it off, takes the overlay away and brings LG's Home screen back. It does not restart the app manager, so the problem below does not apply to it.
+
+## Full remote keys on webOS 11
+
+On by default (`allowNativeKeyFilter: true` in `config.json`), and shown only on a TV with native key filters where `libglasshouse-keys.so` is installed. It is not carried in backups. A `false` saved by an earlier version still counts as off.
+
+Switching it off calls `nativeKeyFilter.restore()`: `config.bin` is deleted first, so the plugin lets every press through at once, then the entry leaves `com.webos.surfacemanager.keyFiltersCpp` and the copied library is deleted. `remotekeys.json` is not changed. Of its choices, only streaming buttons set to open an app or to do nothing still apply, through `other.mapping_info`, which LG reads itself. A streaming button set to anything else opens LG's app again. The Remote tab offers no buttons while it is off; a backup still reads and restores them.
+
+The same streaming buttons are applied when the switch is on but the filter could not be started, for example when configd refuses the change. Glasshouse tries the filter again every half hour, and when a button is changed.
 
 ## 120 frames a second
 
@@ -59,7 +67,7 @@ On an OLED65B8SLC (webOS 4.4.3):
 
 Ongoing updates the TV sends still use `luna-send`.
 
-It is on automatically on webOS 2, 4, 5, 6, 7, 9 and 10, where it has been tried, and off by default elsewhere. On webOS 11, LG's binding is not available to Glasshouse, so it uses `luna-send` there whatever the switch says. On untried versions (or on a TV where it switched itself off or was disabled in `config.json`), its switch, **Faster, lighter communication with the TV**, appears under **Server** → **Advanced** → **Experimental features**, with **Use the default** to go back to what the TV's webOS version gets, and links to report that it works or that something went wrong. It can also be set as `"lunaViaPalmbus": true` or `false` in `/var/lib/tvweb/config.json`.
+It is on automatically on webOS 2, 4, 5, 6, 7, 9, 10 and 11, where it has been tried, and off by default elsewhere. Where LG's binding is missing or cannot be opened, as on a 55QNED72B6B (webOS 11), Glasshouse uses `luna-send` whatever the switch says. On untried versions (or on a TV where it switched itself off or was disabled in `config.json`), its switch, **Faster, lighter communication with the TV**, appears under **Server** → **Advanced** → **Experimental features**, with **Use the default** to go back to what the TV's webOS version gets, and links to report that it works or that something went wrong. It can also be set as `"lunaViaPalmbus": true` or `false` in `/var/lib/tvweb/config.json`.
 
 LG refuses some calls to palmbus that it answers for `luna-send`, and leaves others unanswered. Glasshouse sends these through `luna-send` from then on:
 * **Refused:** checked once with `luna-send`, however LG words the refusal.
@@ -85,7 +93,9 @@ To hide an app, the TV's app manager has to read its apps again. At first that a
 
 It didn't happen on every start-up, or on every TV. What Glasshouse does now depends on the webOS version:
 
-* **webOS 7 and later:** the app manager rereads the apps without being restarted. If it doesn't take a change, the change is undone. A few webOS 7 TVs, such as an A2 on webOS 7.3.0, have no way to do this: hiding or showing an app there still restarts it, and hidden apps come back at the next full start.
+* **webOS 11:** hides and restores built-in tiles directly through `updateLaunchPoint` (`hidden: true`/`false`), with no bind mounts, no app manager restart and no experimental switch.
+* **webOS 10:** it isn't offered. The app manager there won't take the change for any app with a tile.
+* **webOS 7 to 9:** the app manager rereads the apps without being restarted. If it doesn't take a change, the change is undone. A few webOS 7 TVs, such as an A2 on webOS 7.3.0, have no way to do this: hiding or showing an app there still restarts it, and hidden apps come back at the next full start.
 * **webOS 3 to 6:** there is no other way to have it reread them, so it is still restarted when an app is hidden or shown, and once at each full start.
 
 Where it is still restarted, the fault can still happen.

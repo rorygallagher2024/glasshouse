@@ -30,10 +30,15 @@ var fromTV = null;
 var gameModule = null;
 var getSonosLast = null;
 var handleSonos = null;
+var handleBose = null;
+var handleSoundSystem = null;
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
 var handleSoundbar = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
 var hostAllowed = null;
+var holdsToken = null;
 /** @type {typeof import('./inputbanner') | null} */
 var inputBannerModule = null;
 /** @type {typeof import('./inputbar') | null} */
@@ -96,9 +101,12 @@ function init(ctx) {
   if (ctx.gameModule !== undefined) gameModule = ctx.gameModule;
   if (ctx.getSonosLast !== undefined) getSonosLast = ctx.getSonosLast;
   if (ctx.handleSonos !== undefined) handleSonos = ctx.handleSonos;
+  if (ctx.handleBose !== undefined) handleBose = ctx.handleBose;
+  if (ctx.handleSoundSystem !== undefined) handleSoundSystem = ctx.handleSoundSystem;
   if (ctx.handleSoundbar !== undefined) handleSoundbar = ctx.handleSoundbar;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostAllowed !== undefined) hostAllowed = ctx.hostAllowed;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.inputBannerModule !== undefined) inputBannerModule = ctx.inputBannerModule;
   if (ctx.inputBarModule !== undefined) inputBarModule = ctx.inputBarModule;
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
@@ -147,6 +155,8 @@ function preferredOutputChoices(ids, rows, current) {
 
 function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
+  if (pathname === '/api/audio/system') return handleSoundSystem(req, res);
+  if (pathname === '/api/audio/bose') return handleBose(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 
@@ -187,7 +197,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
           result.pauseHeadphones = config.audioPauseHeadphones === true;
           var offered = telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : [];
           result.outputPreferenceChoices = preferredOutputChoices(offered, settings.rows, result.outputPreference);
-          var target = config.sonos;
+          var target = soundSystem.sonosTarget(config);
           if (u.query.sonos === '1' && target && target.id) {
             // Only the first read after pairing is waited for.
             if (!getSonosLast() || getSonosLast().id !== target.id) {
@@ -293,7 +303,13 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
      started, its cover, and the Screensaver tab's settings for it. */
   if (pathname === '/api/nowplaying' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    return nowPlayingModule.poll(function (r) { send(res, 200, JSON.stringify(r)); });
+    return nowPlayingModule.poll(function (r) {
+      if (r.item && homeModule && homeModule.surfaceTone) {
+        r.surfaceTone = homeModule.surfaceTone();
+        r.transparent = homeModule.transparentBars && homeModule.transparentBars();
+      }
+      send(res, 200, JSON.stringify(r));
+    });
   }
   if (pathname === '/api/nowplaying/cover' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
@@ -321,7 +337,22 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   // For a screen saver that plays video: whether an app holds the decoder (#1599).
   if (pathname === '/api/screensaver/video-busy' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
-    return screensaversModule.videoBusy(function (r) { send(res, 200, JSON.stringify(r)); });
+    return screensaversModule.videoBusyForSaver(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+
+  // Liveness check polled by the fallback qml-runner wrapper so it closes if Glasshouse stops.
+  if (pathname === '/api/screensaver/fallback-alive' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    return send(res, 200, JSON.stringify(screensaversModule.fallbackAlive(u.query && u.query.id)));
+  }
+
+  // A screen saver's settings as they are now, polled by one on screen so that
+  // a change shows on the TV while it is made.
+  if (pathname === '/api/screensaver/choice' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    var choiceNow = screensaversModule.currentChoiceValue(String(u.query.saver || ''));
+    if (choiceNow === null) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+    return send(res, 200, JSON.stringify({ ok: true, choice: choiceNow }));
   }
 
   // Live No Signal mode polled by the mounted Screensaver.qml while active so
@@ -340,8 +371,9 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/art/next' && req.method === 'GET') {
     var artDir = String(u.query && u.query.dir || '');
     return artModule.next(function (r) {
+      r.locale = clockModule && clockModule.qtLocale ? clockModule.qtLocale() : '';
       if (r.ok) {
-        r.image = '/api/art/image?id=' + encodeURIComponent(r.id) + (config.token ? '&k=' + encodeURIComponent(config.token) : '');
+        r.image = '/api/art/image?id=' + encodeURIComponent(r.id) + (holdsToken(req) ? '&k=' + encodeURIComponent(config.token) : '');
       }
       send(res, 200, JSON.stringify(r));
     }, artDir === 'prev' ? 'prev' : 'next');
@@ -384,6 +416,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       if (body && body.addFolder && typeof body.addFolder === 'object') {
         return artModule.addFolder(String(body.addFolder.udn || ''), String(body.addFolder.id || ''), String(body.addFolder.title || ''), done);
       }
+      if (body && body.immich && typeof body.immich === 'object') return artModule.setImmich(body.immich, done);
       if (body && typeof body.removeFolder === 'string') return artModule.removeFolder(body.removeFolder, done);
       if (body && typeof body.go === 'string') return artModule.go(body.go, done);
       if (body && typeof body.remove === 'string') return artModule.remove(body.remove, done);
@@ -421,6 +454,13 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     }
     ssList.noSignal = noSignalStatus();
     if (privacyModule && privacyModule.tvUpdatesBlocked) ssList.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
+    if (typeof screensaversModule.readIdleTimer === 'function') {
+      return screensaversModule.readIdleTimer(function (idleTimer) {
+        ssList.idleTimerMinutes = idleTimer;
+        ssList.idleTimerChoices = idleTimer !== null ? screensaversModule.IDLE_TIMER_CHOICES : null;
+        send(res, 200, JSON.stringify(ssList));
+      });
+    }
     return send(res, 200, JSON.stringify(ssList));
   }
 
@@ -483,7 +523,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     return signalModule.read(function (r) { send(res, r.ok ? 200 : 503, JSON.stringify(r)); });
   }
   if (pathname === '/api/addons/scopes' && req.method === 'GET' && addonsModule && scopesModule && signalModule) {
-    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     var scopeAddon = u.query && typeof u.query.addon === 'string' ? u.query.addon : '';
     var scopeKind = u.query && typeof u.query.kind === 'string' ? u.query.kind : 'waveform';
     return addonsModule.allowed(scopeAddon, scopesModule.permissionFor(scopeKind), function (ok) {

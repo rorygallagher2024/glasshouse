@@ -68,4 +68,10 @@ assert.strictEqual(n.created(), 0);
 assert.deepEqual(n.armed, []);
 console.log('  ✓ no-ops safely when views.starfishVolume is absent');
 
+assert.ok(!/Canvas\s*\{/.test(barSpinner.SPINNER_QML), 'no separate canvas scale for the spinner');
+assert.ok(!/\bclip\s*:\s*true\b/.test(barSpinner.SPINNER_QML), 'no clipped items inside RotationAnimation (#3160)');
+assert.ok(/anchors.centerIn: parent/.test(barSpinner.SPINNER_QML));
+assert.ok(/running: spinner.shown/.test(barSpinner.SPINNER_QML));
+assert.ok(barSpinner.SPINNER_QML.indexOf('interval: 400') !== -1, 'waits 400 ms so warm opens do not flash the spinner');
+
 console.log('test-barspinner.js passed');

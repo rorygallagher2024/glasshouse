@@ -30,39 +30,33 @@ var FEATURES = {
     tried: [2, 3, 4, 5, 6, 7, 9, 10, 11]
   },
   // The input bar and Glasshouse Settings: overlay apps opened by the remote key
-  // filter, which webOS 2 and 3 do not have and which, from webOS 11, cannot hand
-  // a key to an app of Glasshouse's own. One entry, as both open the same way;
-  // a report names the one it came from.
+  // filter (JS on webOS 4 to 10, native Weston key filter on webOS 11), which
+  // webOS 2 and 3 do not have. One entry, as both open the same way; a report
+  // names the one it came from.
   inputBar: {
     title: 'The input bar and Glasshouse Settings',
     parts: ['The input bar', 'Glasshouse Settings'],
-    tried: [4, 5, 6, 7, 9, 10],
+    tried: [4, 5, 6, 7, 9, 10, 11],
     from: 4,
-    upTo: 10,
     tooOld: function () {
       return msg('srv.compat.bar.old', 'webOS 2 and 3 have no remote key filters, which open the input bar.');
-    },
-    tooNew: function () {
-      return msg('srv.compat.bar.new', 'From webOS 11 the remote\'s keys are LG\'s own, and cannot open an app of Glasshouse\'s.');
     }
   },
   // Glasshouse Bar opens as the input bar does, and on webOS 2 from the Magic
   // Remote's Home button, taken before LG's ribbon (lib/homerelay).
   homeBar: {
     title: 'Glasshouse Bar',
-    tried: [2, 4, 5, 6, 7, 9, 10],
+    tried: [2, 4, 5, 6, 7, 9, 10, 11],
     from: 2,
-    upTo: 10,
     not: [3],
-    tooOld: function () { return FEATURES.inputBar.tooOld(); },
-    tooNew: function () { return FEATURES.inputBar.tooNew(); }
+    tooOld: function () { return FEATURES.inputBar.tooOld(); }
   },
   // One-shot luna calls through LG's palmbus binding (lib/palmbus.js): on by
   // default where tried, offered with a switch elsewhere. Never refused: where
   // the binding is not there, calls stay with luna-send.
   palmbus: {
     title: 'Faster communication with the TV (palmbus)',
-    tried: [2, 4, 5, 6, 7, 9, 10]
+    tried: [2, 4, 5, 6, 7, 9, 10, 11]
   },
   // LG's HDMI and Live TV apps closed while not on screen (lib/inputapps.js).
   // The module itself asks the TV whether closing them lasts; a C2 (webOS 9) loads them again.
@@ -71,6 +65,28 @@ var FEATURES = {
     tried: [4]
   }
 };
+
+/*
+ * Whether a bar's page can be loaded ahead of its first press. webOS 2 (a
+ * 55EG910V, 2.2.3) puts an overlay app that is only being loaded in front, so
+ * it took Live TV's number buttons, and closed another bar in use.
+ */
+function loadsAhead(version) { return major(version) !== 2; }
+
+/*
+ * Whether the Appearance tab offers Animations. An overlay moves in while its
+ * window is still coming up. Smooth on an OLED48C31LA (webOS 11.2.0) and an
+ * OLED48CX8LC (5.6.2), with a few dropped frames on webOS 4, and choppy and
+ * slower to use on a C2 (9.2.2). Only versions where it was seen to run well.
+ */
+function animates(version) { var m = major(version); return m === 4 || m === 5 || m >= 11; }
+
+/*
+ * Whether LG's notices can take the bars' look (lib/levelbar.js). webOS 4 has
+ * no such style in its toast view, and webOS 11's key filters run outside the
+ * compositor. Tried on a C2 (9.2.2).
+ */
+function stylesNotices(version) { var m = major(version); return m >= 5 && m <= 10; }
 
 function major(version) {
   var m = parseInt(String(version || ''), 10);
@@ -138,4 +154,4 @@ function info(id, tv, part) {
   return out;
 }
 
-module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, REPO: REPO };
+module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, loadsAhead: loadsAhead, animates: animates, stylesNotices: stylesNotices, REPO: REPO };

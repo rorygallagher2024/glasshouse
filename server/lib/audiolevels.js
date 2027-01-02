@@ -61,8 +61,6 @@ var MUSIC_EVERY = 4;
 var WAVE_SAMPLES = 60;
 var WAVE_MS = WAVE_SAMPLES / RATE * 1000;
 var WAVE_KEEP = 600;
-var WAVE_LOW_HZ = 200;
-var WAVE_HIGH_HZ = 2000;
 
 var proc = null;
 var idleTimer = null;
@@ -113,8 +111,7 @@ var waveOn = false;
 var waveCols = [];
 var waveMade = 0;
 var waveGain = 0.02;
-var waveMax = 0, waveMin = 0, waveLow = 0, waveMid = 0, waveHigh = 0, waveCount = 0;
-var waveLows, waveMids, waveHighs;
+var wavePeak = 0, waveCount = 0;
 
 var state = { ok: true, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0], beats: 0, hits: 0 };
 
@@ -297,55 +294,25 @@ function heard(withNext) {
 }
 
 /*
- * A waveform's history: for each 5 ms the highest and lowest sample, and the
- * peak of the bass, the middle and the treble by themselves. After WaveHistory
- * in velo-visualiser-mac, at a quarter of the samples.
+ * A waveform's history: for each 5 ms the furthest its sound goes from the
+ * middle, against how loud the music is.
  */
-function filter(hz, high) {
-  var w = 2 * Math.PI * hz / RATE, c = Math.cos(w), alpha = Math.sin(w) * Math.SQRT1_2, a0 = 1 + alpha;
-  var b = (high ? 1 + c : 1 - c) / 2 / a0;
-  return { b0: b, b1: (high ? -2 : 2) * b, a1: -2 * c / a0, a2: (1 - alpha) / a0, x: 0, y: 0 };
-}
-// Each filter twice is a crossover's edge: one band does not leak into the next.
-function through(filters, v) {
-  for (var i = 0; i < filters.length; i++) {
-    var f = filters[i], out = f.b0 * v + f.x;
-    f.x = f.b1 * v - f.a1 * out + f.y;
-    f.y = f.b0 * v - f.a2 * out;
-    v = out;
-  }
-  return v < 0 ? -v : v;
-}
 function startWave() {
   waveOn = true;
   waveCols = [];
-  waveMax = waveMin = waveLow = waveMid = waveHigh = waveCount = 0;
-  waveLows = [filter(WAVE_LOW_HZ), filter(WAVE_LOW_HZ)];
-  waveMids = [filter(WAVE_LOW_HZ, true), filter(WAVE_LOW_HZ, true), filter(WAVE_HIGH_HZ), filter(WAVE_HIGH_HZ)];
-  waveHighs = [filter(WAVE_HIGH_HZ, true), filter(WAVE_HIGH_HZ, true)];
+  wavePeak = waveCount = 0;
 }
 function waveSample(v) {
-  var low = through(waveLows, v), mid = through(waveMids, v), high = through(waveHighs, v);
-  if (v > waveMax) waveMax = v;
-  if (v < waveMin) waveMin = v;
-  if (low > waveLow) waveLow = low;
-  if (mid > waveMid) waveMid = mid;
-  if (high > waveHigh) waveHigh = high;
+  if (v < 0) v = -v;
+  if (v > wavePeak) wavePeak = v;
   if (++waveCount < WAVE_SAMPLES) return;
   // Quick to turn down, and slow to turn up: a quiet part stays smaller than the loud one before it.
-  var peak = Math.max(waveMax, -waveMin);
-  waveGain = peak > waveGain ? waveGain + (peak - waveGain) * 0.3 : Math.max(waveGain * 0.99986, 0.02);
-  waveCols.push(shown(waveLow, true) + shown(waveMid, true) + shown(waveHigh, true) + shown(waveMax) + shown(-waveMin));
+  waveGain = wavePeak > waveGain ? waveGain + (wavePeak - waveGain) * 0.3 : Math.max(waveGain * 0.99986, 0.02);
+  var h = Math.round(Math.min(1, wavePeak / waveGain * 0.85) * 255);
+  waveCols.push((h < 16 ? '0' : '') + h.toString(16));
   waveMade++;
   if (waveCols.length > WAVE_KEEP) waveCols.shift();
-  waveMax = waveMin = waveLow = waveMid = waveHigh = waveCount = 0;
-}
-// A height as two hex digits. What little of a band leaks through a crossover is none of it.
-function shown(v, band) {
-  var h = Math.pow(Math.min(1, v / waveGain * 0.85), 0.85);
-  if (band) { var t = Math.max(0, Math.min(1, (h - 0.05) / 0.07)); h *= t * t * (3 - 2 * t); }
-  h = Math.round(h * 255);
-  return (h < 16 ? '0' : '') + h.toString(16);
+  wavePeak = waveCount = 0;
 }
 
 function takeSample(value) {
@@ -398,8 +365,11 @@ function setRate(rate) {
 // OLED65C49LA (webOS 25) that first one, hw:0,10, carried both the TV's apps
 // (Spotify) and an HDMI source; an OLED42C24LA (webOS 9.2) lists the same.
 // The other card's capture devices (a microphone, speaker feedback) are
-// never taken. A webOS 4 TV lists none: its driver's own is read through
-// soundcapture.py (an OLED65B8SLC, webOS 4.4.3).
+// never taken. A MARS card names its first PCM capture device by format
+// instead ("00-10: MARS PCM : MARS PCM : capture 1", a 43NANO793NE on webOS
+// 5.6.2), with an unopenable MARS ES and a MARS DSNOOP after it; that first
+// one carried the playing tuner channel. A webOS 4 TV lists none: its
+// driver's own is read through soundcapture.py (an OLED65B8SLC, webOS 4.4.3).
 function findDevice() {
   var text;
   try { text = opts.readPcmList(); } catch (e) { return null; }
@@ -408,7 +378,7 @@ function findDevice() {
   for (var i = 0; i < lines.length; i++) {
     var m = /^(\d+)-(\d+): .*capture App/.exec(lines[i]);
     if (m) return 'hw:' + parseInt(m[1], 10) + ',' + parseInt(m[2], 10);
-    var n = /^(\d+)-(\d+): lg115x\.\d+ .*: capture \d/.exec(lines[i]);
+    var n = /^(\d+)-(\d+): (?:lg115x|MARS PCM)\b.*: capture \d/.exec(lines[i]);
     if (n && first === null) first = 'hw:' + parseInt(n[1], 10) + ',' + parseInt(n[2], 10);
   }
   if (first === null && parseInt(opts.webos, 10) === 4 && !ownRefused && opts.exists(OWN_DEVICE)) return OWN_DEVICE;
@@ -509,7 +479,7 @@ function read(withNext) {
  * The waveform's columns after number since, starting capture as read() does.
  * @param {number} since
  * @returns {object} ok, silent, and once there are any: from, the number of the first, at, when
- *   it is heard, ms, the time each lasts, and cols, ten hex digits each: bass, middle, treble, up, down
+ *   it is heard, ms, the time each lasts, and cols, how high each is in two hex digits
  */
 function wave(since) {
   var now = read();

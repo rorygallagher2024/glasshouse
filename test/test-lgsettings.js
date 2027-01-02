@@ -529,9 +529,10 @@ lgs.collect(['sound'], function (r) {
   r.rows.forEach(function (x) { by[x.id] = x; });
   assert.strictEqual(by.soundOutputDigital.value, 'passThrough');
   assert.strictEqual(by.soundMode.value, 'standard', 'a key the named read leaves out keeps its whole-category value');
-  assert.strictEqual(named.length, 1);
-  assert.deepEqual(named[0].slice().sort(), ['soundMode', 'soundOutput', 'soundOutputDigital'],
-    'only keys the whole read returned are named, so an older TV is not asked for one it lacks');
+  assert.strictEqual(named.length, 2);
+  var sortedBatches = named.map(function (b) { return b.slice().sort(); }).sort(function (a, b) { return b.length - a.length; });
+  assert.deepEqual(sortedBatches, [['soundMode', 'soundOutput'], ['soundOutputDigital']],
+    'soundOutputDigital is read alone (#1118), and only keys the whole read returned are named');
 });
 // A failed named read leaves the whole-category values.
 lgs.init({
@@ -659,20 +660,20 @@ lgs.reapply(function () {
     lunaCached: function (uri, payload, ttl, cb) {
       var kind = /Desc$/.test(uri) ? 'desc' : 'value';
       (ttls[kind] = ttls[kind] || []).push(ttl);
-      if (kind === 'desc') return cb({ returnValue: true, results: [{ key: 'homePromotion', ui: { active: true, visible: true } }] });
-      cb({ returnValue: true, settings: { homePromotion: 'on' } });
+      if (kind === 'desc') return cb({ returnValue: true, results: [{ key: 'hbbTV', ui: { active: true, visible: true } }] });
+      cb({ returnValue: true, settings: { hbbTV: 'on' } });
     },
     luna: function (uri, payload, cb) { cb({ returnValue: true }); },
     clearLunaCache: function () {}
   });
-  fresh.collect('promotions', function () {}, 0, 600000);
+  fresh.collect('hbbtv', function () {}, 0, 600000);
   assert.ok(ttls.value.every(function (t) { return t === 30000; }));
   assert.ok(ttls.desc.length && ttls.desc.every(function (t) { return t === 600000; }));
   ttls = {};
-  fresh.collect('promotions', function () {}, 45000, 10000);
+  fresh.collect('hbbtv', function () {}, 45000, 10000);
   assert.ok(ttls.desc.every(function (t) { return t === 45000; }));
   ttls = {};
-  fresh.collect('promotions', function () {});
+  fresh.collect('hbbtv', function () {});
   assert.ok(ttls.desc.every(function (t) { return t === 30000; }));
   console.log('  ✓ descriptions are kept as long as asked, and never less than the values');
 })();
@@ -712,6 +713,48 @@ lgs.reapply(function () {
     assert.strictEqual(r.rows.some(function (x) { return x.id === 'avSyncBypass'; }), false, 'absent when TV lacks key');
   });
   console.log('  ✓ AV sync bypass reads on/off, writes to sound, and is omitted when absent');
+})();
+
+// webOS 4 and 5 report the colour temperature slider and list both as visible in
+// every mode; LG's menu has one or the other by picture mode (#3133).
+(function () {
+  var shown = { visible: true, active: true };
+  var listDesc = { values: { arrayExt: ['cool', 'medium', 'warm1', 'warm2', 'warm3'].map(function (v) { return { value: v }; }) }, ui: shown };
+  function temperature(webos, mode, without) {
+    delete require.cache[require.resolve('../server/lib/lgsettings')];
+    var fresh = require('../server/lib/lgsettings');
+    var stored = { pictureMode: mode, colorTemperature: 0, whiteBalanceColorTemperature: 'warm2' };
+    var described = { colorTemperature: { values: { range: { min: -50, max: 50 } }, ui: shown }, whiteBalanceColorTemperature: listDesc };
+    if (without === 'hidden') described.whiteBalanceColorTemperature = { values: listDesc.values, ui: { visible: false } };
+    else if (without) { delete stored[without]; delete described[without]; }
+    var answer = function (uri, payload, cb) {
+      if (/getForegroundAppInfo$/.test(uri)) return cb({ appId: 'com.webos.app.hdmi1' });
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: payload.keys.filter(function (k) { return described[k]; })
+        .map(function (k) { return { key: k, values: described[k].values, ui: described[k].ui }; }) });
+      cb({ returnValue: true, settings: payload.category === 'picture' && !payload.app_id ? stored : {}, dimension: { pictureMode: mode } });
+    };
+    fresh.init({ luna: answer, lunaCached: function (uri, payload, ttl, cb) { answer(uri, payload, cb); }, clearLunaCache: function () {}, webosVersion: webos });
+    var ids = [undefined, ['colorTemperature', 'whiteBalanceColorTemperature']].map(function (only) {
+      var got;
+      fresh.collect('picture', function (r) { got = r.rows; }, undefined, undefined, only);
+      return got.map(function (x) { return x.id; }).filter(function (id) { return /olorTemperature$/.test(id); }).join();
+    });
+    assert.strictEqual(ids[0], ids[1], 'the settings panel, which asks for these two alone, has the same one');
+    return ids[0];
+  }
+  var LIST = 'whiteBalanceColorTemperature', SLIDER = 'colorTemperature';
+  [['4.4.3', 'expert2', LIST], ['4.4.3', 'cinema', LIST], ['4.4.3', 'hdrCinema', LIST], ['4.9.7', 'dolbyHdrCinema', LIST],
+    ['4.4.3', 'game', SLIDER], ['4.4.3', 'normal', SLIDER], ['4.4.3', 'vivid', SLIDER],
+    ['5.6.2', 'game', LIST], ['5.6.2', 'hdrGame', LIST], ['5.6.2', 'expert1', LIST], ['5.6.2', 'normal', SLIDER], ['5.6.2', 'filmMaker', SLIDER],
+    ['3.9.2', 'expert2', SLIDER], ['6.5.3', 'expert2', SLIDER], ['9.2.2', 'expert2', SLIDER], ['9.2.2', 'game', SLIDER], ['10.3.1', 'cinema', SLIDER], ['11.2.0', 'cinema', SLIDER],
+    [null, 'expert2', SLIDER]].forEach(function (c) {
+    assert.strictEqual(temperature(c[0], c[1]), c[2], 'webOS ' + c[0] + ' in ' + c[1]);
+  });
+  assert.strictEqual(temperature('4.4.3', 'expert2', 'hidden'), SLIDER, 'a list the TV hides does not take the slider away');
+  assert.strictEqual(temperature('4.4.3', 'expert2', LIST), SLIDER, 'a TV without the list keeps the slider');
+  assert.strictEqual(temperature('4.4.3', 'normal', SLIDER), LIST, 'a TV without the slider has the list in every mode');
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  console.log('  \u2713 colour temperature is the list or the slider LG\u2019s menu shows');
 })();
 
 // Additional B8/C2 sound controls narrow ranges and choices, suppress soundOptimizer via unless, and hide invisible keys.
@@ -1314,6 +1357,48 @@ lgs.reapply(function () {
   delete kept.sound.userEqualizerValues;
   assert.deepEqual(rows('equaliser'), [], 'a TV without an equaliser');
   console.log('  \u2713 subtitles, HbbTV and the equaliser are kept as LG\u2019s menus keep them');
+})();
+
+// Stores are read in parallel, and getSystemSettingDesc is skipped when none of
+// a store's returned rows need descriptions.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  function runCollect(includeHbbtv) {
+    var pending = [];
+    var descCats = [];
+    var done = null;
+    fresh.init({
+      lunaCached: function (uri, payload, ttl, cb) {
+        if (/Desc$/.test(uri)) {
+          descCats.push(payload.category);
+          return cb({ returnValue: true, results: [{ key: 'hbbTV', ui: { active: true, visible: true } }] });
+        }
+        pending.push({ cat: payload.category, cb: cb });
+      },
+      luna: function (uri, payload, cb) { cb({ returnValue: true }); },
+      clearLunaCache: function () {}
+    });
+    fresh.collect(['promotions', 'uploads', 'hbbtv'], function (res) { done = res; });
+    assert.deepEqual(pending.map(function (p) { return p.cat; }).sort(), ['general', 'option', 'other']);
+    assert.strictEqual(done, null);
+    while (pending.length) {
+      var item = pending.shift();
+      var settings = {};
+      if (item.cat === 'general') settings.homePromotion = 'on';
+      if (item.cat === 'other') settings.contentRecommendation = 'on';
+      if (item.cat === 'option') {
+        settings.dbgLogUpload = false;
+        if (includeHbbtv) settings.hbbTV = 'on';
+      }
+      item.cb({ returnValue: true, settings: settings });
+    }
+    assert.ok(done && done.ok);
+    return descCats;
+  }
+  assert.deepEqual(runCollect(false), []);
+  assert.deepEqual(runCollect(true), ['option']);
+  console.log('  \u2713 stores read in parallel and descriptions skipped when not needed');
 })();
 
 console.log('ALL test-lgsettings.js assertions passed!\n');

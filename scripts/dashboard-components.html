@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard components · Glasshouse</title>
+<link rel="stylesheet" href="/assets/ui/ui.css">
+<style>
+/* Only the reference page frame and source viewer. Examples use ui.css. */
+body{max-width:960px;padding:32px max(20px,4vw) 80px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header a,summary{color:var(--w80);font-size:14px;text-underline-offset:4px}
+h1{font:300 clamp(36px,5vw,60px)/1.12 Outfit;margin:40px 0 12px;color:var(--w100)}
+section{margin-top:40px}
+details.source{margin-top:16px}
+.source summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--w06);padding:16px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">Glasshouse dashboard</a>
+  <label>Theme
+    <select class="pill-sel" id="theme"><option value="dark">Dark</option><option value="light">Light</option></select>
+  </label>
+</header>
+<h1>Dashboard components</h1>
+<p>Try the controls and inspect their markup. Changes last until you reload this page.</p>
+<section>
+<h2 class="pv-sec">Settings</h2>
+<div class="example">
+  <div class="prot-table">
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="preview-label">Live preview</div>
+        <div class="prot-desc">Show the picture above the programme guide.</div>
+      </div>
+      <div class="prot-status">
+        <button type="button" class="pill pill-toggle good" id="preview" aria-labelledby="preview-label" aria-pressed="true" data-on="1">On</button>
+      </div>
+    </div>
+    <div class="prot-row">
+      <div class="prot-main"><label class="prot-title" for="layout">Guide layout</label></div>
+      <div class="prot-status">
+        <select class="pill-sel" id="layout"><option>Compact</option><option>Detailed</option></select>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section>
+<h2 class="pv-sec">Continuous value</h2>
+<div class="example">
+  <label class="prot-title" for="level">Brightness</label>
+  <output class="num" id="value" for="level">65%</output>
+  <div class="vol-row">
+    <div class="vol-wrap full">
+      <div class="vol-fill" id="fill" style="width:65%"></div>
+      <input type="range" id="level" min="0" max="100" step="5" value="65">
+    </div>
+  </div>
+</div>
+</section>
+<section>
+<h2 class="pv-sec">Actions and status</h2>
+<div class="example">
+  <div class="prot-row">
+    <div class="prot-main"><div class="prot-title">Living room</div></div>
+    <span class="pill good" id="status" role="status">Connected</span>
+  </div>
+  <div class="pv-note-acts">
+    <button type="button" class="pill idle" id="connect">Reconnect</button>
+    <button type="button" class="pill bad" id="remove">Remove</button>
+  </div>
+</div>
+</section>
+<section>
+<h2 class="pv-sec">Fields and feedback</h2>
+<div class="example">
+  <details class="pv-d" open>
+    <summary>Manual setup</summary>
+    <p class="pv-note">This example checks the address in the browser. It never contacts the device.</p>
+    <form id="address-form">
+      <label class="prot-title" for="address">Device IP address</label>
+      <div class="home-info-input">
+        <input type="text" id="address" inputmode="decimal" placeholder="192.168.1.25" aria-describedby="problem">
+      </div>
+      <p class="err-note" role="alert" id="problem"></p>
+      <div class="pv-note-acts">
+        <button type="submit" class="pill idle">Check</button>
+        <span role="status" id="result"></span>
+      </div>
+    </form>
+  </details>
+</div>
+</section>
+<section>
+<h2 class="pv-sec">Errors</h2>
+<div class="example">
+  <p class="sub">What did not happen, then why, where the owner pressed.</p>
+  <div class="pv-note-acts"><button type="button" class="pill idle" id="install">Install</button></div>
+  <div class="sub" role="status" id="install-note"></div>
+</div>
+</section>
+<script src="/assets/ui/format.js"></script>
+<script>
+const el = id => document.getElementById(id);
+el('theme').onchange = e => document.documentElement.dataset.theme = e.target.value;
+el('preview').onclick = e => {
+  const button = e.currentTarget;
+  const on = button.getAttribute('aria-pressed') !== 'true';
+  updateToggle(button, { on, label: on ? 'On' : 'Off', cls: on ? 'good' : 'idle' });
+  button.setAttribute('aria-pressed', String(on));
+};
+el('install').onclick = () => {
+  el('install-note').textContent = 'Installing…';
+  setTimeout(() => noteError(el('install-note'), 'not enough free space: 12 MB needed, 4 MB free', 'Clock was not installed.'), 800);
+};
+noteError(el('install-note'), 'not enough free space: 12 MB needed, 4 MB free', 'Clock was not installed.');
+el('level').oninput = e => {
+  el('value').value = el('fill').style.width = e.target.value + '%';
+};
+function connected(on) {
+  el('status').textContent = on ? 'Connected' : 'Offline';
+  el('status').className = on ? 'pill good' : 'pill idle';
+  el('connect').textContent = on ? 'Reconnect' : 'Connect';
+  el('remove').hidden = !on;
+}
+el('remove').onclick = () => { connected(false); el('connect').focus(); };
+el('connect').onclick = () => {
+  el('status').textContent = 'Connecting…';
+  el('status').className = 'pill idle';
+  el('connect').disabled = el('remove').disabled = true;
+  setTimeout(() => {
+    connected(true);
+    el('connect').disabled = el('remove').disabled = false;
+  }, 600);
+};
+el('address-form').onsubmit = e => {
+  e.preventDefault();
+  const field = el('address');
+  const parts = field.value.trim().split('.');
+  const valid = parts.length === 4 && parts.every(p => /^(0|[1-9]\d{0,2})$/.test(p) && Number(p) < 256);
+  field.setAttribute('aria-invalid', String(!valid));
+  el('problem').textContent = valid ? '' : 'Enter four numbers between 0 and 255 separated by dots.';
+  el('result').textContent = valid ? 'Valid address' : '';
+  if (!valid) field.focus();
+};
+for (const example of document.querySelectorAll('.example')) {
+  const details = document.createElement('details');
+  details.className = 'source';
+  details.innerHTML = '<summary>Show markup</summary><pre></pre>';
+  details.ontoggle = () => {
+    if (details.open) details.querySelector('pre').textContent = example.innerHTML.trim();
+  };
+  example.after(details);
+}
+</script>
+</body>
+</html>

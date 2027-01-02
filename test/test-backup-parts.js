@@ -6,8 +6,10 @@
 var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
+var os = require('os');
 var parts = require('../server/lib/backup-parts');
 var backup = require('../server/lib/backup');
+var iptv = require('../server/lib/iptv');
 
 console.log('Running test-backup-parts.js ...');
 
@@ -71,6 +73,7 @@ function fakeTv(opts) {
     control: control,
     config: tv.config,
     alwaysOnSupported: function (cb) { cb(tv.alwaysOn); },
+    iptv: iptv,
     home: { autoLaunchHeld: function () { return false; } },
     privacy: {
       collectPrivacy: function (cb) { cb({ acr: tv.acr === undefined ? undefined : { consentOn: tv.acr } }); },
@@ -183,6 +186,7 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
   backup.create(function (b) {
     saved = b;
     assert.deepEqual(b.settings, {
+      iptvTimeshift: 'off',
       lgLogo: false, quickBoot: true, wakeOnLan: true, deviceDetection: false, standbyLight: false,
       alwaysOn: false, alwaysOnOffStart: 2, alwaysReadyScreen: false, homeAutoLaunch: false, clockHour12: true,
       limitAdTracking: true, acr: true, adBlock: 'ads',
@@ -198,6 +202,7 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       screensaver: { mode: 'aquarium', level: 'bright' },
       screensaverPowerOff: 120,
       audioPauseHeadphones: false,
+      notificationSound: false,
       muteDim: false,
       haBar: []
     });
@@ -320,6 +325,31 @@ step('a value the setting cannot take is skipped, and ACR switches off', functio
     assert.deepEqual(tv.controls, [['acr', false]]);
     done();
   });
+});
+
+step('the IPTV pause mode restores from a choice or a legacy boolean', function (done) {
+  fakeTv(C2).use();
+  var dir = path.join(os.tmpdir(), 'glasshouse-pause-backup-' + process.pid + '-' + Date.now());
+  fs.mkdirSync(dir);
+  fs.mkdirSync(path.join(dir, 'iptv'));
+  iptv.init({ stateDir: dir });
+  var choices = [['demand', 'demand'], [true, 'always'], [false, 'off']];
+  function restore(i) {
+    if (i === choices.length) {
+      fs.unlinkSync(path.join(dir, 'iptv', 'config.json'));
+      fs.rmdirSync(path.join(dir, 'iptv'));
+      fs.rmdirSync(dir);
+      return done();
+    }
+    backup.restore({ format: 'glasshouse-backup', version: 1, settings: { iptvTimeshift: choices[i][0] } }, function (r) {
+      assert.deepEqual(r.lg.applied, ['iptvTimeshift']);
+      backup.create(function (b) {
+        assert.equal(b.settings.iptvTimeshift, choices[i][1]);
+        restore(i + 1);
+      });
+    });
+  }
+  restore(0);
 });
 
 step('every control is carried by a backup or left out for a reason', function (done) {

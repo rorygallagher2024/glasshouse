@@ -47,6 +47,12 @@ test('BUTTON_CODES maps the streaming buttons', function () {
   assert.strictEqual(remotebuttons.BUTTON_CODES[1117], 'googleassistant');
   assert.strictEqual(remotebuttons.BUTTON_CODES[1043], 'lgchannels');
   assert.strictEqual(remotebuttons.BUTTON_CODES[18874397], 'lgchannels');
+  // MR25GA / Remote tab keys, LG's xkb codes less 8.
+  assert.strictEqual(remotebuttons.BUTTON_CODES[362], 'guide');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[994], 'screenremote');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1023], 'homehub');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1107], 'slingtv');
+  assert.strictEqual(remotebuttons.BUTTON_CODES[1124], 'multikey');
 });
 
 test('handleParsedEvent ignores non-EV_KEY, non-press, or unknown keycodes', function () {
@@ -100,6 +106,16 @@ test('handleParsedEvent calls onButton for each color and debounces rapid duplic
   assert.strictEqual(events.length, 4);
   assert.strictEqual(events[2].btn, 'yellow');
   assert.strictEqual(events[3].btn, 'blue');
+});
+
+test('while the relay holds the infrared remote, its keys count as pressed on it from the device they are passed on to', function () {
+  var physical = [], held = false;
+  remotebuttons.init({ onPhysicalKey: function (code) { physical.push(code); }, relayHolds: function () { return held; } });
+  remotebuttons.handleParsedEvent(1, 401, 1, 'LGE Simple Premium');
+  assert.deepEqual(physical, []);
+  held = true;
+  remotebuttons.handleParsedEvent(1, 401, 1, 'LGE Simple Premium');
+  assert.deepEqual(physical, [401]);
 });
 
 test('every key press reaches onAnyKey, through both local events and the worker stream', function () {
@@ -210,11 +226,19 @@ test('Home Assistant discovery builds remote_button entity with every reported b
   assert.strictEqual(remoteBtn.type, 'event');
   assert.strictEqual(remoteBtn.payload.name, 'Remote Button');
   assert.strictEqual(remoteBtn.payload.state_topic, 'lgtv/events/button');
-  assert.deepEqual(remoteBtn.payload.event_types.slice().sort(), ['alexa', 'amazon', 'blue', 'channeldown',
-    'channelup', 'disneyplus', 'googleassistant', 'green', 'lgchannels', 'movies', 'netflix', 'rakutentv', 'red',
-    'voice', 'yellow']);
-  // Each button the reader reports, and only those: Home Assistant drops an undeclared one.
-  assert.deepEqual(remoteBtn.payload.event_types, remotebuttons.buttonNames());
+  var types = remoteBtn.payload.event_types;
+  remotebuttons.buttonNames().forEach(function (button) {
+    assert.ok(types.indexOf(button) !== -1, 'raw events retain their button names');
+  });
+  require('../server/lib/remotekeys').KEYS.forEach(function (key) {
+    assert.ok(types.indexOf(key.key) !== -1, key.key + ' press declared');
+    assert.ok(types.indexOf(key.key + '_hold_start') !== -1, key.key + ' hold start declared');
+    assert.ok(types.indexOf(key.key + '_hold_stop') !== -1, key.key + ' hold stop declared');
+  });
+  assert.ok(!types.some(function (name) { return /_pressed$/.test(name); }), 'presses keep their original button names');
+  assert.strictEqual(types.indexOf('press'), -1, 'no ambiguous press type');
+  assert.strictEqual(types.indexOf('hold'), -1, 'no ambiguous hold type');
+  assert.strictEqual(types.length, types.filter(function (value, i) { return types.indexOf(value) === i; }).length);
   assert.strictEqual(remoteBtn.payload.icon, 'mdi:remote');
 });
 
@@ -249,6 +273,13 @@ test('ha filterWithholds drops remote_button when hasRemoteButtons is false, kee
   });
   var hasBtnEnabled = filteredEnabled.some(function (e) { return e.id === 'remote_button'; });
   assert.strictEqual(hasBtnEnabled, true, 'should be kept when hasRemoteButtons is true');
+});
+
+test('mapped events keep discovery without a raw input device', function () {
+  var caps = require('../server/lib/telemetry').getCapabilities({ hasRemoteButtons: false, hasMappedRemoteButtons: true });
+  assert.strictEqual(caps.hasMappedRemoteButtons, true);
+  var entities = ha.filterWithholds(ha.buildEntities({ pfx: 'lgtv' }), { capabilities: caps });
+  assert.ok(entities.some(function (e) { return e.id === 'remote_button'; }));
 });
 
 // Run all tests

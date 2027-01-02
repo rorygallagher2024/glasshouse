@@ -89,6 +89,10 @@ topic write  homeassistant/+/lg_tv/#
 
     A VLAN that reaches only the broker adds some protection. Limit the TV's login as well, as the TV can still reach the broker.
 
+??? note "If the dashboard says it does not answer to a name"
+
+    Without a password, it opens by the TV's IP address and by home network names such as `lgtv.local`. That keeps websites from posing as the TV. To use another name, such as your own domain, set a password first, or add the name to [`apps.hosts`](ha/advanced.md).
+
 ## A token, for scripts {#a-token}
 
 For scripts and other programs, add a long secret to `config.json`:
@@ -100,6 +104,12 @@ For scripts and other programs, add a long secret to `config.json`:
 Every request then needs it, as `?k=something-long` or an `Authorization: Bearer` header. Open the dashboard once with `?k=` in its address, and the browser remembers it.
 
 **To only watch the TV**, such as from Prometheus, use a **Read-only token**. It can't change anything, and leaves out the TV's network details. Open the dashboard with your token, and create one on the **Server** tab under **Advanced**. With a password instead of a token, add `"readToken"` to `config.json`, with at least 16 characters.
+
+## Screenshot access
+
+A dashboard password alone does not unlock [screenshots](dashboard/tools.md#screenshots). Approve only requests you started, and check the code on both screens. Approval covers existing and future images for the chosen period. Use the shorter option on a shared computer.
+
+Revoking access on the TV stops future reads by approved browsers. It cannot recall images already loaded or downloaded. A dashboard token still works separately.
 
 ## Close it further
 
@@ -113,7 +123,7 @@ Every request then needs it, as `?k=something-long` or an `Authorization: Bearer
 ## Installing apps and add-ons
 
 * **From the catalogues**, a download is checked against the fingerprint the catalogue lists.
-* **From a link or a file**, nothing vouches for it, so it is off until you allow it.
+* **From a link or a file**, nothing vouches for it, so it is off until you allow it on the TV, with its remote.
 * **Any app you install can do a lot on a rooted TV**, and some run with full access. Install only what you trust.
 * **Until you set a password or token**, anyone on your network can install apps too.
 
@@ -138,7 +148,7 @@ IPTV playlists and passwords stay on the TV, in a folder only its administrator 
 
 ??? note "The web app inspector"
 
-    LG's developer mode opens an inspector on port 9998, with no login. Glasshouse closes it to the network each time it starts. A few TVs, such as a 50QNED80A6A, can't do this, and the Server tab says so.
+    LG's Developer Mode opens an inspector on port 9998 without a password. At startup, Glasshouse normally tries to block network access over both IPv4 and IPv6. Check **Server → Advanced → Web app debugger** for the result. Expand the result for each protocol. **No network exposure detected** means each protocol had a confirmed block or no network listener at the last check. A listener without a confirmed block may allow passwordless access. Closing and reopening the details refreshes the check.
 
 ## If the settings file has a mistake
 

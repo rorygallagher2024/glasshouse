@@ -36,13 +36,6 @@ async function loadCatalog(force) {
   if (catalogAgain) { catalogAgain = false; loadCatalog(); }
 }
 
-// Error text starts lower-case; a host name at the start keeps its case.
-function sentence(text) {
-  text = String(text || '');
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(?![\w-])/i.test(text)) return text;
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 function installIdle() {
   return !installSnap || !(INSTALL_BUSY[installSnap.state] || installSnap.state === 'awaiting-confirm');
 }
@@ -305,7 +298,7 @@ function setCatalogState(id, version) {
 const INST_MARK = { downloading: [55, 20000], verifying: [70, 3000], installing: [92, 15000], elevating: [97, 5000] };
 let instStage = null;
 
-// A message without the bar: an error, or nothing.
+// An error without the bar, or nothing.
 function setInstallStatus(text) {
   clearInterval(instProg.timer);
   instStage = null;
@@ -314,12 +307,14 @@ function setInstallStatus(text) {
   q('inst-track').hidden = true;
   q('inst-step').textContent = text || '';
   q('install-status').hidden = !text;
+  q('install-status').classList.toggle('bad', !!text);
 }
 
 function showInstallBar(label) {
   // A new job starts from empty, even straight after one finished full.
   if (instStage === null) instProg.set(0);
   q('install-status').hidden = false;
+  q('install-status').classList.remove('bad');
   q('inst-track').hidden = false;
   q('inst-prog').classList.remove('done');
   q('inst-step').textContent = label;
@@ -406,8 +401,18 @@ function renderSideload() {
   if (disableBtn) disableBtn.hidden = !installSnap || installSnap.sideloadVia !== 'config';
   const cur = q('apps-sideload-summary');
   if (cur) cur.textContent = installSideload ? t('common.on', 'On') : t('common.off', 'Off');
+  const asking = !!installSnap && installSnap.sideloadAsk === 'waiting';
+  q('btn-sideload-enable').disabled = asking;
+  const said = q('sideload-ask');
+  said.textContent = asking ? t('apps.sideload.ask.waiting', 'Now allow it on the TV, with its remote.')
+    : !sideloadAsked ? ''
+    : installSnap.sideloadAsk === 'refused' ? t('apps.sideload.ask.refused', 'It was not allowed on the TV.')
+    : installSnap.sideloadAsk === 'unanswered' ? t('apps.sideload.ask.unanswered', 'Nobody answered on the TV.') : '';
+  said.hidden = !said.textContent;
   renderOtherCatalogs();
 }
+
+let sideloadAsked = false;   // this page had the TV ask, so it says how that ended
 
 async function toggleSideload(enable) {
   if (enable) {
@@ -424,8 +429,10 @@ async function toggleSideload(enable) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.ok) throw new Error(d.error || t('apps.sideload.failed', 'Could not update sideload setting'));
     installSideload = !!d.sideload;
-    if (installSnap) installSnap.sideloadVia = d.sideloadVia;
+    sideloadAsked = !!d.asking;
+    installSnap = Object.assign({}, installSnap, { sideloadVia: d.sideloadVia, sideloadAsk: d.asking ? 'waiting' : '' });
     renderSideload();
+    if (d.asking) pollInstall();
   } catch (e) {
     showErr(e.message);
   } finally {
@@ -545,6 +552,7 @@ async function pollInstall() {
   if (INSTALL_BUSY[s.state] || s.state === 'awaiting-confirm') installOwn = true;
   renderInstall();
   if (INSTALL_BUSY[s.state]) installTimer = setTimeout(pollInstall, 1000);
+  else if (s.sideloadAsk === 'waiting') installTimer = setTimeout(pollInstall, 1500);
   else if (s.state === 'awaiting-confirm') installTimer = setTimeout(pollInstall, 5000);   // the preview expires
   const finished = s.state === 'installed' || s.state === 'error' || s.state === 'interrupted' || s.state === 'idle';
   if (installOwn && finished && (!was || was.state !== s.state || was.jobId !== s.jobId)) {
@@ -626,7 +634,7 @@ async function changeCatalogs(body, btn) {
     await loadCatalog(true);
     return true;
   } catch (e) {
-    q('catalogs-msg').textContent = sentence(e.message);
+    noteError(q('catalogs-msg'), e.message);
     return false;
   } finally {
     if (btn) btn.classList.remove('busy');

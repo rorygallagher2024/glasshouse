@@ -19,6 +19,8 @@ Glasshouse Home follows the TV's menu language automatically. After a change, al
 
 While another app or the screen saver covers Home, the wallpaper, programmes and app list wait for Home to return. The clock keeps time under the screen saver and is set as Home returns from another app, so it is current as soon as Home appears. An open guide and the IPTV player keep their usual updates.
 
+Each minute, Home advances channel progress bars in place. It still refreshes the rows when listings change or when sport, IPTV or radio can change programme independently.
+
 ### Apps
 
 Installed applications with native icons, saved web pages, and quick tiles for **Notifications**, **Search**, **AirPlay** and **LG Home**. Promotional clutter starts hidden, and apps can be reordered, hidden, or grouped into a **More apps** folder.
@@ -59,6 +61,18 @@ Control your home from Home: a row of your Home Assistant lights, switches, ther
 
 Press **Back** on Glasshouse Home for the [app switcher](../../dashboard/remote.md#app-switcher). It shows recent apps and inputs with the last preview webOS saved. Press **OK** to switch, **Down** then **OK** to close one app, or **Up** then **OK** to close all eligible apps in the strip. On webOS 2 to 4, **Back** closes Home and returns to the input behind it, and opens the switcher only where there is none, such as after switching the TV on with **Start on Glasshouse Home**. A remote button can open the switcher at any time. The key that ends the screen saver over Home only wakes the screen, so **Back** there leaves the strip closed and **OK** opens nothing.
 
+**Home → Behavior & startup → App switcher** holds its settings:
+
+* **Back on Glasshouse Home** (`backAction` in the layout): **App switcher** opens it, **Straight to the last one** goes to what was on last, and **Nothing** leaves Home as it is. A remote button set to the switcher opens it in all three, and on webOS 2 to 4 **Back** still closes Home for the input behind it. With nothing to go back to, **Straight to the last one** opens the switcher.
+* **Ask first** (`backAsk`, off), for **Straight to the last one**: the strip opens with that one card, **OK** goes there and **Back** stays on Home.
+* **Inputs in the app switcher** (`switcherInputs`, on): HDMI inputs and Live TV as cards.
+* **Last channel in the app switcher** (`switcherChannel`, off): the channel's card, below, and **Last watched** or **Last opened** on the first card.
+* **Recent apps**: apps kept out of the switcher.
+
+The two card settings change what the switcher lists, not where **Straight to the last one** goes.
+
+Switched on, the IPTV channel watched last has a card of its own, sorted in by time: behind the apps and inputs that were in front since, and first where none was. **OK** plays it in Home, asking for its PIN as a channel tile does. The card shows the channel's logo, or that of the same station on another source, and otherwise its name. The channel is forgotten when the Glasshouse server restarts, and the **App switcher** button on the remote offers no channels.
+
 ### Picture details plate
 
 When **Picture details** is switched on, a top-right badge shows the active picture preset, OLED light / backlight level, and signal format, live HDMI resolution, refresh rate, chroma, bit depth, HDR format, and VRR, or the last video format played in an app.
@@ -66,6 +80,8 @@ When **Picture details** is switched on, a top-right badge shows the active pict
 ### Live preview
 
 Hovering an input, TV channel, or IPTV tile displays a live video preview beside the clock or directly within the tile, along with current signal and programme details. Silent unless **Preview sound** is on. Off by default. See [Live preview](#live-preview).
+
+An in-tile preview follows the row once per scrolling frame. A jump without animation moves the preview immediately.
 
 ### Weather badge
 
@@ -97,7 +113,7 @@ A compact layout featuring rounded translucent tiles, a smaller clock on the rig
 
 ### Animations
 
-Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, sliding panels, and smooth fade transitions when opening apps or inputs. See [Animations](#animations).
+Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, and sliding panels. See [Animations](#animations).
 
 ### Colours & themes
 
@@ -122,11 +138,11 @@ The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/cast
 
 The **Recommended** row surfaces content cards provided by installed streaming apps:
 
-* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork, title, and category. Pressing **OK** opens the app directly at that title.
+* **Content cards:** Displays titles that apps put on LG's Home, such as Netflix's *Continue watching*, Prime Video picks, Disney+, HBO Max, and YouTube, with each app's artwork (`image` when valid, otherwise `image_4k`), title, and category. Pressing **OK** opens the app directly at that title.
 * **App-specific filtering:** When an app is focused in the Apps row (via remote keys or pointer), the Recommended row filters to show only cards from that service (*From Netflix*), accessible by pressing **Down**. When focusing a tile with no recommendations (such as an input or LG Home), cards from all apps are shown in the Apps row's order. Hidden apps show no recommendations.
 * **Row positioning:** The row appears under Apps by default and can be reordered like other rows, though individual cards within it are ordered by the respective streaming apps.
 * **Privacy:** Artwork is loaded directly from each app's own servers, as on LG's Home; no extra telemetry is sent.
-* **Availability:** Switched off by default in the Recommended row settings on the dashboard or TV app. Supported on webOS 10 and webOS 4.10; on TVs where the system reports no app recommendations (such as a C2 on webOS 9.2), the row remains hidden and the switch indicates none are available.
+* **Availability:** Switched off by default in the Recommended row settings on the dashboard or TV app. Supported on webOS 10, webOS 11 (verified on an OLED65C45LA, 11.2.0) and webOS 4.10; on TVs where the system reports no app recommendations (such as a C2 on webOS 9.2), the row remains hidden and the switch indicates none are available.
 
 ## Home Assistant row
 
@@ -158,9 +174,9 @@ The selected tile has a light background, like the Home Assistant bar. Device na
 
 When switched on under **Home** on the web dashboard or in the TV app's Home section, **Search** adds a mark in the left margin beside the rows: **Left** from the first tile of any row reaches it, and **Right** goes back. **Search at the top** puts a **Search** bar in the middle at the top of the screen instead: **Up** from the top row reaches it too, and **Down** goes back. **OK** opens a search panel over the left of Glasshouse Home for films and series, typed on the TV's keyboard. While the keyboard is up the titles are single lines, with the icons of the apps that have them; once it closes each shows its poster, year, running time and apps. Editing the query clears the previous titles immediately. Up and down move between titles, left and right between apps, and OK opens the app at that title. A series opens at its start where the app allows: Prime Video and HBO Max at its first season, Disney+ and BBC iPlayer playing its first episode, Netflix at the series; Apple TV opens its latest episode. With an [IPTV](../../dashboard/iptv/guide.md) lineup, its channels and the guide's programmes that match come first, searched on the TV. Titles only on apps the TV does not have are counted, not listed, and trailers, teasers and sneak peeks are never shown or opened. Back closes the keyboard, then the panel. Coming back from an app opened there within 30 minutes, without the TV having been switched off, finds the panel as it was left. Switched off, the mark goes and nothing typed leaves the TV.
 
-**Jellyfin servers**, under **Search** on the web dashboard, adds the films and series on your Jellyfin servers to the results, opened in Litefin at the title. Add a server with its address, such as `http://192.168.1.10:8096`, and an API key made in Jellyfin's dashboard under **API keys**; adding checks that the server answers, and the saved servers, up to five, are listed below by name and address, each with **Remove**. Adding an address already saved with the key left blank keeps its key. A title on Jellyfin and on LG's apps is one result, with Litefin beside the other apps. The keys stay on the TV and are never shown on the dashboard. Litefin is needed on the TV: without it the servers' titles are not shown, and the section says so. LG's titles wait at most a second for the servers once they come, so a server that is asleep or off doesn't hold up Search; its titles are left out of that search. A server on `https://` needs a certificate from a public authority such as Let's Encrypt, which older TVs check against Glasshouse's own root certificates; one the server signed itself is refused, and adding it says so.
+**Jellyfin servers**, under **Search** on the web dashboard, adds the films and series on your Jellyfin servers to the results, opened in Litefin at the title. Add a server with its address, such as `http://192.168.1.10:8096`, and an API key made in Jellyfin's dashboard under **API keys**; adding checks that the server answers. A key can be up to 2048 characters without spaces, quotes or backslashes, as Jellyfin-compatible servers such as AIOStreams give longer ones than Jellyfin. The saved servers, up to five, are listed below by name and address, each with **Remove**. Adding an address already saved with the key left blank keeps its key. A title on Jellyfin and on LG's apps is one result, with Litefin beside the other apps. The keys stay on the TV and are never shown on the dashboard. Litefin is needed on the TV: without it the servers' titles are not shown, and the section says so. LG's titles wait at most a second for the servers once they come, so a server that is asleep or off doesn't hold up Search; its titles are left out of that search. A server on `https://` needs a certificate from a public authority such as Let's Encrypt, which older TVs check against Glasshouse's own root certificates; one the server signed itself is refused, and adding it says so.
 
-LG's search needs the TV online and LG's search server (`gb.nextlgsdp.com` on a TV in the UK) reachable. Where the ad blocker blocks that server, on **Everything** or through an uploaded hosts list, the mark is hidden on Glasshouse Home and the **Search** switch is greyed on both dashboards, with a note saying what blocks it. The switch keeps its setting, and search comes back when the blocker is set to **Ads & telemetry** or off.
+LG's search needs the TV online and LG's search server (`gb.nextlgsdp.com` on a TV in the UK) reachable. Where the ad blocker blocks that server, on **Everything** or through an uploaded hosts list, the mark is hidden on Glasshouse Home and the **Search** switch is greyed on both dashboards, with a note saying what blocks it. The switch keeps its setting, and search comes back when the blocker is set to **Ads & telemetry** or off. With a Jellyfin server saved, search stays available while LG's is blocked: only the servers are asked, and nothing is sent to LG. Results then wait for every server, up to its timeout.
 
 ## Background
 
@@ -284,14 +300,14 @@ Four presets apply layout and appearance bundles in one click without changing y
 
 Every setting remains editable afterwards, and **Undo** puts the previous visual settings back.
 
-* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
+* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Space under the clock, Clock position, Icon shape.
-    * **Navigation:** Return to the last input when an app closes, Magic Remote pointer, wheel direction and sounds for pointer and button navigation.
+    * **Navigation:** Return to the last input when an app closes, wheel direction and sounds for pointer and button navigation.
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, App icons fill the tile, Card transparency, Pulse on the app in focus, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
     * **Search.**
-    * **Animations:** Fade in and out, Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
+    * **Animations:** Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
 * While LG's Home is: **Home screen layout** and **Hide home screen system apps** (with **Open Home at power-on** in **Starting up** above).
 
 Each appears where the TV has it. A TV Glasshouse Home is not offered on still has the Home tab for these; there it holds Open Home at power-on and whichever of LG's Home options the TV has. The TV app's Home section has the same rows.
@@ -346,7 +362,6 @@ Colours and the [background](#background) are set here too.
 
 Each kind of motion has its own switch:
 
-* **Fade in and out (off by default):** Fades Glasshouse Home out before an app, input, channel, or recent app opens, and back in when returning. **Notifications** and **Search** open over Home without fading. Switching the TV off and on does not fade: Home is back as it was left.
 * **Wallpaper drift (on by default):** The picture shifts sideways by one display pixel every 3.75 seconds without zooming, to reduce image retention on OLED panels.
 * **Wallpaper cross-fade (on by default):** Cross-fades smoothly from one part of the day's background to the next.
 * **Smooth scrolling (on by default):** Rows glide to the focused tile. Turning the wheel up or down changes direction mid-glide. The fade at the top returns when the wheel stops. Turn this off to move straight to the focused tile. It also applies to Glasshouse Bar and the [Home Assistant bar](../../HOME-ASSISTANT.md#home-assistant-control-bar).
@@ -381,7 +396,22 @@ Glasshouse makes it the TV's last input again each time the TV is switched off, 
 
 LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
 
-Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. If Glasshouse does not run at all, as after a firmware update that removes root, the logo shows for two minutes and LG's Home then opens; choose another input and the TV starts on that one from then on. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
+
+#### Hide LG's Home
+
+Off by default, and offered on webOS 7 to 11 while Glasshouse Home, or a launcher in its place, is on, except where Glasshouse Home runs beside LG's Home (webOS 8 from 8.4, and webOS TV Lite). LG's Home then opens only when you choose it, from the **LG Home** tile or **Choose your launcher**.
+
+* **As the TV starts:** LG's Home is kept from opening by itself, whether Quick Start+ is on or off. What the TV starts on is not changed by it: its last input, Glasshouse Home over that with **Open Home at power-on** on, or what [Start on Glasshouse Home](#start-on-glasshouse-home-experimental) or [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) says. With **Open Home at power-on** and Quick Start+ both on, the last input shows for some seconds after a wake (about eight on an OLED65G26LA) before Glasshouse Home opens over it, as the TV opens it by itself only with the setting that also opens LG's Home at a cold start; **Start on Glasshouse Home** leaves the last input out. **Let LG's Home open at power-on** is not shown with this on.
+* **What can still show LG's Home:** **Home** pressed before Glasshouse has started, on some TVs, until Glasshouse Home takes its place, and a cold start over the network (Wake-on-LAN) with **Open Home at power-on** on.
+* **Holding Home** does nothing.
+* **If Glasshouse Home does not open or stops answering**, it is closed and opened again rather than LG's Home, up to three times. After that the screen is left as it is, which can be black, until you open an app or restart the TV. Ten minutes without a failure allow three more tries.
+
+None of LG's files are changed for it. LG's own setting that opens its Home at power-on is held off, and put back when this is switched off. If the Glasshouse server stops, LG's Home takes its place back.
+
+Up to 0.202.0 this was **Hide LG's Home while the TV starts**, on webOS 9 and 11, which changed what LG's Home starts with and could leave the TV without a Home until it was put back over SSH. A TV that had it on has **Hide LG's Home** on after the update, and LG's own files are put back. On webOS 11, the TV has to restart once before LG's Home can open again.
+
+Tried on an OLED65G26LA (webOS 11.2.0).
 
 #### After a cold start
 
@@ -391,9 +421,9 @@ The list is there on webOS 2 to 6, where the Home key opens it, and on any TV wi
 
 #### Navigation
 
-* **Return to the last input when an app closes:** Off by default, and offered on webOS 5 and 6. There Glasshouse Home opens when an app closes; on, the TV goes back to its last input, such as Live TV or HDMI, as it does on webOS 4. **Home** still opens Glasshouse Home, and it applies to a launcher chosen in its place too. With **Start on Glasshouse Home** on, Glasshouse Home is the last input until another input is opened. [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) as the launcher does this by itself.
-* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default; offered on webOS 4 to 10, and on the webOS 11 TVs where Glasshouse Bar can be the launcher ([which ones](launchers.md)).
-* **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs and LG's menus keep the pointer.
+* **Return to the last input when an app closes:** Off by default, and offered on webOS 5 and 6. There Glasshouse Home opens when an app closes; on, the TV goes back to its last input, such as Live TV or HDMI, as it does on webOS 4. **Home** still opens Glasshouse Home, and it applies to a launcher chosen in its place too. With **Start on Glasshouse Home** on, Glasshouse Home is the last input until another input is opened. [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) as the launcher does this by itself. An app opened over a channel in Glasshouse IPTV, straight from it or from a launcher or bar over it within a minute, goes back to that channel, on webOS 5 and 6 only. So does one opened from Glasshouse Home within a minute of a channel played there. One that stays running as it is left (YouTube on **Back**, Netflix) goes back too: while it is in front, Glasshouse IPTV is the TV's last input. Netflix left with **Exit** shows the last input for about a second first. Glasshouse IPTV left with **Exit** or **Back** stays closed.
+* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default, and switched off when another launcher is chosen in place of Glasshouse Bar, so **Home** opens the one chosen; offered on webOS 4 to 11.
+* **Magic Remote pointer:** On the [Appearance tab](../../dashboard/appearance.md), as it applies to TV & Radio with any launcher. On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and in TV & Radio, and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs, LG's menus and Glasshouse's bars keep the pointer.
 * **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.
 * **Sound when moving with the buttons:** Off by default. A sound plays through the TV each time an arrow key moves focus to another tile, and each time OK or Back is pressed (once, however long it is held), or Left or Right opens or closes the channel list while playing, in Home's rows, the TV guide and the channel list while playing: **Click** or **Rollover**, from Kenney's UI Audio (CC0), at half their recorded volume, or **Your own**. The play button beside the choice plays it in the browser. With **Your own** chosen, **Upload a sound** takes an OGG, WAV or MP3 file of up to 512 KB, played as it is, and **Remove** deletes it; Home uses a new one within a few seconds. It is kept on the TV as `/var/lib/tvweb/home-sounds/nav.ogg` (or `nav.wav`, `nav.mp3`), so it can also be copied there over SSH.
@@ -429,7 +459,7 @@ The badge appears once data is received, is kept when the TV restarts, and is hi
 
 Up to four lines of your own after the weather unless [another order](#order-beside-the-clock) is chosen, or before the clock in the Alternative View, each an icon, a name and a value: *Bin 1 · collected on Wednesday*, *PostNord · arrives tomorrow*, *Viscaria · 14.58 SEK*. For Home Assistant users. The setting chooses where they come from, and offers only what is set up: **Entities you pick** needs the [Home Assistant API](../../HOME-ASSISTANT.md#reading-home-assistant-entities) on the Home Assistant tab, and **Sent by an automation** needs MQTT. With neither, the setting is not shown.
 
-* **Entities you pick (default):** each line reads a Home Assistant entity, every 30 seconds while Home is on screen. **Add a line** uses the Home Assistant entity picker (search by name, entity ID, unit or area, filter by entity type such as `Sensors` or `Weather` or by Home Assistant area, with entities grouped by area, unavailable ones marked and listed last, and more results loaded on scroll), up to four, picked one after another in its dialog until **Done** or all four are used, and says what it added, or why it could not. Each line can be moved or removed, and **Customise** gives it, all optional:
+* **Entities you pick (default):** each line reads a Home Assistant entity while Home is on screen: about every 5 seconds where Home Assistant pushes changes (the default), every 30 seconds otherwise. **Add a line** uses the Home Assistant entity picker (search by name, entity ID, unit or area, filter by entity type such as `Sensors` or `Weather` or by Home Assistant area, with entities grouped by area, unavailable ones marked and listed last, and more results loaded on scroll), up to four, picked one after another in its dialog until **Done** or all four are used, and says what it added, or why it could not. Each line can be moved or removed, and **Customise** gives it, all optional:
   * **Name:** shown in place of the entity's own name.
   * **Attribute:** one of its attributes in place of its state, such as `next_date` for a bin collection whose state is text.
   * **Text before:** a few words put in front of the value, such as *collected* or *arrives*, so a date reads *collected tomorrow*.
@@ -489,11 +519,11 @@ Rest on an input or TV channel for a moment to see it live. With the small previ
 * **Tuner channels:** Previewing a channel does not make it the TV's last-watched channel, except on webOS 4, whose browser plays channels only the way that does. An input with no incoming signal or a channel off-air displays a status notice; on webOS 4, which reports no signal for a channel, a channel that plays stays up.
 * **Screen saver:** The preview pauses while the screen saver runs over Home, and resumes when dismissed. Pressing **OK** releases the preview while the input or channel opens full screen.
 * **Preview size:** Small (356×200, the default), Medium (512×288) or Large (640×360) on the 1920×1080 view, in both the standard and Alternative views. Medium and Large keep the small preview's top right corner and grow down and left. Under them go the name of what they show, on the left, in place of Last watched, and the picture details, on the right; the rows start lower to make room. Not offered with Preview in the tile, where the tile sets the size. On the TV app, **OK** steps through the sizes.
-* **Additional options (webOS 5+):**
-    * **Preview sound (off by default):** Plays the sound of the input or channel in the preview. Off, the preview is silent. Switching it from a dashboard changes a preview already playing. Opening a channel full screen always has sound.
+* **Additional options (webOS 5+; Preview sound also on webOS 4):**
+    * **Preview sound (off by default):** Plays the sound of the input or channel in the preview. Off, the preview is silent. Switching it from a dashboard changes a preview already playing. Opening a channel full screen always has sound. On webOS 4, whose browser plays a TV channel's or input's sound even when muted, the server has the TV mute that stream.
     * **Preview in the tile:** Renders the preview inside the hovered tile itself, under the tile's name, rather than beside the clock.
     * **Keep the preview on:** Runs the preview whenever Glasshouse Home is on screen, showing the last-watched HDMI input or TV channel until another is focused. Not with a [video background](#video), which it would keep from playing.
-    *(These options are not offered on webOS 4, where background video playback in tiles is unsupported and preview sound was not tried.)*
+    *(Preview in the tile and Keep the preview on are not offered on webOS 4, where background video playback in tiles is unsupported.)*
 
 #### Hiding apps from Recents
 
@@ -509,7 +539,7 @@ For LG's own Home screen, whichever launcher is chosen.
 
 Hides built-in LG apps that can't be uninstalled, such as Gallery, Music, Sports, Alexa and the User Guide, from the Home screen ribbon. Each app is a tile, dimmed and marked **Hidden** while hidden; choosing one hides or shows it. The apps themselves stay on the TV, and switching the feature off brings every one back. The Web Browser is not offered: hidden, it no longer opens, and saved web pages and links from other apps open in it. A TV that had it hidden shows it again.
 
-On webOS 7, 9, 10, and 11, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
+It is not offered on webOS 10, where the app manager refuses it for any app with a tile. On webOS 11, Glasshouse toggles each launch point's `hidden` flag directly through `com.webos.applicationManager/updateLaunchPoint` (verified on an OLED65C45LA, 11.2.0), with no bind mounts, no app manager restart and no experimental switch; system launch points LG itself marks `hidden: true` are left out. On webOS 7 and 9, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
 
 On webOS 2, the TV's own delete hides the app, as LG's Home does for apps that can be deleted there, so only those can be hidden: the preinstalled store apps such as Netflix, Amazon and BBC iPlayer, and not LG's built-in apps. It needs no restart, stays at every boot, and is offered without turning on the experimental feature. An app shown again comes back after the TV next restarts, or straight away with the experimental feature on, which restarts the app manager. Showing all brings back only the apps Glasshouse hid: apps deleted with LG's own menu stay deleted.
 

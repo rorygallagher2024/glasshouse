@@ -28,8 +28,9 @@ assert.deepEqual(state.audioValues({ returnValue: true, volume: 10, muted: false
   telemetry.formatSoundOutput), { volume: 10, muted: false, output: 'Bluetooth' });
 console.log('  ✓ the newer volumeStatus reply and the older flat one are both read, and -1 is no level');
 
-var systemLevel = 24;
+var systemLevel = 24, direct = null;
 telemetry.init({
+  directVolume: function () { return direct; },
   soundSystemLevel: function () { return systemLevel; },
   luna: mockEnv.mockLuna,
   lunaCached: mockEnv.mockLunaCached,
@@ -48,7 +49,7 @@ mockEnv.luna['com.webos.service.audio/master/getVolume'] = function () {
   asked++;
   return refuse
     ? { returnValue: false, errorCode: -1, errorText: 'Unknown method "getVolume" for category "/master"' }
-    : { returnValue: true, volumeStatus: { volume: 23, muteStatus: false, soundOutput: 'external_arc' } };
+    : { returnValue: true, volumeStatus: { volume: 23, volumeSyncable: true, muteStatus: false, soundOutput: 'external_arc' } };
 };
 // collectStats swallows what its callbacks throw, so a failure exits here.
 function checked(fn) {
@@ -64,6 +65,8 @@ telemetry.clearCache();
 telemetry.collectStats(checked(function (s) {
   assert.strictEqual(s.volume, 23, 'the soundbar\'s volume, not the 0 the older service reads');
 
+  assert.strictEqual(s.volume_syncable, true);
+  assert.strictEqual(s.volume_control, 'level');
   assert.strictEqual(s.sound_system_volume, 24);
   var calls = asked;
   [23, 22, null, 0, -1, 24].forEach(function (level) {
@@ -77,6 +80,11 @@ telemetry.collectStats(checked(function (s) {
     assert.strictEqual(cached.time, s.time);
     assert.strictEqual(s.sound_system_volume, 24, 'a previous response stays unchanged');
     assert.strictEqual(asked, calls, 'no additional master volume requests');
+  });
+  [[{ level: 24, muted: true }, true], [{ level: null, muted: false }, s.muted], [null, s.muted]].forEach(function (c) {
+    direct = c[0];
+    telemetry.collectStats(function (stats) { assert.strictEqual(stats.muted, c[1], 'a Sonos\'s own mute while it is what is set');
+      assert.strictEqual(stats.sound_system_direct, c[0] && c[0].level !== null ? true : undefined, 'a slider only once its level is known'); });
   });
   systemLevel = -1;
 

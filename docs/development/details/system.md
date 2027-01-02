@@ -55,7 +55,7 @@ Experimental, and left alone by default. LG keeps the TV's USB sockets powered w
 
 A socket with a drive, a keyboard, a network adapter or anything else the TV is using is left on, and its tile says so. A phone that is only charging is switched off. With the sockets off, the TV can't notice something newly plugged in, so choose **On** before plugging in a drive.
 
-Home Assistant can switch it too, with [USB Power](../../HOME-ASSISTANT.md#13-switch-a-light-on-the-tvs-usb). What is plugged in is on the Metrics tab, under [Connections](../../dashboard/metrics.md#connections).
+Home Assistant can switch it too, with [USB Power](../../HOME-ASSISTANT.md#13-switch-a-light-on-the-tvs-usb). What is plugged in is on the Inputs tab, under [Connections](../../dashboard/inputs.md#connections).
 
 Stopping or removing Glasshouse turns the sockets back on. It uses the switches LG's own software has for each socket. The choice is shown only on a TV where Glasshouse finds them and can tell the sockets from the connection the TV's own Wi-Fi and Bluetooth are on, which it never touches.
 
@@ -128,8 +128,6 @@ LG's subtitle settings for TV channels: whether to show them, whether to use the
 ### Display
 
 * **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers, and for the times set in the web dashboard: the timers, bedtime, the nightly power-down and a picture profile's time. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
-* **LG logo:** Controls whether the LG logo animation displays during power-on and power-off (LG Logo Display).
-* **Switch-off picture:** In place of **LG logo** on TVs where Glasshouse can change it (tried on a C2, webOS 9): **LG logo**, **Old tube TV**, or **Off**. **Old tube TV** closes the picture to a bright line, then a dot that fades, in about a second; LG's logo takes three. The TV keeps the picture it last used until it restarts, so after a change the one before can still show.
 
 ### HDMI inputs
 
@@ -146,7 +144,7 @@ Deep Colour and 4:4:4 pass through can be changed only for the input on screen, 
 * **SIMPLINK (HDMI-CEC):** Enables CEC control and auto power synchronization with connected devices over HDMI.
 * **IP control:** Enables external IP control protocol support.
 * **Auto device detection:** LG's own setting. Finds devices the TV can show on its Home Dashboard and control, from set-top boxes to smart lights, plugs, and switches. To do it, the TV looks up every address on the home network, which a network-wide ad blocker such as Pi-hole records as hundreds of requests. On some TVs, webOS 11 among them, those lookups carry on with this off.
-* **Network device scans:** Glasshouse's own switch for those lookups. Off, Glasshouse replaces the scanner's program with a script that exits, and the TV cannot use it to find new devices for the Home Hub or LG's device setup. Off also stops the Magic Remote controlling a set-top box through LG's universal control. Leave it on if you use one. The preference stays off across restarts. The switch shows the saved preference, not a live verification that scanning has stopped; a C4 owner reports periodic scans with it off on webOS 10.3.1, which remains unresolved ([research](../TV-RESEARCH.md#lgs-device-scans-webos-922-c2-244)).
+* **Network device scans:** Glasshouse's own switch for those lookups. Off, Glasshouse replaces the scanner's program with a script that exits, and the TV cannot use it to find new devices for the Home Hub or LG's device setup. Off also stops the Magic Remote controlling a set-top box through LG's universal control. Leave it on if you use one. The preference stays off across restarts. The switch shows the saved preference, not a live verification that scanning has stopped; a C4 owner reports periodic scans with it off on webOS 10.3.1, which remains unresolved ([research](../tv-research/privacy-and-services.md#lgs-device-scans-webos-922-c2-244)).
 
 ## Updates and service
 
@@ -157,6 +155,8 @@ Deep Colour and 4:4:4 pass through can be changed only for the input on screen, 
     * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
     * The TV can't be updated from a USB stick.
     * The message may still appear once as the TV starts, as LG's updater can start before Glasshouse does.
+
+    LG's Settings and Home Assistant ask the updater for its version before they show Bluetooth devices or connect. A small program in its place answers them, so both keep working ([#2982](https://github.com/rorygallagher2024/glasshouse/issues/2982)).
 
     Switching it off, or allowing updates again, starts LG's updater again. Nothing in LG's software is changed.
 * **Update apps automatically:** Updates apps from LG's store by themselves, LG's `option.appUpdateMode` set to `auto` (`manual` as LG ships it). LG keeps this switch out of its settings menus. Shown only where the TV has the setting.

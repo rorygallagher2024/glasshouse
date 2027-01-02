@@ -18,8 +18,11 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | Pointer: click, or hold | A click on a row, its channel name included, is **OK**; holding it opens the channel's menu |
 | **Blue** | Search |
 | **Red / Green** | A day back or forward |
-| **Back** | Return to the channel or close the guide |
+| **Back** | Return to where the guide was opened: the channel, app, input or Glasshouse Home. On a channel chosen from the guide, **Back** twice in a row closes both. |
+| A **previous channel** button | The channel you watched before |
 | A button set to **Programme info** | The highlighted programme's description in a window |
+
+A button set to open the guide also closes it when pressed again.
 
 **No colour buttons?** Magic Remotes from 2025 don't have them. Hold **OK** instead: its menu also has **Groups**, **Search** and, where a channel has an archive, **A day back** and **A day on**.
 
@@ -31,13 +34,17 @@ You can have up to 50 reminders. The TV doesn't ask while its screen is off.
 
 ## Catch up
 
-Some Xtream providers keep an archive, often of one to seven days. Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
+Some Xtream providers keep an archive, often of one to seven days, and so do M3U playlists that declare catch-up (`catchup`, `catchup-source`, `catchup-days`, as Kodi and OTT Navigator read them, or only the days on a Flussonic server). Programmes you can still watch have an amber triangle. Press **OK** on one to play it from the start.
 
 To play what is on now from its beginning, hold **OK** while watching and choose **Start over**.
 
 ## Search
 
 **Blue** finds channels by name and programmes by title or description. What's on now comes first. The search runs on the TV, and nothing you type leaves it.
+
+## If a channel has no programmes
+
+The guide may know it by another name. On the dashboard, open **Manage channels**, choose **Programme guide…** on the channel and pick its entry. This also puts right a channel that shows another one's programmes.
 
 ## Lists
 
@@ -79,14 +86,21 @@ Some providers give each sports event its own channel, named like "18:00 Nashvil
 
 ## How it looks
 
+The grid shows the programme title and times. The details above the grid show the XMLTV episode name in bold above the description. A synopsis supplied on its own wraps as normal text.
+
 These are under **Settings → Guide and playback**.
 
 | Setting | Choices |
 | :-- | :-- |
-| **Guide layout** | **Compact** shows nine channels. **Detailed** shows eight, with more room for the description. |
+| **Guide layout** | At the default text size, **Compact** shows nine channels and **Detailed** shows eight, with more room for the description. |
+| **Guide text size** | Choose **Standard** (default), **Large** or **Extra large**. Larger text shows fewer channels and less time at once. |
 | **Guide live preview** | Plays the highlighted channel silently, or waits until you choose it |
 | **Keep the channel playing behind the guide** | Browse over the picture. **Follow Appearance** does this while **Transparency** is on. |
 
 ![Detailed guide with the programme description below the title and eight sample channels](../../screenshots/iptv-guide-detailed.jpg)
+
+With **Extra large** text, Compact shows seven channels and 90 minutes of listings.
+
+![Compact guide with Extra large text and seven sample channels](../../screenshots/iptv-guide-extra-large.jpg)
 
 Colours come from the [Appearance](../appearance.md) tab.

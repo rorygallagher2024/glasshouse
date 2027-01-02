@@ -26,6 +26,8 @@ restart();
 var config = { token: '', readToken: 'read-token-value-123', allowControl: true, allowPower: true, port: 8080, host: '::' };
 routes.init({ config: config, fromHomebrewChannel: function () { return false; },
   assetPath: function (rel) { return path.join(__dirname, '../server/assets', rel); },
+  sshKeys: { status: function (cb) { cb({ ok: true, keys: [{ fingerprint: 'f', comment: 'me@home' }] }); } },
+  installer: { status: function () { return { state: 'idle' }; } }, repo: {},
   pointer: { isEnabled: function () { return false; }, isSupported: function () { return false; }, stop: function () { stopped++; } } });
 
 // o: { from, method, body, cookie, headers }
@@ -53,6 +55,9 @@ function ask(url, o, cb) {
   if (o.body) { req.emit('data', JSON.stringify(o.body)); req.emit('end'); }
 }
 function signIn(body, o, cb) { o = o || {}; o.body = body; ask('/api/signin', o, cb); }
+
+// A picture to show, for whether its address carries the token.
+require('../server/lib/art').next = function (cb) { cb({ ok: true, id: 'a' }); };
 
 var steps = [];
 function step(name, fn) { steps.push({ name: name, fn: fn }); }
@@ -194,12 +199,29 @@ step('the tokens carry on beside it', function (done) {
 });
 
 step('a password does not stand in for a token where one is asked for', function (done) {
-  var source = fs.readFileSync(path.join(__dirname, '../server/lib/routes.js'), 'utf8');
-  var via = /function sideloadVia\(req\) \{[\s\S]*?\n\}/.exec(source)[0];
-  assert.strictEqual(via.indexOf('signin'), -1, 'packages from anywhere');
-  var system = fs.readFileSync(path.join(__dirname, '../server/lib/routes-system.js'), 'utf8');
-  assert.ok(system.indexOf('var sshNeedsToken = !config.token;') !== -1, 'and SSH keys');
-  done();
+  // With a token set too: one that is there but not brought opens nothing more.
+  config.token = 'main-token-value-123';
+  ask('/api/ssh', { cookie: mine }, function (ssh) {
+    assert.strictEqual(ssh.json.writable, false, 'SSH keys');
+    assert.strictEqual(ssh.json.keys[0].comment, undefined, 'nor whose they are');
+    ask('/api/ssh?k=' + config.token, { cookie: mine }, function (held) {
+      assert.strictEqual(held.json.writable, true);
+      ask('/api/art/next', { cookie: mine }, function (art) {
+        assert.strictEqual(art.text.indexOf(config.token), -1, 'and the token itself is not given');
+        ask('/api/art/next?k=' + config.token, {}, function (own) {
+          assert.ok(own.json.image.indexOf('&k=' + config.token) !== -1, 'but to whoever brought it');
+          ask('/api/apps/install/status', { cookie: mine }, function (st) {
+            assert.strictEqual(st.json.sideloadVia, null, 'packages from anywhere');
+            ask('/api/apps/install/status?k=' + config.token, {}, function (tok) {
+              assert.strictEqual(tok.json.sideloadVia, 'token');
+              config.token = '';
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
 });
 
 step('sessions outlast a restart, and end after 90 days or when signed out', function (done) {

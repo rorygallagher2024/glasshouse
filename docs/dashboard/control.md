@@ -6,7 +6,7 @@ Use your phone or computer as the TV's remote. It works over your home network, 
 
 ## The remote
 
-It has the buttons you know, and your apps in a row to swipe through. Hold an arrow, volume or channel button to repeat it.
+Tap anywhere in a quarter of the ring to move in that direction. Press **OK** in the centre to select. Hold an arrow, volume or channel button to repeat it. Swipe through the apps below the buttons.
 
 Along the foot, choose what fills the middle:
 
@@ -60,15 +60,15 @@ Press **Remote** at the top right of any tab to bring it up over the page. **Inp
 
 | Section | What you can do |
 | :-- | :-- |
-| **Source** | Switch input |
+| **Source** | Switch inputs. Named devices show their HDMI port, and a green dot marks the active input. |
 | **Volume** | Set the level or mute |
 | **Channels** | Search and tune to a TV channel, on its own sub-tab |
 | **Ambient Light** | Switch [Hue Sync and PicCap](ambient-light.md) on or off |
 | **Sleep timer** | Switch off after 10 to 120 minutes |
 | **Picture** | Change picture mode, OLED light and energy saving |
-| **Sound** | Change sound output, or connect Bluetooth headphones |
+| **Sound** | Choose TV speakers or another sound output, or connect Bluetooth headphones |
 | **Apps** | Open an app |
-| **Remote tools & utilities** | Show a message on the TV, or open a web page |
+| **Remote tools & utilities** | Show a message on the TV, or open a web page. |
 
 You can also start the screen saver and restart the TV.
 

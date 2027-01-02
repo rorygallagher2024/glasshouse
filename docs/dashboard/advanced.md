@@ -2,9 +2,13 @@
 
 Power, timers, screen time limits, subtitles and TV updates. LG keeps most of these several menus deep. You see only the ones your TV has.
 
-![System tab: its views along the top, with Quick Boot, Stay connected when off, Always Ready, Nightly power-down and Wake-on-LAN in Power & standby](../screenshots/advanced.png)
-
 ## Power and standby
+
+**When the TV is off** shows what to expect when you switch off with the remote. With **Stay connected when off** on, the green hours show when the dashboard and Home Assistant can reach the TV. The striped hours show the nightly power-down. Change the start time to move the striped section.
+
+![Power and standby with a nightly power-down from 01:00 to 06:00](../screenshots/advanced.png)
+
+The timeline appears only when the TV reports its power-down hours. The clock on the TV illustration means **Always Ready** is on.
 
 | Setting | What it does |
 | :-- | :-- |
@@ -116,7 +120,7 @@ It needs [watch time](metrics.md#watch-time) switched on, on the **Server** tab.
 
 ### Subtitles
 
-Choose whether TV channels show subtitles, and in which languages. Streaming apps and [internet TV](iptv/index.md) have their own.
+Choose whether TV channels show subtitles, and in which languages. [Glasshouse's player](iptv/watching.md#sound-and-subtitles) follows this until you choose there. Streaming apps and [internet TV](iptv/index.md) have their own.
 
 ![Subtitles: a switch, hard of hearing, and the first and second language](../screenshots/advanced-subtitles.png)
 
@@ -125,10 +129,6 @@ Choose whether TV channels show subtitles, and in which languages. Streaming app
 ### Display
 
 * **12-hour clock:** shows 9:40 PM in place of 21:40, in Glasshouse and its clocks.
-* **LG logo:** hides the logo when the TV switches on and off.
-* **Switch-off picture:** on some TVs, choose **LG logo**, **Old tube TV** or **Off** instead. Tried on a C2 with webOS 9. A change may not show until the TV restarts.
-
-![Old tube TV: the picture closing to a line, the line to a dot](../screenshots/switch-off-crt.jpg)
 
 ### HDMI inputs
 

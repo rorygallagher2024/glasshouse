@@ -96,7 +96,7 @@ function privacyDestination(area) {
   switch (area.id) {
     case 'watching': return q('pv-live').closest('.pv-grp');
     case 'ads': return item && item.action === 'limitAdTracking'
-      ? q('pv-adid').closest('.pv-adid-sec').querySelector('.pv-h') : q('ab-cards').closest('.pv-ab').querySelector('.pv-h');
+      ? q('pv-adid').closest('.pv-adid-sec').querySelector('summary') : q('ab-cards').closest('.pv-ab').querySelector('.pv-h');
     case 'reports': return !q('pv-uploads-d').hidden && !(item && item.service)
       ? q('pv-uploads-d').querySelector('summary') : q('pv-daemons').closest('.pv-grp');
     case 'onScreen': return q('pv-promo-d').hidden ? null : q('pv-promo-d').querySelector('summary');
@@ -223,7 +223,7 @@ function editCustom() {
 function customResult(result) {
   const label=q('custom-result');
   label.textContent=urlMessage(result);
-  label.style.color=result?.ok?'#30de61':'var(--cand)';
+  label.style.color=result?.ok?'var(--green)':'var(--cand)';
 }
 function renderCustomCheck(st) {
   const panel=q('custom-box');
@@ -281,7 +281,7 @@ function localCheckCard(sim, active, writable, custom=false) {
     picture: `<span class="hm-s hm-s-ab ${sim?'ab-full':'ab-ads'}">${connectionPreview(sim,custom)}</span>`,
     on: active, warn: sim, disabled: !writable,
     name: custom?t('pv.customCheck.custom', 'Custom check'):sim?t('pv.connectivity.sim', 'Simulate internet access'):t('pv.connectivity.lg', 'LG check'),
-    desc: custom?t('pv.customCheck.desc', 'Glasshouse checks a public HTTPS address from the TV and reports the result to webOS. The server sees your public IP address.'):sim?t('pv.connectivity.simDesc', 'The TV looks up the LG server address using DNS. Glasshouse answers the check on the TV itself. Apps see the TV as online even when it has no internet access.'):t('pv.connectivity.lgDesc', 'The TV checks its internet connection with an LG server. If the server does not respond, webOS may report that the TV is offline.')
+    desc: custom?t('pv.customCheck.desc', 'Checks a website you choose instead of LG’s server. That site sees your public IP address.'):sim?t('pv.connectivity.simDesc', 'Glasshouse answers the check on the TV itself so apps see the TV as online, even when your router blocks internet access. Still needs DNS for LG’s check address.'):t('pv.connectivity.lgDesc', 'Default. webOS checks an LG server to decide whether the TV is online.')
   });
 }
 
@@ -306,7 +306,7 @@ function connectionDiagram(mode, simulated) {
 }
 
 async function refreshConnectionDetails() {
-  const panel=q('local-check-details'), target=q('local-check-service');
+  const panel=q('local-check-box'), target=q('local-check-service');
   if(!panel?.open || !target || target.loading) return;
   target.loading=true;
   try {
@@ -325,8 +325,8 @@ async function refreshConnectionDetails() {
 
 let localCheckTimer, localCheckRequest = 0;
 async function loadLocalCheck(change) {
-  const box=q('local-check-box'), row=q('local-check-row');
-  if (!box || !row || (change===undefined && !q('pv-adv').open)) return;
+  const box=q('local-check-box'), row=q('local-check-row'), pane=q('serverpane');
+  if (!box || !row || (change===undefined && (!pane || pane.hidden || pane.getAttribute('data-server-view')!=='advanced'))) return;
   const id=++localCheckRequest;
   clearTimeout(localCheckTimer);
   const cards=[q('local-check-lg'),q('local-check-sim')];
@@ -381,6 +381,8 @@ async function loadLocalCheck(change) {
     const custom=!!st.custom;
     localCheckCard(true,st.enabled && !custom,st.writable);
     localCheckCard(false,custom,st.writable,true);
+    const summary=q('local-check-summary');
+    if(summary) summary.textContent=custom?t('pv.customCheck.custom', 'Custom check'):st.enabled?t('pv.connectivity.sim', 'Simulate internet access'):t('pv.connectivity.lg', 'LG check');
     const panel=q('custom-box');
     if(panel && (customWrite || typeof change==='boolean')) {
       delete panel.dataset.edit;
@@ -401,43 +403,44 @@ async function loadLocalCheck(change) {
     const online=n.state==='online' && reachable===true;
     const local=st.enabled && st.ready && st.last && st.recent!==false && online;
     const active=st.enabled && st.ready && online && st.last && !local;
+    const dnsStandby=st.enabled && !custom && st.ready && st.dnsOnly && !st.last && online && !st.error && !busy;
     const checkFailed=custom && st.result && !st.result.ok;
-    const waiting=st.enabled && !st.error && !checkFailed && !local && !active && (st.starting || retrying || st.probing);
-    const unverified=st.enabled && !local && !active && !waiting && !busy;
+    const waiting=st.enabled && !st.error && !checkFailed && !local && !active && !dnsStandby && (st.starting || retrying || st.probing);
+    const unverified=st.enabled && !local && !active && !dnsStandby && !waiting && !busy;
     const status=custom && checkFailed?t('pv.customCheck.failed', 'Custom check failed'):
-      custom && waiting?t('pv.customCheck.checking', 'Checking URL…'):custom && unverified?t('pv.customCheck.unverified', 'Custom check not confirmed'):
-      custom && local?t('pv.customCheck.success', 'Online · custom check'):custom && active?t('pv.customCheck.active', 'Online · custom check enabled'):waiting?t('pv.connectivity.starting', 'Preparing simulation…'):unverified?t('pv.connectivity.unverified', 'Simulation not confirmed'):busy?t('pv.connectivity.checking', 'Checking…'):retrying?t('pv.connectivity.unconfirmed', 'Connection not confirmed'):active?t('pv.connectivity.active', 'Online · simulation enabled'):local?t('pv.connectivity.simulated', 'Online · simulated'):({
+      custom && waiting?t('pv.customCheck.checking', 'Checking URL…'):custom && unverified?t('pv.customCheck.unverified', 'Waiting for a TV check'):
+      custom && local?t('pv.customCheck.success', 'Online · custom check'):custom && active?t('pv.customCheck.active', 'Online · custom check enabled'):dnsStandby?t('pv.connectivity.active', 'Online · simulation enabled'):waiting?t('pv.connectivity.starting', 'Preparing simulation…'):unverified?t('pv.connectivity.unverified', 'Waiting for a TV check'):busy?t('pv.connectivity.checking', 'Checking…'):retrying?t('pv.connectivity.unconfirmed', 'Connection not confirmed'):active?t('pv.connectivity.active', 'Online · simulation enabled'):local?t('pv.connectivity.simulated', 'Online · simulated'):({
       online:t('pv.connectivity.online', 'Online'), ready:t('pv.connectivity.ready', 'Local network only'), offline:t('pv.connectivity.offline', 'Offline'), idle:t('pv.connectivity.idle', 'Disconnected'),
       association:t('pv.connectivity.association', 'Connecting…'), configuration:t('pv.connectivity.configuration', 'Configuring…'), disconnect:t('pv.connectivity.disconnect', 'Disconnecting…'), failure:t('pv.connectivity.failure', 'Connection error')
     }[n.state] || t('pv.connectivity.unknown', 'No data'));
     const when=st.requestedAt?t('pv.connectivity.last', 'Last manual check at {time}', {time:time(st.requestedAt)}):t('pv.connectivity.hint', 'Check the connection status reported to apps.');
     const detail=checkFailed?urlMessage(st.result):custom && st.error && !st.dnsIssue?t('pv.customCheck.unavailable', 'Check unavailable. Check your network settings.'):st.enabled && st.dnsIssue?t('pv.connectivity.dnsError', 'Unable to resolve the LG test address.'):
       st.enabled && st.error?t('pv.connectivity.error', 'Simulation unavailable. Check your network connection.'):
-      waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not confirmed the connection. Select “Check now” to try again.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
-    const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':reachable===false?'failed':'unknown';
+      dnsStandby?t('pv.connectivity.dnsStandby', 'This TV checked via DNS without sending a web request. Simulation is ready if webOS sends one.'):
+      waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not sent a check to Glasshouse yet. Select “Check now” to test it.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
+    const mode=custom && (local || active)?'online':dnsStandby?'active':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':reachable===false?'failed':'unknown';
     const success=mode==='local' || mode==='online' || mode==='active';
-    const result=success?'<span style="color:#30de61">OK · '+esc(status)+'</span>':
+    const result=success?'<span style="color:var(--green)">OK · '+esc(status)+'</span>':
       waiting || unverified || n.state==='ready'?'<span style="color:var(--cand)">'+esc(status)+'</span>':esc(status);
-    const html='<div style="display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap">'+
-      '<span id="local-check-diagram" style="display:flex;align-items:center;padding:4px 8px;background:#090909;border-radius:var(--r-md)">'+connectionDiagram(mode,st.enabled && !custom)+'</span>'+
-      '<div style="flex:1 1 300px;min-width:0">'+pvRow(esc(t('pv.connectivity.status', 'webOS status'))+' · <span id="local-check-result">'+result+'</span>',esc(detail),
-        '<button type="button" class="pill pill-toggle" id="local-check-now" onclick="loadLocalCheck(\'check\')"'+
-        (busy || !st.writable?' disabled':'')+'>'+(busy?esc(t('pv.connectivity.running', 'Check in progress')):esc(t('pv.connectivity.check', 'Check now')))+'</button>')+'</div></div>';
+    const html='<div class="pv-row pv-conn-status">'+
+      '<span id="local-check-diagram" class="pv-conn-diagram">'+connectionDiagram(mode,st.enabled && !custom)+'</span>'+
+      '<div class="pv-conn-copy"><div class="n">'+esc(t('pv.connectivity.status', 'webOS status'))+' · <span id="local-check-result">'+result+'</span></div><div class="d">'+esc(detail)+'</div></div>'+
+      '<button type="button" class="pill" id="local-check-now" onclick="loadLocalCheck(\'check\')"'+
+      (busy || !st.writable?' disabled':'')+'>'+(busy?esc(t('pv.connectivity.running', 'Check in progress')):esc(t('pv.connectivity.check', 'Check now')))+'</button></div>';
     const info=q('local-check-info');
     const pair=(title,value)=>pvRow(esc(title),'','<span style="font-variant-numeric:tabular-nums">'+esc(value)+'</span>');
-    const diagnostics=pvRow(esc(t('pv.connectivity.manager', 'ConnMan state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
-      +pair(t('pv.connectivity.http', 'webOS HTTP check'),busy?t('pv.connectivity.pending', 'In progress…'):retrying?t('pv.connectivity.retry', 'Retrying'):waiting?t('pv.connectivity.pending', 'In progress…'):n.http===true?t('pv.connectivity.passed', 'Passed'):n.http===false?t('pv.connectivity.failed', 'Failed'):t('pv.connectivity.unknown', 'No data'));
-    const responseLabel=custom?t('pv.customCheck.https', 'HTTPS response'):
-      st.enabled?t('pv.customCheck.localHttp', 'HTTP response · Glasshouse'):t('pv.customCheck.lgHttp', 'HTTP response · LG');
-    const responseValue=busy || st.probing?t('pv.connectivity.pending', 'In progress…'):
+    const showHttp=n.http===true || n.http===false || busy || retrying || waiting;
+    const diagnostics=pvRow(esc(t('pv.connectivity.manager', 'Network state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
+      +(showHttp?pair(t('pv.connectivity.http', 'webOS HTTP check'),busy?t('pv.connectivity.pending', 'In progress…'):retrying?t('pv.connectivity.retry', 'Retrying'):waiting?t('pv.connectivity.pending', 'In progress…'):n.http===true?t('pv.connectivity.passed', 'Passed'):t('pv.connectivity.failed', 'Failed')):'');
+    const extra=!st.enabled?'':pair(
+      custom?t('pv.customCheck.https', 'HTTPS response'):t('pv.customCheck.localHttp', 'HTTP response · Glasshouse'),
+      busy || st.probing?t('pv.connectivity.pending', 'In progress…'):
       custom?urlMessage(st.result) || (waiting?t('pv.customCheck.checking', 'Checking URL…'):'—'):
-      st.enabled && st.last?t('pv.customCheck.localOk', 'HTTP 200 · Local response'):
+      st.last?t('pv.customCheck.localOk', 'HTTP 200 · Local response'):
       retrying?t('pv.connectivity.retry', 'Retrying'):
       waiting?t('pv.connectivity.pending', 'In progress…'):
-      st.enabled?t('pv.customCheck.noLocal', 'No local response'):
-      n.http===true?t('pv.customCheck.accepted', 'Accepted by webOS'):
-      n.http===false?t('pv.customCheck.noAck', 'Not confirmed'):t('pv.connectivity.unknown', 'No data');
-    const extra=pair(responseLabel,responseValue);
+      dnsStandby?t('pv.connectivity.dnsNotRequested', 'Not requested (DNS check only)'):
+      t('pv.customCheck.noLocal', 'No request yet'));
     refreshConnectionDetails();
     if(info._lastHtml!==diagnostics+extra) {info.innerHTML=diagnostics+extra;info._lastHtml=diagnostics+extra;}
     if(row._lastLocalHtml!==html || write) {
@@ -463,7 +466,7 @@ async function loadLocalCheck(change) {
   }
   function schedule(ms) {
     localCheckTimer=setTimeout(()=>{
-      if (!box.getClientRects().length) return;
+      if (!box.open || !box.getClientRects().length) return;
       if (document.hidden) schedule(10000);
       else loadLocalCheck();
     },ms);
@@ -471,7 +474,6 @@ async function loadLocalCheck(change) {
 }
 
 async function loadPrivacy() {
-  loadLocalCheck();
   try {
     const r = await fetch(api('/api/privacy'), { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -533,6 +535,7 @@ async function loadPrivacy() {
       ad.stopped ? `<span class="pill good">${esc(t('pv.notRunning', 'Not running'))}</span>`
             : !adOk ? `<span class="pill idle">${esc(t('pv.notReadable', 'Not readable'))}</span>`
             : `<span class="pill ${ad.present ? 'warn' : 'good'}">${esc(ad.present ? t('pv.adid.assigned', 'Assigned') : t('pv.adid.noneShort', 'None'))}</span>`);
+    q('pv-adid-cur').textContent = q('pv-adid').querySelector('.pill').textContent;
     q('pv-lmt').innerHTML = pvRow(
       esc(ad.limitTrackingLabel || t('pv.lmt', 'Limit ad tracking')),
       esc(lmtOk ? (ad.limitTrackingDetail || '') : t('pv.lmt.unknown', 'Read from the same call, so it is unknown here.')),
@@ -655,7 +658,7 @@ async function loadPrivacy() {
     renderSimple(d);
   } catch (e) {
     q('ps').hidden = true;
-    q('ps-error').textContent = t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message });
+    noteError(q('ps-error'), t('pv.failed', 'Could not load privacy information \u2014 {error}', { error: e.message }));
     q('ps-error').hidden = false;
     q('pv-live').textContent = '';
   }
@@ -690,45 +693,26 @@ function renderAdBlockPreview(mode) {
 
 function renderAdBlockCards(mode) {
   const tiers = [
-    {
-      id: 'off',
-      title: t('common.off', 'Off'),
-      sub: t('pv.adblock.off.detail', 'Nothing is blocked. LG\u2019s advertising and telemetry addresses work as normal.'),
-      rows: [
-        [t('pv.adblock.row.ads', 'Home ads & ACR'), t('pv.adblock.state.allowed', 'Allowed'), 'muted'],
-        [t('pv.adblock.row.diag', 'Diagnostics & logs'), t('pv.adblock.state.allowed', 'Allowed'), 'muted'],
-        [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), t('pv.adblock.state.works', 'Works'), 'good']
-      ]
-    },
-    {
-      id: 'ads',
-      title: t('pv.adblock.ads', 'Ads & telemetry'),
-      sub: t('pv.adblock.ads.detail', 'Blocks advertising, tracking and diagnostics addresses. LG\'s app store and software updates still work.'),
-      rows: [
-        [t('pv.adblock.row.ads', 'Home ads & ACR'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.diag', 'Diagnostics & logs'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), t('pv.adblock.state.works', 'Works'), 'good']
-      ]
-    },
-    {
-      id: 'full',
-      title: t('pv.adblock.full', 'Everything'),
-      sub: t('pv.adblock.full.detail', 'Also blocks LG\'s platform services and LG force-pushing promoted apps, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working.'),
-      rows: [
-        [t('pv.adblock.row.ads', 'Home ads & ACR'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.diag', 'Diagnostics & logs'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
-        [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), t('pv.adblock.state.blocked', 'Blocked'), 'warn']
-      ]
-    }
+    ['off', t('common.off', 'Off'), t('pv.adblock.off.short', 'Allows connections to LG’s ad and tracking servers.')],
+    ['ads', t('pv.adblock.ads', 'Ads & telemetry'), t('pv.adblock.ads.short', 'Blocks ads, tracking and diagnostics. The LG Store and ThinQ keep working.')],
+    ['full', t('pv.adblock.full', 'Everything'), t('pv.adblock.full.short', 'Also blocks LG services. ThinQ stops working and software updates may fail.')]
   ];
-  tiers.forEach(tier => {
-    const ledger = tier.rows.map(r => `<span class="ab-lrow"><span>${esc(r[0])}</span><span class="ab-lval ${r[2]}">${esc(r[1])}</span></span>`).join('');
-    const btn = q('ab-' + tier.id);
-    if (!btn) return;
-    const was = btn.disabled;
-    setPickCard(btn, { picture: renderAdBlockPreview(tier.id), on: mode === tier.id, warn: tier.id === 'full', disabled: was,
-      name: tier.title, desc: tier.sub, meta: `<span class="ab-ledger">${ledger}</span>` });
-  });
+  for (const [id, name, desc] of tiers) {
+    const btn = q('ab-' + id);
+    setPickCard(btn, { picture: renderAdBlockPreview(id), on: mode === id, warn: id === 'full', disabled: btn.disabled, name, desc });
+  }
+  const allowed = t('pv.adblock.state.allowed', 'Allowed'), blocked = t('pv.adblock.state.blocked', 'Blocked');
+  const works = t('pv.adblock.state.works', 'Works');
+  const rows = [
+    [t('pv.adblock.row.ads', 'Home ads & ACR'), allowed, blocked, blocked],
+    [t('pv.adblock.row.diag', 'Diagnostics & logs'), allowed, blocked, blocked],
+    [t('pv.adblock.row.lg', 'Store, ThinQ & Channels'), works, works, blocked]
+  ];
+  q('ab-table').innerHTML = '<thead><tr><td></td>' +
+    tiers.map(([id, name]) => `<th scope="col"${mode === id ? ' aria-current="true"' : ''}>${esc(name)}</th>`).join('') +
+    '</tr></thead><tbody>' + rows.map(([label, off, ads, full], i) =>
+      `<tr><th scope="row">${esc(label)}</th><td>${esc(off)}</td><td>${esc(ads)}</td>` +
+      `<td${i === 2 ? ' class="warn"' : ''}>${esc(full)}</td></tr>`).join('') + '</tbody>';
 }
 
 /*

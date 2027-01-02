@@ -28,6 +28,7 @@ function setAppsSubView(view) {
   }
   if (appsSubView === 'background' && typeof activeTab !== 'undefined' && activeTab === 'apps') loadApps();
   if (appsSubView === 'addons' && typeof loadAddonsView === 'function') loadAddonsView();
+  if (appsSubView === 'network' && typeof vpnWatch === 'function') vpnWatch();
 }
 
 function updateAppsOverview() {
@@ -36,12 +37,13 @@ function updateAppsOverview() {
   if (d) {
     const inst = d.installed || [];
     const pages = d.savedPages || [];
-    const totalBytes = inst.reduce((s, a) => s + (a.size || 0), 0);
+    // A partial sum would understate storage when a TV omits some sizes.
+    const totalBytes = inst.every(a => a.size > 0) ? inst.reduce((s, a) => s + a.size, 0) : 0;
     q('apps-kpi-installed-n').textContent = String(inst.length);
     q('apps-kpi-installed-sub').textContent = [
       totalBytes && typeof fmtSize === 'function' ? fmtSize(totalBytes) : '',
       pages.length ? (pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length })) : ''
-    ].filter(Boolean).join(' · ') || t('apps.pages.none', 'None yet');
+    ].filter(Boolean).join(' · ');
 
     const running = d.running || [];
     const totalMb = running.reduce((s, a) => s + (a.mb || 0), 0);
@@ -135,10 +137,7 @@ function renderSavedPages(d) {
     : pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length });
   q('page-add').hidden = !d.writable;
   const pageList = q('apps-pages-list');
-  if (!pages.length) {
-    pageList.innerHTML = `<div class="sub" style="padding:14px 0">${esc(t('apps.pages.none', 'None yet'))}</div>`;
-    return;
-  }
+  pageList.hidden = !pages.length;
   pageList.innerHTML = pages.map(p => {
     const id = esc(p.launchPointId);
     const where = pageHost(p.address);
@@ -196,7 +195,7 @@ async function addPage() {
       msg.textContent = e.charAt(0).toUpperCase() + e.slice(1) + '.';
       url.focus();
     } else { url.value = ''; name.value = ''; }
-  } catch (e) { msg.textContent = e.message; }
+  } catch (e) { noteError(msg, e.message); }
   finally {
     if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
   }
@@ -233,7 +232,7 @@ async function savePage(lpId) {
       msg.textContent = e.charAt(0).toUpperCase() + e.slice(1) + '.';
       return;
     }
-  } catch (e) { msg.textContent = e.message; return; }
+  } catch (e) { noteError(msg, e.message); return; }
   loadApps();
 }
 
@@ -308,14 +307,19 @@ function renderInstalledApps() {
   const installed = (d && d.installed) || [];
   const searchWrap = q('apps-installed-search-wrap');
   const searchEl = q('apps-installed-search');
-  if (searchWrap) searchWrap.hidden = installed.length <= 4 && !(searchEl && searchEl.value);
+  const canSort = installed.length > 1 && installed.some(app => app.size > 0);
+  q('apps-largest-label').hidden = !canSort;
+  if (searchWrap) searchWrap.hidden = installed.length <= 4 && !canSort && !(searchEl && searchEl.value);
   const term = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
   const shown = term
     ? installed.filter(a => (a.title || '').toLowerCase().includes(term) || (a.id || '').toLowerCase().includes(term) || (a.vendor || '').toLowerCase().includes(term))
-    : installed;
+    : installed.slice();
+  if (canSort && q('apps-largest').checked) {
+    shown.sort((a, b) => (b.size || 0) - (a.size || 0));
+  }
 
   const appCount = n => n === 1 ? t('apps.count.one', '1 app') : t('apps.count', '{n} apps', { n });
-  if (instSummary) instSummary.textContent = appCount(installed.length);
+  if (instSummary) instSummary.textContent = term ? shown.length + ' / ' + installed.length : appCount(installed.length);
   if (!instList) return;
 
   if (installed.length === 0) {
@@ -329,26 +333,32 @@ function renderInstalledApps() {
     return;
   }
   if (instList.classList) instList.classList.add('catalog-grid');
+  const running = new Map((d.running || []).map(app => [app.id, app]));
   instList.innerHTML = shown.map(app => {
     const title = app.title || app.id;
     const monogram = esc(String(title).trim().charAt(0).toUpperCase() || '?');
     const iconUrl = api('/api/apps/icon?id=' + encodeURIComponent(app.id));
-    const meta = [app.version ? 'v' + app.version : '', app.vendor || ''].filter(Boolean).join(' · ') || t('apps.installed.app', 'Installed app');
-    const sizeBadge = (app.size && typeof fmtSize === 'function') ? fmtSize(app.size) : '';
-    return `<div class="catalog-card">
-      <div class="catalog-card-head">
-        <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
-        <div class="catalog-card-main">
-          <div class="catalog-card-title">${esc(title)}</div>
-          <div class="catalog-card-meta">${esc(meta)}</div>
-        </div>
-        ${sizeBadge ? `<span class="app-badge apps-size-pill" title="${esc(t('apps.installed.storageTooltip', 'Storage footprint'))}">${esc(sizeBadge)}</span>` : ''}
+    const size = app.size && typeof fmtSize === 'function' ? fmtSize(app.size) : '';
+    const meta = [size, app.version ? 'v' + app.version : '', app.vendor].filter(Boolean).join(' · ');
+    const live = running.get(app.id);
+    const status = live && (live.foreground ? t('apps.running.inFront', 'In front') : t('pv.running', 'Running'));
+    const disabled = !d.writable || uninstalling[app.id] ? 'disabled' : '';
+    const launch = t('apps.launch.button', 'Launch');
+    const remove = uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall');
+    return `<div class="app-entry">
+      <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
+      <div class="app-info">
+        <div class="catalog-card-title">${esc(title)}</div>
+        <div class="app-details">${status ? `<span class="app-running">${esc(status)}</span>` : ''}${esc(meta)}</div>
       </div>
+      <button type="button" class="app-open" title="${esc(launch)}" aria-label="${esc(launch + ' ' + title)}" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${disabled}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l10 6-10 6z" fill="currentColor"/></svg>
+        <span>${esc(launch)}</span>
+      </button>
+      <button type="button" class="app-remove" title="${esc(remove)}" aria-label="${esc(remove + ' ' + title)}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${disabled}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+      </button>
       ${rowErrorNote(app.id)}
-      <div class="prot-status">
-        <button type="button" class="pill good" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(t('apps.launch.button', 'Launch'))}</button>
-        <button type="button" class="pill ${uninstalling[app.id] ? 'busy' : 'bad'}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall'))}</button>
-      </div>
     </div>`;
   }).join('');
 }
@@ -368,6 +378,7 @@ function renderAppsPanel() {
   renderInputApps(d);
   renderBackgroundServices(d);
   renderAppDns(d);
+  if (typeof renderAppVpn === 'function') renderAppVpn(d);
   updateAppsOverview();
   renderRemoteKeys(d);
   showRemoteTab();
@@ -381,6 +392,7 @@ const RK_PICK_SVGS = {
   'action:brightnessUp': '<circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
   'action:brightnessDown': '<circle cx="12" cy="12" r="3.5"/><path d="M12 4.5v1M12 18.5v1M4.5 12h1M18.5 12h1"/>',
   'action:soundOutput': '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9.5a3.6 3.6 0 0 1 0 5M18 7a7.2 7.2 0 0 1 0 10"/>',
+  'action:airplay': '<path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/>',
   'action:powerOff': '<path d="M12 3v8"/><path d="M17.5 6.8a7.5 7.5 0 1 1-11 0"/>',
   // A microphone with sound waves: held, the key talks to Home Assistant.
   'action:haVoice': '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M20.5 8.5v5M3.5 8.5v5"/>',
@@ -500,9 +512,9 @@ const QA_LG = 'lg:';
 // on the remote, and held for LG's Quick Access until their press is changed.
 const RK_GROUPS = [
   { id: 'number', title: () => t('apps.remoteKeys.numbers', 'Number keys'), keys: ['num1', 'num2', 'num3', 'num4', 'num5', 'num6', 'num7', 'num8', 'num9', 'num0'] },
-  { id: 'channel', title: () => t('apps.remoteKeys.channel', 'Channel keys'), keys: ['channelup', 'channeldown'] },
-  { id: 'assistant', title: () => t('apps.remoteKeys.assistant', 'Voice assistant buttons'), keys: ['voice', 'ai', 'alexa', 'googleassistant', 'yandex'] },
-  { id: 'menu', title: () => t('apps.remoteKeys.menu', 'Menu keys'), keys: ['homehub', 'apps', 'input', 'guide', 'settings', 'screenremote', 'multikey', 'multikeyhold', 'recent', 'livetv'] },
+  { id: 'channel', title: () => t('apps.remoteKeys.channel', 'Channel keys'), keys: ['channelup', 'channeldown', 'previouschannel'] },
+  { id: 'assistant', title: () => t('apps.remoteKeys.assistant', 'Voice assistant buttons'), keys: ['voice', 'alexa', 'googleassistant', 'yandex'] },
+  { id: 'menu', title: () => t('apps.remoteKeys.menu', 'Menu keys'), keys: ['homehub', 'apps', 'input', 'guide', 'settings', 'screenremote', 'multikey', 'recent', 'livetv'] },
   { id: 'streaming', title: () => t('apps.remoteKeys.streaming', 'Streaming buttons'),
     keys: ['netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'new', 'movies', 'youtube', 'stan', 'ivi', 'okko', 'kinopoisk', 'shop', 'vkvideo', 'premier', 'hulu', 'iplayer', 'freeviewplay', 'slingtv', 'globoplay', 'shahid'] },
   { id: 'colour', title: () => t('apps.remoteKeys.colour', 'Color keys'), keys: ['red', 'green', 'yellow', 'blue'] },
@@ -600,6 +612,8 @@ const rkSet = k => k.action !== 'lg' || !!(k.hold && k.hold.id);
 
 // Works out afresh which keys are listed first.
 function rkStartOver() {
+  rkSelected = '';
+  rkFromMap = false;
   rkFirst = null;
   rkGroupOpen = {};
 }
@@ -725,6 +739,152 @@ function rkPressLabel(name) {
   return t('apps.remoteKeys.keyLabel', '{key} key', { key: name }) + ', ' + t('apps.remoteKeys.press', 'Press');
 }
 
+// The list already accounts for the TV's key filter, Quick Access and locked number pad.
+// Use its rows as the source of truth for both the diagram and the action picker.
+let rkSelected = '';
+let rkFromMap = false;
+
+function rkMapBox(key) {
+  const list = q('apps-rk-list');
+  if (key.startsWith('num')) return list.querySelector(`.rk-box[data-num="${key.slice(3)}"]`);
+  const row = list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`);
+  return row && row.closest('.rk-box');
+}
+
+function rkMapSelect(key) {
+  const box = rkMapBox(key);
+  if (!box) return;
+  rkSelected = key;
+  const panel = q('rk-inspector');
+  panel.replaceChildren(box.querySelector('.rk-name').cloneNode(true));
+  const actions = document.createElement('div');
+  actions.className = 'rk-map-actions';
+  for (const row of box.querySelectorAll('.rk-row')) {
+    const proxy = row.cloneNode(true);
+    proxy.classList.remove('rk-key', 'rk-open');
+    if (row.dataset.key) {
+      proxy.dataset.mapKey = row.dataset.key;
+      delete proxy.dataset.key;
+      proxy.setAttribute('aria-expanded', 'false');
+    }
+    actions.append(proxy);
+  }
+  panel.append(actions);
+  for (const cap of q('rk-handset').querySelectorAll('button')) {
+    cap.setAttribute('aria-pressed', cap.dataset.remoteKey === key);
+  }
+}
+
+function rkMapClick(key) {
+  closeRemoteKeyPicker();
+  rkMapSelect(key);
+  q('rk-inspector').scrollIntoView({block:'nearest'});
+}
+
+function renderRemoteMap() {
+  const stack = q('apps-rk-list').querySelector('.rk-stack');
+  if (!stack || !stack.querySelector('.rk-box')) return;
+  const glyph = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const drawn = [];
+  const cap = (key, face, cls = '') => {
+    const box = key && rkMapBox(key);
+    if (!box || !box.querySelector('button.rk-row')) return `<span class="rk-cap ghost ${cls}" aria-hidden="true">${face || ''}</span>`;
+    const name = esc(box.querySelector('.rk-name').textContent.trim());
+    const changed = !!box.querySelector('.rk-changed');
+    drawn.push({key, changed});
+    return `<button type="button" class="rk-cap ${cls}${changed ? ' assigned' : ''}" data-remote-key="${key}"
+      title="${name}" aria-label="${name}" aria-controls="rk-inspector" onclick="rkMapClick(this.dataset.remoteKey)">${face || name}</button>`;
+  };
+  // A Bluetooth name identifies a family, not the printed shortcut order.
+  // Keep ambiguous sets on the generic map and never invent an action.
+  const remotes = rkData && rkData.remotes;
+  const paired = remotes && (remotes.selected && remotes.selected.length ? remotes.selected : remotes.detected);
+  const model = paired && paired.length === 1 && !remotes.unknown && paired[0];
+  const family = model && ({
+    MR18: 'classic', MR19: 'classic', MR20: 'classic', MR21N: 'pad', MR22N: 'pad', MR23: 'pad', MR24N: 'pad',
+    MR25GA: 'compact', MR26GA: 'compact', MR26GABR: 'compact', MR26GADE: 'compact', MR26GC: 'compact', MR26GCPL: 'compact'
+  })[model.id];
+  const compact = family === 'compact', classic = family === 'classic';
+  const row = (...items) => '<div class="rk-hand-row">' + items.join('') + '</div>';
+  const pair = (left, right) => row(left, '<i></i>', right);
+  const band = (name, ...items) => `<div class="rk-hand-row rk-${name}">${items.join('')}</div>`;
+  const power = cap('',glyph('M12 2v9M7 5a9 9 0 1 0 10 0'));
+  const input = () => cap('input',glyph('M4 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4M2 12h12m-4-4 4 4-4 4'));
+  const home = cap('',glyph('M3 11l9-8 9 8v10h-7v-6h-4v6H3Z'));
+  const back = cap('',glyph('M9 4 3 10l6 6M3 10h11q7 0 7 9'));
+  const guide = () => cap('guide',glyph('M3 4h18v16H3ZM3 9h18M3 14h18M9 9v5m6 0v6'));
+  const settings = () => cap('settings',glyph('M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'));
+  const mic = () => cap('voice',compact ? 'AI' : glyph('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'));
+  const mute = cap('',glyph('M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5'));
+  const multi = () => cap('multikey',model && (model.id === 'MR26GA' || model.id === 'MR26GADE') ? '♡' : '?');
+  const wheel = '<div class="rk-wheel" aria-hidden="true"><i></i></div>';
+  const rockers = middle => band('levels',
+    '<div class="rk-rocker">' + cap('',glyph('M5 12h14M12 5v14')) + cap('',glyph('M5 12h14')) + '</div>',
+    '<div class="rk-pair">' + middle + '</div>',
+    '<div class="rk-rocker">' + cap('channelup',glyph('M6 15l6-6 6 6')) + cap('channeldown',glyph('M6 9l6 6 6-6')) + '</div>');
+  const digits = () => {
+    if (compact || (!family && !stack.querySelector('.rk-box[data-num] button'))) return '';
+    const pad = [1,2,3,4,5,6,7,8,9].map(n => cap('num' + n, String(n)));
+    if (family) pad.push(classic ? cap('programlist',glyph('M5 6h14M5 12h14M5 18h14')) : guide());
+    pad.push(cap('num0','0'));
+    if (family) pad.push(cap('screenremote','•••'));
+    return '<div class="rk-hand-row rk-digits">' + pad.join('') + '</div>';
+  };
+  const colours = () => '<div class="rk-hand-row rk-colours">' + Object.keys(RK_COLOURS).map(k =>
+    cap(k,`<i style="background:${RK_COLOURS[k]}"></i>`)).join('') + '</div>';
+  const streaming = RK_GROUPS.find(g => g.id === 'streaming').keys;
+  const services = () => {
+    const order = !compact ? [] : model.id === 'MR26GA' ? ['ivi','okko','shop','lgchannels','premier','vkvideo'] :
+      model.id === 'MR26GCPL' ? ['netflix','amazon','disneyplus','rakutentv','lgchannels','youtube'] :
+      ['netflix','amazon','disneyplus','stan','globoplay','lgchannels','slingtv','rakutentv','youtube'];
+    const keys = [...new Set(order.concat(streaming))].concat(['googleassistant','alexa']).filter(k =>
+      rkMapBox(k) && (!family || rkData.keys.some(b => b.key === k && !b.offRemote && !b.elsewhere)));
+    // The MR25 catalogue includes both regional alternatives for the same slot.
+    if (compact && keys.includes('slingtv') && keys.includes('rakutentv')) keys.splice(keys.indexOf('rakutentv'),1);
+    const short = {lgchannels:'LG<br>Channels',amazon:'Prime',googleassistant:'Google',rakutentv:'Rakuten',slingtv:'Sling'};
+    return keys.length ? '<div class="rk-hand-row rk-services">' +
+      keys.slice(0,6).map(k => cap(k,short[k])).join('') + '</div>' : '';
+  };
+  let layout;
+  if (compact) {
+    const hub = cap('homehub',glyph('M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7 12l5-5 5 5v4H7Z'));
+    layout = band('top',power,multi()) + band('upper',hub,guide()) + band('centre',mic()) +
+      band('lower',home,cap('screenremote','123')) + wheel + band('back',back,settings()) +
+      band('bar',cap('channelup',glyph('M6 15l6-6 6 6')),'<i aria-hidden="true"></i>',cap('channeldown',glyph('M6 9l6 6 6-6'))) + services();
+  } else if (classic) {
+    const outline = 'M84 1C50 1 27 21 22 49C-7 245 -6 457 26 631Q27 637 32 637H136Q141 637 142 631C174 457 175 245 146 49C141 21 118 1 84 1Z';
+    const shell = `<svg class="rk-shell" aria-hidden="true" viewBox="0 0 168 638"><path d="${outline}"/><path d="M6 397C12 521 49 603 84 603S156 521 162 397"/></svg>`;
+    const zoom = glyph('M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10h6M10 7v6');
+    const movies = cap('movies',glyph('M3 5h18v14H3ZM3 10h18M6 5l3 5m3-5 3 5'));
+    layout = shell + band('top',power,cap('stb','STB')) + digits() + rockers(mute + mic()) +
+      band('lower',home,settings()) + wheel + band('back',back,guide()) +
+      band('shortcuts',cap('netflix','Netflix'),input(),cap('amazon','Prime')) + colours() +
+      band('media',...(model.id === 'MR18' ? [cap('teletext','Text'),cap('textoption','T.Opt'),cap('livezoom',zoom)] :
+        model.id === 'MR19' ? [movies,cap('', '▷'),cap('', 'Ⅱ')] : [cap('', '▷'),cap('', 'Ⅱ'),movies]));
+  } else if (family) {
+    const grid = glyph('M4 4h3v3H4ZM11 4h3v3h-3ZM18 4h3v3h-3ZM4 11h3v3H4ZM11 11h3v3h-3ZM18 11h3v3h-3ZM4 18h3v3H4ZM11 18h3v3h-3ZM18 18h3v3h-3Z');
+    layout = band('top',power) + digits() + rockers(mute) +
+      band('centre',rkMapBox('apps') && !rkMapBox('voice') ? cap('apps',grid) : mic()) +
+      band('lower',home,input()) + wheel + band('back',back,settings()) + colours() + services();
+  } else {
+    layout = pair(power,input()) + digits() + rockers(mic() + mute) + row(home,guide(),settings()) + wheel +
+      row(back,cap('apps',glyph('M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z')),
+        rkMapBox('multikey') ? multi() : cap('info',glyph('M12 11v6M12 7v.5M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0'))) +
+      colours() + services();
+  }
+  const body = (family ? '<div class="rk-model">' + esc(model.title) + '</div>' : '') +
+    `<div class="rk-handset rk-${family || 'generic'}" id="rk-handset" dir="ltr">${layout}</div>`;
+  if (!drawn.length) return;
+  stack.insertAdjacentHTML('beforebegin', `<div class="rk-diagram">${body}</div>`);
+  stack.insertAdjacentHTML('afterbegin','<div id="rk-inspector" aria-live="polite"></div>');
+  const selected = drawn.find(d => d.key === rkSelected) || drawn.find(d => d.changed) || drawn[0];
+  rkMapSelect(selected.key);
+}
+
+function rkPickerTile(list, key) {
+  return list.querySelector(rkFromMap ? `[data-map-key="${CSS.escape(key)}"]` : `.rk-key[data-key="${CSS.escape(key)}"]`);
+}
+
 function renderRemoteKeys(d) {
   const disc = q('disc-remotekeys');
   const list = q('apps-rk-list');
@@ -792,31 +952,25 @@ function renderRemoteKeys(d) {
     return row('held:' + k.key, t('apps.remoteKeys.hold', 'Hold'), rkHoldLabel(rkTitle(k)) + ': ' + (k.hold.id ? says(h) : none), h,
       k.hold.id ? rkDoes(h, kindOf) : `<span class="rk-lg">${esc(none)}</span>`);
   };
-  // webOS 11 has the ? button's hold as a key of its own: one box for both.
-  const question = allKeys.find(k => k.key === 'multikey'), questionHeld = allKeys.find(k => k.key === 'multikeyhold');
   const box = k => {
-    if (k === questionHeld && question) return '';
     const dot = RK_COLOURS[k.key] ? `<i class="rk-dot" style="background:${RK_COLOURS[k.key]}"></i>` : '';
-    let rows = k === questionHeld ? '' : pressRow(k);
-    if (k === questionHeld || (k === question && questionHeld)) {
-      const h = named(questionHeld);
-      rows += row(h.key, t('apps.remoteKeys.hold', 'Hold'), rkHoldLabel(rkTitle(question || h)) + ': ' + says(h), h, rkDoes(h, kindOf));
-    } else if (k.hold) rows += holdRow(k);
+    let rows = pressRow(k);
+    if (k.hold) rows += holdRow(k);
     return rkBox(dot + esc(rkTitle(k)), rows);
   };
   if (!rkFirst) {
     rkFirst = {};
-    allKeys.forEach(k => { if (rkSet(k) && !isFKey(k) && !locked(k.key)) rkFirst[k === questionHeld && question ? question.key : k.key] = true; });
+    allKeys.forEach(k => { if (rkSet(k) && !isFKey(k) && !locked(k.key)) rkFirst[k.key] = true; });
     if (qa) qa.keys.forEach(k => { if (k.changed && !locked('num' + k.key)) rkFirst['num' + k.key] = true; });
   }
   const anyFirst = Object.keys(rkFirst).length > 0;
+  const folded = !!(rk && rk.remotes && rk.remotes.mode === 'auto');
   // A key only another country's remotes have waits at the end, folded away,
-  // unless it has been changed.
-  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key]);
-  const folded = rk && rk.remotes && rk.remotes.mode === 'auto';
+  // unless it has been changed, or left off the page while folding to a known remote.
+  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key] && !(folded && k.offRemote));
   // Keys none of the remotes in use has, where the server knows them all (the catalogue); one that is
   // changed stays in sight whatever the remote.
-  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
+  const otherRemotes = allKeys.filter(k => k.offRemote && (folded || !k.elsewhere) && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
   const fkeys = RK_FKEYS.map(name => allKeys.find(k => k.key === name)).filter(Boolean);
   const placed = new Set(away.concat(otherRemotes, fkeys).map(k => k.key));
   const fold = (g, html) => {
@@ -881,11 +1035,12 @@ function renderRemoteKeys(d) {
         <span class="ss-pool-name">${esc(o.title)}</span></label>`).join('')}</div></div></div>`;
   // otherRemotes keys are always left out of the groups above. With Display only buttons for
   // your remote on (mode 'auto'), they are dead on the remote in use and left off the page
-  // entirely; off (mode 'all'), they come back here, apart, in case another remote has them.
+  // entirely; off (mode 'all'), they come back under Buttons on other remotes (and Buttons on
+  // remotes sold elsewhere for other countries' keys), in case another remote has them.
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
       <div class="rk-grid">${otherRemotes.map(box).join('')}</div></details>` : '';
-  // A USB keyboard's F-keys, offered where the TV's key filters can take them (webOS 4 to 10).
+  // A USB keyboard's F-keys, offered where the TV's key filters can take them (webOS 4 to 11).
   // Folded unless one is set; opened or closed by hand, it stays so.
   const fChanged = fkeys.filter(rkSet).length;
   const fOpen = rkFKeysOpen === null ? fChanged > 0 : rkFKeysOpen;
@@ -893,13 +1048,15 @@ function renderRemoteKeys(d) {
       <summary class="rk-grp">${esc(t('apps.remoteKeys.fkeys', 'Keyboard keys (F1 to F12)'))}</summary>
       <p class="sub">${esc(t('apps.remoteKeys.fkeysDesc', 'Remap F1 to F12 on a USB keyboard plugged into the TV. Hold Fn if your top row defaults to media keys.'))}</p>
       <div class="rk-grid">${fkeys.map(box).join('')}</div></details>` : '';
-  // webOS 11 tells a hold apart on these alone.
-  const holdNote = rk && rk.native && qa && questionHeld
-    ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.holdSome', 'On this TV, only the number keys and the ? button can be set to do something when held.'))}</p>` : '';
-  list.innerHTML = holdNote + changedKeys + groups + more + other + keyboard + brightness + sound;
+  // webOS 2 passes the Magic Remote's buttons through Glasshouse, and no other remote's.
+  const magicNote = rk && rk.magicOnly
+    ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.magicOnly', 'Only the Magic Remote\u2019s buttons can be changed on this TV. Glasshouse must be running for them to work. Three quick Home presses give every button back to LG for 30 seconds.'))}</p>` : '';
+  list.innerHTML = '<div class="rk-layout"><div class="rk-stack">' +
+    magicNote + changedKeys + groups + more + other + keyboard + '</div></div>' + brightness + sound;
+  renderRemoteMap();
   rkDirty = false;
   if (rkOpen) {
-    const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
+    const tile = rkPickerTile(list, rkOpen);
     rkOpen = null;
     if (tile) toggleRemoteKey(tile);
   }
@@ -910,10 +1067,12 @@ function renderRemoteKeys(d) {
 function toggleRemoteKey(tile) {
   const list = q('apps-rk-list');
   const was = rkOpen;
-  const tileKey = tile && tile.dataset.key;
+  const fromMap = !!(tile && tile.dataset.mapKey);
+  const tileKey = tile && (tile.dataset.mapKey || tile.dataset.key);
   closeRemoteKeyPicker();
-  if (!list || !tileKey || was === tileKey) return;
-  tile = list.querySelector(`.rk-key[data-key="${CSS.escape(tileKey)}"]`);
+  if (!list || !tileKey || (was === tileKey && fromMap === rkFromMap)) return;
+  rkFromMap = fromMap;
+  tile = rkPickerTile(list, tileKey);
   if (!tile) return;
   const held = /^hold:(\d)$/.exec(tileKey);
   const own = /^held:(\w+)$/.exec(tileKey);
@@ -931,8 +1090,7 @@ function toggleRemoteKey(tile) {
   rkCols = cols;
   const i = tiles.indexOf(cell);
   const after = tiles[Math.min(tiles.length - 1, (Math.floor(i / cols) + 1) * cols - 1)];
-  const label = held ? rkHoldLabel(k.key) : own ? rkHoldLabel(rkTitle(k))
-    : k.key === 'multikeyhold' ? rkTitle(k) : rkPressLabel(rkTitle(k));
+  const label = held ? rkHoldLabel(k.key) : own ? rkHoldLabel(rkTitle(k)) : rkPressLabel(rkTitle(k));
   const pick = document.createElement('div');
   pick.className = 'rk-pick';
   pick.setAttribute('role', 'group');
@@ -946,7 +1104,18 @@ function toggleRemoteKey(tile) {
     pick.querySelector('.rk-pick-head').insertAdjacentHTML('afterend', `<input type="search" class="apps-filter-in rk-find" placeholder="${esc(find)}" aria-label="${esc(find)}"
       maxlength="60" autocomplete="off" oninput="rkFilterChoices(this)">`);
   }
-  after.after(pick);
+  if (fromMap) {
+    grid.after(pick);
+    const cap = q('rk-handset').querySelector('[aria-pressed=true]');
+    if (cap && cap.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cap.animate([{transform:'scale(1)'},{transform:'scale(.91)'},{transform:'scale(1)'}], {
+        duration:held || own ? 620 : 200
+      });
+    }
+    if (pick.getBoundingClientRect().top > window.innerHeight - 200) {
+      grid.scrollIntoView({block:'start'});
+    }
+  } else after.after(pick);
   rkAimArrow(tile, pick);
   const on = pick.querySelector('.rk-opt.on') || pick.querySelector('.rk-opt');
   if (on) on.focus({ preventScroll: true });
@@ -999,33 +1168,25 @@ function rkHoldChoices(k) {
 
 // What pressing a key can do or, with held, what holding it can.
 function rkKeyChoices(k, held) {
-  const all = rkData.choices.filter(c => !held || !c.pressOnly);
+  const all = rkData.choices.filter(c => (!held || !c.pressOnly) && (k.key !== 'stb' || c.id !== 'action:haVoice'));
   const cur = held ? k.hold.id || 'lg' : k.action === 'open' ? k.id : k.action;
   const opt = (value, html, extra) => `<button type="button" class="rk-opt${value === cur ? ' on' : ''}${extra || ''}"
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;
   const grid = (list, kind) => list.length
     ? `<div class="rk-opts rk-opts-grid">${list.map(c => opt(c.id, `${rkChoiceIcon(c.id, kind || c.kind, c.title)}${rkOptLabel(c.title)}`)).join('')}</div>` : '';
-  // webOS 11's Input key opens an app, an input or Glasshouse's input bar, by an id of limited length.
-  const nativeInput = k.nativeInput === true;
-  const fits = c => !nativeInput || c.id.length <= k.maxIdLength;
   const media = all.filter(c => c.kind === 'media');
-  const inputs = all.filter(c => c.kind === 'input' && fits(c));
-  const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
-  const ghs = rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
-  const apps = all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
-  // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
-  const addons = all.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));
-  // webOS 11's Input key, and the AI, Alexa and Home Hub buttons: Glasshouse's input bar among their choices.
-  const barChoice = nativeInput || k.inputBar ? all.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
+  const inputs = all.filter(c => c.kind === 'input');
+  const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || c.kind === 'action';
+  const ghs = rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && !(k.noProgrammeInfo && c.id === 'action:programmeInfo')));
+  const apps = all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c));
+  const addons = all.filter(c => c.kind === 'addon');
   const captures = k.noCapture ? [] : all.filter(c => c.kind === 'capture');
   const capture = captures.find(c => c.id === cur);
   const captureParts = capture ? capture.id.split(':') : ['capture', 'DISPLAY', '1920x1080'];
   // LG's input switcher and Screen off, beside As LG has it and Nothing.
-  const switchers = nativeInput ? '' : all.filter(c => c.kind === 'switcher')
+  const switchers = all.filter(c => c.kind === 'switcher')
     .map(c => opt(c.id, `${rkChoiceIcon(c.id, 'switcher', '')}<span>${esc(t('apps.remoteKeys.inputSwitcher', 'Input switcher'))}</span>`)).join('') +
-    // On webOS 11, Screen off only on the keys whose presses the TV logs.
-    (k.noScreenOff ? '' : all.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
-    // webOS 11: the Guide key, where Glasshouse can change LG's key handler for it.
+    all.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('') +
     // Only on a key whose presses Home Assistant receives.
     (k.homeAssistant ? all.filter(c => c.kind === 'ha').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'ha', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');
   // A key set to something no longer offered (an app since removed) still shows it.
@@ -1034,20 +1195,10 @@ function rkKeyChoices(k, held) {
     ? opt(now.id, `${rkChoiceIcon(now.id, qaChoiceKind(now.id, all), now.opens)}${rkOptLabel(now.opens)}`) : '';
   const notes = held
     ? `<div class="pv-note">${esc(t('apps.remoteKeys.holdDelay', 'With a hold set, a short press acts when you let go, so it can feel slightly slower. Other buttons aren\u2019t affected.'))}</div>`
-    : `${k.blocksApp ? `<div class="pv-note">${esc(t('apps.remoteKeys.blocksAlexa', 'Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds.'))}</div>` : ''}
-    ${k.observedColor ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedColor', 'Glasshouse must be running for this shortcut. The key may still perform its original action in the current app.'))}</div>` : ''}
-    ${k.replacesVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.replacesVoice', 'Set to anything else, this button no longer starts voice control. Default brings it back.'))}</div>` : ''}
-    ${k.homeGuide ? `<div class="pv-note">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}
-    ${k.guideInputs ? `<div class="pv-note">${esc(k.guideInputs === 'iptv'
-      ? t('apps.remoteKeys.guideInputsIptv', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide.')
-      : t('apps.remoteKeys.guideInputs', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead.'))}</div>` : ''}
-    ${k.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : ''}
-    ${k.channelNative ? `<div class="pv-note">${esc(t('apps.remoteKeys.channelNative', 'On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.'))}</div>` : ''}
-    ${k.observedChannel ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedChannel', 'Glasshouse must be running for this shortcut. The key may still change the channel.'))}</div>` : ''}
-    ${k.numberKey ? `<div class="pv-note">${esc(t('apps.remoteKeys.numberKey', 'Set to anything else, this key no longer types its number, in Live TV or a PIN, and holding it no longer opens what Quick Access sets for it. Default brings both back.'))}</div>` : ''}
-    ${k.turnsOffVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.turnsOffVoice', 'Setting this key switches off LG\'s voice assistant, so voice search, the AI assistant and the microphone stop working until it is set back to Default.'))}</div>` : ''}`;
+    : `${k.replacesVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.replacesVoice', 'Set to anything else, this button no longer starts voice control. Default brings it back.'))}</div>` : ''}
+    ${k.numberKey ? `<div class="pv-note">${esc(t('apps.remoteKeys.numberKey', 'Set to anything else, this key no longer types its number, in Live TV or a PIN, and holding it no longer opens what Quick Access sets for it. Default brings both back.'))}</div>` : ''}`;
   return `${notes}
-    <div class="rk-opts">${opt('lg', esc(held ? rkNoHold(k) : t('apps.remoteKeys.lg', 'Default')))}${held || k.noNothing ? '' : opt('nothing', `<span aria-hidden="true">⦸</span> ${esc(t('apps.remoteKeys.nothing', 'Nothing'))}`)}${switchers}${barChoice}${gone}</div>
+    <div class="rk-opts">${opt('lg', esc(held ? rkNoHold(k) : t('apps.remoteKeys.lg', 'Default')))}${held ? '' : opt('nothing', `<span aria-hidden="true">⦸</span> ${esc(t('apps.remoteKeys.nothing', 'Nothing'))}`)}${switchers}${gone}</div>
     ${rkSection(t('apps.remoteKeys.inputs', 'Inputs'), grid(inputs, 'input'))}
     ${rkSection('Glasshouse', grid(ghs))}
     ${rkSection(t('apps.remoteKeys.apps', 'Apps'), grid(apps, 'app'))}
@@ -1080,7 +1231,7 @@ function closeRemoteKeyPicker(refocus, flush) {
   const closedKey = rkOpen;
   const pick = list && list.querySelector('.rk-pick');
   if (pick) pick.remove();
-  const tile = list && closedKey ? list.querySelector(`.rk-key[data-key="${CSS.escape(closedKey)}"]`) : null;
+  const tile = list && closedKey ? rkPickerTile(list, closedKey) : null;
   const shouldFlush = flush !== false && rkDirty && appsData;
   if (tile) {
     tile.classList.remove('rk-open');
@@ -1092,7 +1243,7 @@ function closeRemoteKeyPicker(refocus, flush) {
     rkDirty = false;
     renderRemoteKeys(appsData);
     if (refocus && closedKey && list) {
-      const fresh = list.querySelector(`.rk-key[data-key="${CSS.escape(closedKey)}"]`);
+      const fresh = rkPickerTile(list, closedKey);
       if (fresh) fresh.focus();
     }
   }
@@ -1156,7 +1307,7 @@ async function chooseRemoteKey(btn) {
     showRemoteTab();
     if (!rkOpen) {
       const list = q('apps-rk-list');
-      const fresh = list && list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`);
+      const fresh = list && rkPickerTile(list, key);
       if (fresh) fresh.focus();
     }
   } else {
@@ -1272,13 +1423,13 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => {
   if (!rkOpen) return;
   const list = q('apps-rk-list');
-  const tile = list && list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
+  const tile = list && rkPickerTile(list, rkOpen);
   const pick = list && list.querySelector('.rk-pick');
   if (!tile || !pick) return;
   if (rkColumns((tile.closest('.rk-box') || tile).parentElement) === rkCols) return rkAimArrow(tile, pick);
   const key = rkOpen;
   closeRemoteKeyPicker(false);
-  toggleRemoteKey(list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`));
+  toggleRemoteKey(rkPickerTile(list, key));
 });
 
 // System apps hidden from LG's Home screen, and from Glasshouse Home, on the
@@ -1563,7 +1714,7 @@ async function uploadHomeBanner(file) {
       if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
     }
     note.textContent = '';
-  } catch (e) { note.textContent = e.message; }
+  } catch (e) { noteError(note, e.message); }
   finally {
     if (url) URL.revokeObjectURL(url);
     homeBannerUploading = false;
@@ -1811,11 +1962,11 @@ function renderAppDns(d) {
   const apps = d.appDns;
   if (!disc) return;
   disc.hidden = !apps;
-  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps;
+  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps && !d.appVpn;
   if (typeof syncSubtabs === 'function') syncSubtabs(q('apps-subnav'));
   if (q('apps-kpi-net')) q('apps-kpi-net').hidden = !apps;
   if (!apps) {
-    if (appsSubView === 'network') setAppsSubView('installed');
+    if (appsSubView === 'network' && !d.appVpn) setAppsSubView('installed');
     return;
   }
   const own = a => a.servers.length > 0 || !!a.doh;
@@ -1883,7 +2034,7 @@ async function saveAppDns(appId, servers) {
       return;
     }
   } catch (e) {
-    if (msg) msg.textContent = e.message; else showErr(e.message);
+    if (msg) noteError(msg, e.message); else showErr(e.message);
     return;
   }
   loadApps();

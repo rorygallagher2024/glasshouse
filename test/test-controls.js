@@ -398,6 +398,47 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   console.log('  ✓ a volume step presses the remote\'s key, with the audio service as fallback');
 })();
 
+// A paired Sonos over ARC takes the volume itself; the TV has it again once that ends.
+(function testVolumeOfASonos() {
+  var luna = [], sent = [], active = true, level = 20, works = true;
+  function record(name) { return function (value, cb) { sent.push([name, value]); cb({ ok: works }); }; }
+  controls.init({
+    config: { allowControl: true },
+    telemetry: { clearCache: function () {} },
+    luna: function (uri, payload, cb) { luna.push(uri); cb({ returnValue: true }); },
+    speakerBar: { networkActive: function () { return active; }, level: function () { return level; } },
+    networkVolume: { MAX_STEP: 5, step: record('step'), setVolume: function (value, cb, unmute) { sent.push([unmute ? 'level, heard' : 'level', value]); cb({ ok: works }); }, setMute: record('mute') }
+  });
+  var results = [];
+  function ask(action, value) { controls.doControl(action, value, function (r) { results.push(r.ok); }); }
+  ask('volume', 150);
+  ask('volumeStep', '-1');
+  ask('volumeStep', '10');
+  ask('mute', 'true');
+  assert.deepEqual(sent, [['level', 100], ['step', -1], ['level, heard', 30], ['mute', true]]);
+  assert.deepEqual(luna, [], 'nothing of it to the TV');
+  works = false;
+  ask('volumeStep', '1');
+  assert.deepEqual(results, [true, true, true, true, false], 'one not answered is said to have failed');
+  active = false;
+  ask('volumeStep', '1');
+  assert.strictEqual(luna.length, 1);
+  assert.strictEqual(sent.length, 5);
+  // A slider drawn from the soundbar's level a moment ago.
+  ask('soundSystemVolume', 40);
+  assert.strictEqual(results.pop(), false);
+  assert.strictEqual(luna.length, 1, 'never sets the TV\'s own volume');
+  active = true; works = true;
+  ask('soundSystemVolume', 40);
+  assert.deepEqual(sent.pop(), ['level', 40]);
+  // Over ARC with no level known yet (null): stepped, never set from a guess.
+  active = true; works = true; level = null; sent = [];
+  ask('volumeStep', 10);
+  assert.deepEqual(sent, [['step', 10]]);
+  active = false;
+  console.log('  ✓ the volume and mute go to a paired Sonos while it is active');
+})();
+
 // A volume or mute change the TV refuses where the sound goes now is passed to
 // telemetry; any other failure is not.
 (function testVolumeRefusalNoted() {
@@ -720,6 +761,18 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
   assert.strictEqual(opened.id, 'com.tvweb.homebar');
   assert.strictEqual(opened.params.home, 'com.webos.app.home', 'the Home a further press opens');
+  // Where Glasshouse Home runs standalone, Home launches the key filter's target directly (#3172).
+  beside = '';
+  var homeTarget = 'com.tvweb.home';
+  controls.init({ remoteKeys: { homeApp: function () { return homeTarget; } } });
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.tvweb.home"}'], 'standalone Glasshouse Home launches directly');
+  homeTarget = null;
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.webos.app.home"}'], 'falls back to LG\'s Home');
+  controls.init({ remoteKeys: null });
   console.debug = debugBefore;
   console.log('  ✓ with Glasshouse Bar chosen, Home opens the Bar rather than LG\'s Home');
 })();
@@ -753,6 +806,8 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   ['up', 'down', 'left', 'right', 'ok', 'back'].forEach(function (k) {
     controls.doControl('rcu', k, function (r) { answers.push(r); });
   });
+  assert.strictEqual(controls.justInjected(103), true, 'its own press is known, so it takes no screenshot');
+  assert.strictEqual(controls.justInjected(402), false);
   // Guide, for a remote whose Guide button sends List pressed.
   keyboardUp = false;
   controls.doControl('rcu', 'guide', function (r) { answers.push(r); });
@@ -815,6 +870,32 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
     'com.webos.service.ime/insertText {"text":"d"}'
   ], 'deleting through the input method, in one call, then typing, on the urgent path; nothing over the cap');
   console.log('  ✓ the keyboard box deletes and types through the input method, and refuses more than ' + controls.SEND_TEXT_MAX + ' characters at a time');
+})();
+
+(function testLaunchAppParams() {
+  var sent = [];
+  controls.init({
+    config: { allowControl: true },
+    telemetry: {
+      clearCache: function () {},
+      getInstalledApps: function () { return [{ id: 'youtube.leanback.v4', title: 'YouTube' }]; }
+    },
+    luna: function (uri, payload, cb) { sent.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
+  });
+  controls.doControl('launch_app', 'youtube.leanback.v4', function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'youtube.leanback.v4', params: { contentTarget: 'v=dQw4w9WgXcQ' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'YouTube', params: { contentTarget: 'v=abc' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launchApp', { id: 'youtube.leanback.v4', params: { page: 'home' } }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: 'youtube.leanback.v4', params: ['bad'] }, function (r) { assert.strictEqual(r.ok, true); });
+  controls.doControl('launch_app', { id: '' }, function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(sent, [
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4' } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { contentTarget: 'v=dQw4w9WgXcQ' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { contentTarget: 'v=abc' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4', params: { page: 'home' } } },
+    { uri: 'com.webos.applicationManager/launch', payload: { id: 'youtube.leanback.v4' } }
+  ]);
+  console.log('  ✓ launch_app accepts string ids or { id, params } objects');
 })();
 
 // Play / Pause picks the key from what the foreground app's media reports

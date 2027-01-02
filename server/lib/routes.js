@@ -9,6 +9,7 @@ var crypto = require('crypto');
 var http = require('http');
 var say = require('./say');
 var fastscreen = require('./fastscreen');
+var fullscreen = require('./fullscreen');
 var routesHome = require('./routes-home');
 var routesMedia = require('./routes-media');
 var routesHa = require('./routes-ha');
@@ -38,6 +39,12 @@ var soundbar = require('./soundbar');
 var soundbarChanging = false;
 /** @type {typeof import('./sonos')} */
 var sonos = require('./sonos');
+/** @type {typeof import('./bosesetup')} */
+var boseSetup = require('./bosesetup');
+/** @type {typeof import('./soundsystem')} */
+var soundSystem = require('./soundsystem');
+/** @type {typeof import('./sonosfind')} */
+var sonosFind = require('./sonosfind');
 var sonosChanging = false;
 // The Sonos part of the TV's Audio page, from the last read. A poll answers
 // with it at once and starts the next read, so a bar that is off the network
@@ -113,6 +120,10 @@ var servicesModule = null;
 var preloadModule = null;
 /** @type {typeof import('./appdns')} */
 var appDnsModule = null;
+/** @type {typeof import('./appvpn')} */
+var appVpnModule = null;
+/** @type {typeof import('./network') | null} */
+var networkModule = null;
 /** @type {typeof import('./quickaccess')} */
 var quickAccessModule = null;
 /** @type {typeof import('./remotekeys')} */
@@ -158,6 +169,8 @@ var inputBannerModule = null;
 var inputAppsModule = null;
 /** @type {typeof import('./ask')} */
 var askModule = null;
+/** @type {typeof import('./sideload') | null} */
+var sideloadModule = null;
 /** @type {typeof import('./hacamera')} */
 var haCameraModule = null;
 /** @type {typeof import('./updater')} */
@@ -200,6 +213,8 @@ var sshKeysModule = null;
 /** @type {typeof import('./screentime')} */
 var screentimeModule = null;
 var idlePowerOffModule = null;
+/** @type {typeof import('./chime') | null} */
+var chimeModule = null;
 /** @type {typeof import('./backup')} */
 var backupModule = null;
 /** @type {typeof import('./screenshots')} */
@@ -245,6 +260,7 @@ var HANDOFF_MS = 10 * 60 * 1000;
 // The page as sent: gzipped where node can, with the text kept only where it cannot.
 var UI_HTML = null;
 var UI_HTML_GZ = null;
+var UI_HTML_GZ_FILE = null;
 var UI_ETAG = null;
 // Put together at the first request, where node cannot keep the page gzipped between starts (loadUI).
 var uiLater = false;
@@ -252,6 +268,102 @@ var uiLater = false;
 var uiCacheDir = null;
 var UI_MISSING = 'ui.html';   // the file named by the missing-assets page
 var ASSET_CACHE = {};
+// Only etags and a bounded LRU of gzipped network copies stay in RAM; raw
+// buffers are read from the OS page cache instead of pinned indefinitely.
+// Idle gzip buffers expire after five minutes while keeping their etag for 304.
+var DEFAULT_ASSET_GZ_MAX = 1024 * 1024;
+var DEFAULT_ASSET_GZ_TTL_MS = 5 * 60 * 1000;
+var assetGzMaxBytes = DEFAULT_ASSET_GZ_MAX;
+var assetGzTtlMs = DEFAULT_ASSET_GZ_TTL_MS;
+var assetGzBytes = 0;
+var assetGzOrder = [];
+var assetGzTimer = null;
+var nowFn = function () { return Date.now(); };
+
+function resetAssetCache() {
+  if (assetGzTimer) {
+    clearTimeout(assetGzTimer);
+    assetGzTimer = null;
+  }
+  ASSET_CACHE = {};
+  assetGzBytes = 0;
+  assetGzOrder = [];
+}
+
+function scheduleAssetGzSweep() {
+  if (assetGzTimer) {
+    clearTimeout(assetGzTimer);
+    assetGzTimer = null;
+  }
+  if (!assetGzOrder.length || !(assetGzTtlMs > 0)) return;
+  var oldest = ASSET_CACHE[assetGzOrder[0]];
+  var elapsed = nowFn() - ((oldest && oldest.gzAt) || 0);
+  var delay = Math.max(1, assetGzTtlMs - elapsed);
+  assetGzTimer = setTimeout(sweepAssetGz, delay);
+  if (assetGzTimer.unref) assetGzTimer.unref();
+}
+
+function sweepAssetGz() {
+  assetGzTimer = null;
+  var now = nowFn();
+  while (assetGzOrder.length) {
+    var oldFile = assetGzOrder[0];
+    var oldEntry = ASSET_CACHE[oldFile];
+    if (!oldEntry || !oldEntry.gz) {
+      assetGzOrder.shift();
+      continue;
+    }
+    if (now - (oldEntry.gzAt || 0) < assetGzTtlMs) break;
+    assetGzOrder.shift();
+    assetGzBytes -= oldEntry.gz.length;
+    oldEntry.gz = undefined;
+    oldEntry.gzAt = 0;
+  }
+  scheduleAssetGzSweep();
+}
+
+function touchAssetGz(file) {
+  var idx = assetGzOrder.indexOf(file);
+  if (idx !== -1) assetGzOrder.splice(idx, 1);
+  assetGzOrder.push(file);
+  var entry = ASSET_CACHE[file];
+  if (entry) entry.gzAt = nowFn();
+  scheduleAssetGzSweep();
+}
+
+function cacheAssetGz(file, entry, gz) {
+  var prevIdx = assetGzOrder.indexOf(file);
+  if (prevIdx !== -1) {
+    if (entry.gz) assetGzBytes -= entry.gz.length;
+    assetGzOrder.splice(prevIdx, 1);
+  }
+  if (gz === null) {
+    entry.gz = null;
+    entry.gzAt = 0;
+    scheduleAssetGzSweep();
+    return;
+  }
+  if (!gz || gz.length > assetGzMaxBytes) {
+    entry.gz = undefined;
+    entry.gzAt = 0;
+    scheduleAssetGzSweep();
+    return;
+  }
+  while (assetGzOrder.length && assetGzBytes + gz.length > assetGzMaxBytes) {
+    var oldFile = assetGzOrder.shift();
+    var oldEntry = ASSET_CACHE[oldFile];
+    if (oldEntry && oldEntry.gz) {
+      assetGzBytes -= oldEntry.gz.length;
+      oldEntry.gz = undefined;
+      oldEntry.gzAt = 0;
+    }
+  }
+  entry.gz = gz;
+  entry.gzAt = nowFn();
+  assetGzOrder.push(file);
+  assetGzBytes += gz.length;
+  scheduleAssetGzSweep();
+}
 
 // What tvweb.js passes to init(). Called as given: a module left unwired fails
 // at the call, where it shows, rather than answering with empty data.
@@ -440,10 +552,62 @@ function readSonos(target, done) {
   });
 }
 
-function handleSonos(req, res) {
-  function reply(status, reason, device) {
-    var paired = config.sonos || {};
+function saveSonos(next, done) {
+  sonosChanging = true;
+  writeSettings({ sonos: next }, function (err) {
+    sonosChanging = false;
+    if (err) return done(err);
+    config.sonos = next;
+    if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+    done(null);
+  });
+}
+
+// The router can give the paired soundbar another address, which is then the one saved.
+function followSonos(target) {
+  if (target !== config.sonos) return;
+  sonosFind.lookAgain(target, function (device) {
+    if (target !== config.sonos || sonosChanging) return;
+    saveSonos({ host: device.host, id: device.id }, function (err) {
+      console.log('sonos: the soundbar is now at ' + device.host + (err ? ', which could not be saved' : ''));
+    });
+  });
+}
+
+// Which network soundbar is the TV's, for the Audio tab.
+function handleSoundSystem(req, res) {
+  function reply(status, reason) {
     send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      make: soundSystem.chosen(config), writable: !!config.allowControl }));
+  }
+  if (req.method === 'GET') return reply(200);
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl || !hostAllowed(req)) return reply(403, 'disabled');
+  return readJsonBody(req, res, function (body) {
+    if (!body || !soundSystem.valid(body.make)) return reply(400, 'invalid');
+    writeSettings({ soundSystem: body.make }, function (err) {
+      if (err) return reply(500, 'save');
+      config.soundSystem = body.make;
+      boseSetup.setSelected(body.make === 'bose');
+      if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
+      reply(200);
+    });
+  }, 512);
+}
+
+function handleBose(req, res) {
+  boseSetup.handle(req, res, {send: send, readJsonBody: readJsonBody, hostAllowed: hostAllowed,
+    writable: !!config.allowControl});
+}
+
+function sonosChoice(device) {
+  return { host: device.host, name: device.room, pname: device.model };
+}
+
+function handleSonos(req, res) {
+  function reply(status, reason, device, list) {
+    var paired = config.sonos || {};
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null, list: list || [],
       host: paired.host || '', id: paired.id || '', writable: !!config.allowControl, device: device || null }));
   }
   function status(target) {
@@ -461,22 +625,24 @@ function handleSonos(req, res) {
     var target = config.sonos || {};
     if (body.id !== (target.id || '') || sonosChanging) return reply(409, 'busy');
     function save(next) {
-      sonosChanging = true;
-      writeSettings({ sonos: next }, function (err) {
-        sonosChanging = false;
+      saveSonos(next, function (err) {
         if (err) return reply(500, 'save');
-        config.sonos = next;
-        if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
         status(next || {});
       });
     }
     if (body.action === 'forget') return save(null);
+    if (body.action === 'find') {
+      return sonosFind.soundbars(function (found) {
+        reply(200, found.length ? null : 'notFound', null, found.map(sonosChoice));
+      });
+    }
     if (body.action === 'connect') {
       sonosChanging = true;
-      return sonos.identify(body.host, function (err, info) {
-        if (!err) return save({ host: info.host, id: info.id });
+      return sonosFind.choose(String(body.host || '').trim(), target, function (err, found) {
+        if (!err) return save({ host: found.host, id: found.id });
         sonosChanging = false;
-        reply(err === 'address' ? 400 : 502, err);
+        if (err === 'several') return reply(200, err, null, found.map(sonosChoice));
+        reply(err === 'address' ? 400 : err === 'notFound' ? 200 : 502, err);
       });
     }
     if (body.action !== 'set' || !target.id) return reply(400, 'invalid');
@@ -541,6 +707,20 @@ function validateSettings(j) {
    * "unchanged" rather than "clear it". Clearing needs an explicit "".
    */
   if (typeof m.password === 'string') out.mqtt.password = m.password;
+  // The saved password goes only to the broker it was saved for, and not in
+  // the clear where it was sent encrypted, as with Home Assistant's token.
+  var savedMqtt = config.mqtt || {};
+  var savedMqttPort = savedMqtt.port || (savedMqtt.tls ? 8883 : 1883);
+  var nextMqttPort = out.mqtt.port || (out.mqtt.tls ? 8883 : 1883);
+  var switchingTlsOnDefault = !savedMqtt.tls && out.mqtt.tls && !savedMqtt.port && !out.mqtt.port;
+  if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
+      (out.mqtt.host !== trimmedString(savedMqtt.host) || (nextMqttPort !== savedMqttPort && !switchingTlsOnDefault) || (savedMqtt.tls && !out.mqtt.tls))) {
+    e.push(msg('srv.mqtt.passwordForNewAddress', 'Enter the password too when you change the broker address or switch TLS off.'));
+  } else if (out.mqtt.host && out.mqtt.password === undefined && savedMqtt.password &&
+      savedMqtt.tls && savedMqtt.tlsRejectUnauthorized !== false && !out.mqtt.tlsRejectUnauthorized) {
+    // Unchecked, anyone in between can pose as the broker and be given it.
+    e.push(msg('srv.mqtt.passwordForUnchecked', 'Enter the password too when you switch the certificate check off.'));
+  }
 
   out.mqtt.topicPrefix = trimmedString(m.topicPrefix) || 'lgtv';
   if (badTopic(out.mqtt.topicPrefix)) e.push('topic prefix cannot contain +, # or spaces, or start or end with /');
@@ -608,6 +788,9 @@ function validateHaSettings(haObj) {
   var savedHa = config.homeAssistant || {};
   if (out.url && out.token === undefined && savedHa.token && out.url !== savedHaUrl()) {
     errors.push(msg('srv.ha.tokenForNewAddress', 'Enter the token too when you change the Home Assistant address.'));
+  } else if (out.token === undefined && savedHa.token && out.tlsRejectUnauthorized === false &&
+      savedHa.tlsRejectUnauthorized !== false && /^https:/i.test(savedHaUrl())) {
+    errors.push(msg('srv.ha.tokenForUnchecked', 'Enter the token too when you switch the certificate check off.'));
   }
   return { errors: errors, value: out };
 }
@@ -718,11 +901,6 @@ function lanOrigin() {
   if (!networkOpen()) return null;
   var ip4 = localAddress4();
   return ip4 ? 'http://' + hostPort(ip4, config.port) : null;
-}
-
-// Off only where switched off on the Server tab.
-function screenGlowAllowed() {
-  return !(config.screenGlow && config.screenGlow.allowed === false);
 }
 
 function prometheusEnabled() {
@@ -1053,13 +1231,18 @@ function readUiCache() {
   var meta = readJsonSafe(path.join(uiCacheDir, UI_CACHE_META));
   if (!meta || typeof meta.sources !== 'string' || typeof meta.etag !== 'string' || !Array.isArray(meta.parts)) return null;
   if (uiSources(meta.parts) !== meta.sources) return null;
-  try { return { gz: fs.readFileSync(path.join(uiCacheDir, UI_CACHE_GZ)), etag: meta.etag }; } catch (e) { return null; }
+  var gzFile = path.join(uiCacheDir, UI_CACHE_GZ);
+  try {
+    var st = fs.statSync(gzFile);
+    if (st.isFile() && st.size > 0) return { file: gzFile, size: st.size, etag: meta.etag };
+  } catch (e) {}
+  return null;
 }
 
 function writeUiCache(gz, etag, parts) {
-  if (!uiCacheDir) return;
+  if (!uiCacheDir) return null;
   var sources = uiSources(parts);
-  if (!sources) return;
+  if (!sources) return null;
   var gzFile = path.join(uiCacheDir, UI_CACHE_GZ), metaFile = path.join(uiCacheDir, UI_CACHE_META);
   try {
     // The page first, then what it was made from: a start between the two finds no match.
@@ -1068,8 +1251,24 @@ function writeUiCache(gz, etag, parts) {
     fs.renameSync(gzFile + '.tmp', gzFile);
     fs.writeFileSync(metaFile + '.tmp', JSON.stringify({ sources: sources, etag: etag, parts: parts }));
     fs.renameSync(metaFile + '.tmp', metaFile);
+    return gzFile;
   } catch (e) {
     console.error('assets: could not keep the gzipped page: ' + e.message);
+    return null;
+  }
+}
+
+function readUiGz() {
+  if (UI_HTML_GZ) return UI_HTML_GZ;
+  if (!UI_HTML_GZ_FILE) return null;
+  try { return fs.readFileSync(UI_HTML_GZ_FILE); } catch (e) {
+    UI_HTML_GZ_FILE = null;
+    loadUI(true);
+    if (UI_HTML_GZ) return UI_HTML_GZ;
+    if (UI_HTML_GZ_FILE) {
+      try { return fs.readFileSync(UI_HTML_GZ_FILE); } catch (e2) {}
+    }
+    return null;
   }
 }
 
@@ -1097,9 +1296,10 @@ function loadUI(now) {
   var kept = readUiCache();
   if (kept) {
     UI_HTML = null;
-    UI_HTML_GZ = kept.gz;
+    UI_HTML_GZ = null;
+    UI_HTML_GZ_FILE = kept.file;
     UI_ETAG = kept.etag;
-    console.log('assets: serving ui.html from ' + f + ' (' + Math.round(UI_HTML_GZ.length / 1024) + ' KB compressed, kept from an earlier start)');
+    console.log('assets: serving ui.html from ' + f + ' (' + Math.round(kept.size / 1024) + ' KB compressed, kept from an earlier start)');
     return;
   }
   try {
@@ -1112,6 +1312,7 @@ function loadUI(now) {
     }
     UI_HTML = page;
     UI_HTML_GZ = null;
+    UI_HTML_GZ_FILE = null;
     // From the content, not the version: a deploy of uncommitted changes keeps
     // the version, and browsers would go on showing the page before them.
     UI_ETAG = '"' + crypto.createHash('sha1').update(page, 'utf8').digest('hex').slice(0, 16) + '"';
@@ -1123,11 +1324,18 @@ function loadUI(now) {
      * this compression unfinished.
      */
     try {
-      UI_HTML_GZ = zlib.gzipSync(UI_HTML);
-      // Sent gzipped from here on, and unzipped for the rare client that will not take it.
+      var gzBuf = zlib.gzipSync(UI_HTML);
+      // Sent gzipped from disk where stateDir is writable, or kept in memory otherwise.
       UI_HTML = null;
-      writeUiCache(UI_HTML_GZ, UI_ETAG, parts);
-      console.log('assets: serving ui.html from ' + f + ' (' + Math.round(UI_HTML_GZ.length / 1024) + ' KB compressed)');
+      var saved = writeUiCache(gzBuf, UI_ETAG, parts);
+      if (saved) {
+        UI_HTML_GZ = null;
+        UI_HTML_GZ_FILE = saved;
+      } else {
+        UI_HTML_GZ = gzBuf;
+        UI_HTML_GZ_FILE = null;
+      }
+      console.log('assets: serving ui.html from ' + f + ' (' + Math.round(gzBuf.length / 1024) + ' KB compressed)');
     } catch (ze) {
       console.log('assets: serving ui.html from ' + f);
     }
@@ -1148,10 +1356,19 @@ function updateSummary() {
   s.appAutoUpdate = controlsModule && controlsModule.appAutoUpdate ? controlsModule.appAutoUpdate() : null;
   s.devtools = devtools.status();
   s.allowNetworkDebugger = !!(config && config.allowNetworkDebugger);
-  s.allowTileHiding = !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
+  // null where the TV has no way to hide them (webOS 10) or needs no experimental switch (webOS 11), and the switch is left out.
+  var tileHidingNoSwitch = appsModule && (
+    (appsModule.tileHidingExperimental && !appsModule.tileHidingExperimental()) ||
+    (!appsModule.tileHidingExperimental && appsModule.tileHidingPossible && !appsModule.tileHidingPossible())
+  );
+  s.allowTileHiding = tileHidingNoSwitch ? null
+    : !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
+  // undefined where the TV has no native key filter, and the switch is left out.
+  if (remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()) s.allowNativeKeyFilter = config.allowNativeKeyFilter !== false;
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
   s.screen120 = fastscreen.status();
+  s.fastFullscreen = fullscreen.status();
   s.pointer = {
     supported: !!(pointerModule && pointerModule.isSupported()),
     enabled: !!(pointerModule && pointerModule.isEnabled()),
@@ -1164,7 +1381,6 @@ function updateSummary() {
   s.isWebos10 = !!(screensaversModule && screensaversModule.experimental && screensaversModule.experimental());
   s.homeLayout = homeScreenModule ? homeScreenModule.experimental() : null;
   s.prometheusEnabled = prometheusEnabled();
-  s.screenGlowAllowed = screenGlowAllowed();
   // Where the TV has no capture service, the glow is not offered; null while unknown.
   s.screenGlowSupported = screenColourModule ? screenColourModule.supported() : false;
   s.clockHour12 = clockHour12();
@@ -1259,13 +1475,18 @@ function readAuthed(q, req) {
 }
 
 function authed(q, req) {
-  if (!config.token && !signin.on()) return true;
+  if (!config.token && !signin.on()) return !req || hostTrusted(req);
   if (config.token && carriesToken(q, req)) return true;
   if (signin.signedIn(req)) return true;
   // The on-TV dashboard app fetches from localhost and has no way to carry a
   // token (there is no login prompt on a TV remote).  A process on the TV
   // already has root, so the token adds nothing for local requests.
   return !!(req && fromTV(req));
+}
+
+// Whether the request brings the token itself, for what a password does not open.
+function holdsToken(req) {
+  return !!config.token && carriesToken(parseUrl(req.url || '').query, req);
 }
 
 function carriesToken(q, req) {
@@ -1376,8 +1597,10 @@ function tvLang() {
 }
 
 // A request made on the TV itself - the on-TV app, or anything else running
-// there, which has root already. Nothing on the network can present as this.
+// there, which has root already. Nothing on the network can present as this,
+// and a website in the TV's browser under a name of its own is not it either.
 function fromTV(req) {
+  if (!req || !hostTrusted(req)) return false;
   var ra = (req && req.connection && req.connection.remoteAddress) ||
            (req && req.socket && req.socket.remoteAddress) || '';
   return ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
@@ -1444,25 +1667,39 @@ function withoutNetworkIdentity(stats) {
  * Origins closes the gap for anything that does slip through. `exact` demands
  * the type with no parameters. Sends the refusal and returns false.
  */
+function foreignOrigin(req) {
+  var origin = req.headers.origin;
+  if (!origin) return false;
+  if (String(origin).replace(/^https?:\/\//, '') === String(req.headers.host || '')) return false;
+  // An app's own page on the TV, such as an add-on's, is on file://: webOS 4
+  // sends "file://<app id>" (a B8), webOS 9 no Origin at all (a C2). A
+  // browser elsewhere preflights a JSON POST from a file:// page, which is
+  // never approved, and only a request from the TV itself gets past here.
+  if (!fromTV(req)) return true;
+  if (/^file:\/\//.test(origin)) return false;
+  return origin !== 'null' || beaconUnasked(req);
+}
+
+// Chromium 39 to 58 sends a beacon as JSON with no preflight, so "null" may be any
+// website's sandboxed frame there. webOS 4 has Chromium 53, whose apps say file://.
+function beaconUnasked(req) {
+  var m = /\bChrom(?:e|ium)\/(\d+)/.exec(String(req.headers['user-agent'] || ''));
+  return !!m && +m[1] >= 39 && +m[1] < 59;
+}
+
+function refuseOrigin(res) {
+  send(res, 403, JSON.stringify({ ok: false, error: 'cross-origin request refused' }));
+}
+
 function postGuard(req, res, wantType, exact) {
   var ctype = String(req.headers['content-type'] || '').toLowerCase();
   if (exact ? ctype !== wantType : ctype.indexOf(wantType) !== 0) {
     send(res, 415, JSON.stringify({ ok: false, error: 'Content-Type must be ' + wantType }));
     return false;
   }
-  var origin = req.headers.origin;
-  if (origin) {
-    var hostHdr = String(req.headers.host || '');
-    var oHost = String(origin).replace(/^https?:\/\//, '');
-    // An app's own page on the TV, such as an add-on's, is on file://: webOS 4
-    // sends "file://<app id>" (a B8), webOS 9 no Origin at all (a C2). A
-    // browser elsewhere preflights a JSON POST from a file:// page, which is
-    // never approved, and only a request from the TV itself gets past here.
-    var tvApp = (origin === 'null' || /^file:\/\//.test(origin)) && fromTV(req);
-    if (oHost !== hostHdr && !tvApp) {
-      send(res, 403, JSON.stringify({ ok: false, error: 'cross-origin request refused' }));
-      return false;
-    }
+  if (foreignOrigin(req)) {
+    refuseOrigin(res);
+    return false;
   }
   return true;
 }
@@ -1519,6 +1756,32 @@ function hostAllowed(req) {
   return false;
 }
 
+/*
+ * Whether a request is for this TV by a name a website cannot have. A website
+ * whose own name is made to lead to the TV's address (DNS rebinding) reads and
+ * sends here as the dashboard does, from the browser of anyone at home who
+ * opens it. Its name is always a public one, so an IP address, a name without
+ * a dot and the endings kept for home networks are not it; nor is one listed in
+ * apps.hosts. Browsers always say the name, so a request without one is a script.
+ *
+ * With a password or a token such a website gets no further than sign-in, so
+ * another name, as behind a reverse proxy, is then served (nameRefused).
+ * Installing keeps to hostAllowed, which takes no name that is not listed.
+ */
+var HOME_NAME = /^[^.]+$|\.(local|localhost|lan|home|internal|intranet|localdomain|home\.arpa|fritz\.box|ts\.net)$/;
+function hostTrusted(req) {
+  if (!req.headers || !req.headers.host) return true;
+  return hostAllowed(req) || HOME_NAME.test(hostName(req));
+}
+
+function nameRefused(req) {
+  return !config.token && !signin.on() && !hostTrusted(req);
+}
+
+function nameRefusedText() {
+  return msg('srv.nameRefused', 'Glasshouse does not answer to this name without a password. Open it by the TV\'s IP address and set a password on the Server tab, or add the name to apps.hosts in config.json.');
+}
+
 // Catalogs that can be added from the dashboard, beside the Homebrew Channel's.
 var MAX_REPOS = 10;
 
@@ -1544,20 +1807,21 @@ function installReply(res) {
 
 /*
  * URL and upload installs take a package from anywhere, so they are off unless
- * the owner opted in: apps.sideload in config.json (file-only), a token (the
- * owner has taken on access control), or a request from the TV itself. The
+ * the owner opted in: apps.sideload in config.json (switched on from the TV's
+ * screen, lib/sideload.js) or a request with the token. One from the TV itself
+ * is not enough: the dashboard's pointer can work the TV's own browser. The
  * answer says which, so the page can explain how to turn it on.
  */
 function sideloadVia(req) {
   if (config.apps && config.apps.sideload === true) return 'config';
-  if (config.token) return 'token';
-  if (fromTV(req)) return 'tv';
+  // Not from the TV, where /api/caps gives the token to any app that asks.
+  if (holdsToken(req) && !madeOnTv(req)) return 'token';
   return null;
 }
 
 function sideloadRefused(res) {
   installError(res, msg('srv.install.sideloadOff',
-    'installing from a URL or a file is off; set "apps": {"sideload": true} in config.json, set a token, or use the TV\'s web browser'), 403);
+    'installing from a URL or a file is off; it can be switched on on the Apps tab'), 403);
 }
 
 // Refused before the body is read, so the connection is closed rather than
@@ -1777,13 +2041,13 @@ function acceptsGzip(acceptEncoding) {
   var wildcardAccepted = false;
   for (var i = 0; i < encodings.length; i++) {
     var parts = encodings[i].split(';');
-    var coding = parts[0].replace(/^\s+|\s+$/g, '').toLowerCase();
+    var coding = parts[0].trim().toLowerCase();
     if (coding !== 'gzip' && coding !== '*') continue;
     var quality = 1;
     for (var j = 1; j < parts.length; j++) {
-      var parameter = parts[j].replace(/^\s+|\s+$/g, '');
+      var parameter = parts[j].trim();
       if (!/^q\s*=/i.test(parameter)) continue;
-      var value = parameter.slice(parameter.indexOf('=') + 1).replace(/^\s+|\s+$/g, '');
+      var value = parameter.slice(parameter.indexOf('=') + 1).trim();
       quality = /^(0(?:\.\d*)?|1(?:\.0*)?)$/.test(value) ? Number(value) : 0;
       break;
     }
@@ -1811,10 +2075,12 @@ var NOT_HANDLED = {};
 
 function handleStaticRoute(req, res, u, pathname) {
   if (pathname === '/' || pathname === '/index.html') {
+    if (nameRefused(req)) return send(res, 403, nameRefusedText(), 'text/plain; charset=utf-8');
     if (signin.on() && !authed(u.query, req)) return sendSignInPage(res);
     if (uiLater) loadUI(true);
-    if (UI_HTML || UI_HTML_GZ) {
-      var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
+    if (UI_HTML || UI_HTML_GZ || UI_HTML_GZ_FILE) {
+      var hasGz = !!(UI_HTML_GZ || UI_HTML_GZ_FILE);
+      var gzip = hasGz && acceptsGzip(req.headers && req.headers['accept-encoding']);
       // no-cache, not no-store: the browser keeps the page and asks each
       // time, and an unchanged one comes back as a 304 with no body.
       var uiHeaders = {
@@ -1832,7 +2098,17 @@ function handleStaticRoute(req, res, u, pathname) {
         res.writeHead(304, uiHeaders);
         return res.end();
       }
-      var uiBody = gzip ? UI_HTML_GZ : (UI_HTML !== null ? UI_HTML : zlib.gunzipSync(UI_HTML_GZ));
+      var uiBody;
+      if (gzip) {
+        uiBody = readUiGz();
+        if (!uiBody) return send(res, 503, missingAssetsPage(), 'text/html; charset=utf-8');
+      } else if (UI_HTML !== null) {
+        uiBody = UI_HTML;
+      } else {
+        var gzRaw = readUiGz();
+        if (!gzRaw) return send(res, 503, missingAssetsPage(), 'text/html; charset=utf-8');
+        uiBody = zlib.gunzipSync(gzRaw);
+      }
       uiHeaders['Content-Type'] = 'text/html; charset=utf-8';
       uiHeaders['Content-Length'] = typeof uiBody === 'string' ? Buffer.byteLength(uiBody) : uiBody.length;
       if (gzip) uiHeaders['Content-Encoding'] = 'gzip';
@@ -1888,6 +2164,35 @@ function handleStaticRoute(req, res, u, pathname) {
     });
   }
 
+  /*
+   * An added screen saver's preview page (lib/screensavers), shown in a
+   * sandboxed frame on the Screensaver tab. The sandbox in the header holds
+   * where the address is opened by itself too: the page has an origin of its
+   * own and may connect to nothing, so it can neither read nor control the TV.
+   * No token is asked for, as the page's own requests for its pictures cannot
+   * carry one, and its files are what anyone can download with the saver.
+   */
+  if (pathname.indexOf('/saver-preview/') === 0 && screensaversModule && (req.method === 'GET' || req.method === 'HEAD')) {
+    var spParts = pathname.slice('/saver-preview/'.length).split('/');
+    var spFile = screensaversModule.previewPageFile(spParts.shift() || '', spParts.join('/'));
+    if (!spFile) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+    return fs.readFile(spFile, function (spErr, spBuf) {
+      if (spErr) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+      res.writeHead(200, {
+        'Content-Type': MIME[path.extname(spFile).toLowerCase()],
+        'Content-Length': spBuf.length,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        // A font is only loaded across origins with this, and the page's is its own.
+        'Access-Control-Allow-Origin': '*',
+        'Content-Security-Policy': "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; " +
+          "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'"
+      });
+      res.end(req.method === 'HEAD' ? undefined : spBuf);
+    });
+  }
+
   // Community No Signal screens (lib/nosignal) served to com.webos.app.inputcommon over loopback (or with token).
   if (pathname.indexOf('/nosignal/') === 0 && nosignal) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
@@ -1933,55 +2238,78 @@ function handleStaticRoute(req, res, u, pathname) {
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
       ((ext === '.js' || ext === '.css') && !/(^|[\/\\])vendor[\/\\]/.test(file));
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
-    var respondWithEntry = function (entry) {
-      var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
+    var assetHeadersFor = function (etag) {
       var assetHeaders = { 'ETag': etag, 'Cache-Control': cacheHdr };
       // Packaged TV overlay apps (file://) load bundled fonts over loopback.
       if (ext === '.ttf' && fromTV(req)) assetHeaders['Access-Control-Allow-Origin'] = '*';
       if (compressible) assetHeaders['Vary'] = 'Accept-Encoding';
-      if (req.headers && req.headers['if-none-match'] === etag) {
-        res.writeHead(304, assetHeaders);
-        return res.end();
-      }
-      /*
-       * Only for a browser elsewhere on the network. The TV's own pages come
-       * over loopback, where fewer bytes save nothing, and gzipSync holds this
-       * thread: 126 to 161 ms for a translation file and 78 ms for home.html on
-       * a B8 (webOS 4.4.3, node 0.12.2), once each after a start. So it is done
-       * when a request from the network first asks for it, not as a file is read.
-       */
-      var wantGz = compressible && !fromTV(req) && acceptsGzip(req.headers && req.headers['accept-encoding']);
-      if (wantGz && entry.gz === undefined) entry.gz = gzipAsset(file, entry.raw);
-      var useGz = wantGz && !!entry.gz;
-      var outBuf = useGz ? entry.gz : entry.raw;
+      return assetHeaders;
+    };
+    var send304 = function (etag) {
+      res.writeHead(304, assetHeadersFor(etag));
+      return res.end();
+    };
+    var sendBuf = function (etag, outBuf, isGz) {
+      var assetHeaders = assetHeadersFor(etag);
       assetHeaders['Content-Type'] = mime;
       assetHeaders['Content-Length'] = outBuf.length;
-      if (useGz) assetHeaders['Content-Encoding'] = 'gzip';
+      if (isGz) assetHeaders['Content-Encoding'] = 'gzip';
       res.writeHead(200, assetHeaders);
       res.end(outBuf);
     };
+    /*
+     * Only for a browser elsewhere on the network. The TV's own pages come
+     * over loopback, where fewer bytes save nothing, and gzipSync holds this
+     * thread: 126 to 161 ms for a translation file and 78 ms for home.html on
+     * a B8 (webOS 4.4.3, node 0.12.2), once each after a start. So it is done
+     * when a request from the network first asks for it, not as a file is read.
+     */
+    var wantGz = compressible && !fromTV(req) && acceptsGzip(req.headers && req.headers['accept-encoding']);
     // The language chosen on the TV app, told to the TV's own pages in the script that loads their words.
     if (path.basename(file) === 'i18n.js' && fromTV(req) && clockModule) {
       var tvLanguage = clockModule.language();
       return fs.readFile(file, 'utf8', function (e, text) {
         if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
-        respondWithEntry({ raw: toBuffer('var GLASSHOUSE_LANG = ' + JSON.stringify(tvLanguage) + ';\n' + text), gz: null,
-          etag: '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-tv-' + tvLanguage + '"' });
+        var etag = '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-tv-' + tvLanguage + '"';
+        if (req.headers && req.headers['if-none-match'] === etag) return send304(etag);
+        sendBuf(etag, toBuffer('var GLASSHOUSE_LANG = ' + JSON.stringify(tvLanguage) + ';\n' + text), false);
       });
     }
-    if (!playlistAsset && ASSET_CACHE[file]) {
-      return respondWithEntry(ASSET_CACHE[file]);
+    var ifNoneMatch = req.headers && req.headers['if-none-match'];
+    var cached = !playlistAsset && Object.prototype.hasOwnProperty.call(ASSET_CACHE, file) ? ASSET_CACHE[file] : null;
+    if (cached && ifNoneMatch === cached.etag) {
+      return send304(cached.etag);
+    }
+    if (cached && wantGz && cached.gz) {
+      touchAssetGz(file);
+      return sendBuf(cached.etag, cached.gz, true);
     }
     return fs.readFile(file, function (e, buf) {
       if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
-      // gz: undefined until a request from the network wants it, then the
-      // compressed copy, or null where gzip saves nothing.
       // A local playlist may change without a release or a server restart.
       // Its length alone cannot distinguish replacement stream addresses.
-      var entry = { raw: buf, gz: undefined,
-        etag: playlistAsset ? '"' + crypto.createHash('sha256').update(buf).digest('hex') + '"' : null };
-      if (!playlistAsset) ASSET_CACHE[file] = entry;
-      respondWithEntry(entry);
+      var etag = playlistAsset
+        ? '"' + crypto.createHash('sha256').update(buf).digest('hex') + '"'
+        : '"' + (displayVersionStr || '1') + '-' + buf.length.toString(16) + '"';
+      var entry = null;
+      if (!playlistAsset) {
+        entry = Object.prototype.hasOwnProperty.call(ASSET_CACHE, file)
+          ? ASSET_CACHE[file]
+          : (ASSET_CACHE[file] = { etag: etag, gz: undefined });
+        entry.etag = etag;
+      }
+      if (ifNoneMatch === etag) {
+        return send304(etag);
+      }
+      if (wantGz && entry) {
+        if (entry.gz === undefined) {
+          cacheAssetGz(file, entry, gzipAsset(file, buf));
+        } else if (entry.gz) {
+          touchAssetGz(file);
+        }
+        if (entry.gz) return sendBuf(etag, entry.gz, true);
+      }
+      sendBuf(etag, buf, false);
     });
   }
 
@@ -2008,6 +2336,13 @@ function handleRequest(req, res) {
   /** @type {any} */ (res).glasshouseLang = say.langOf(req);
 
   if (handleStaticRoute(req, res, u, pathname) !== NOT_HANDLED) return;
+
+  if (pathname.indexOf('/api/') === 0 && nameRefused(req)) {
+    return send(res, 403, JSON.stringify({ ok: false, error: nameRefusedText() }));
+  }
+
+  // Every POST, those that read no body included.
+  if (pathname.indexOf('/api/') === 0 && req.method === 'POST' && foreignOrigin(req)) return refuseOrigin(res);
 
   if (pathname === '/api/signin') return handleSignIn(req, res, u);
 
@@ -2111,10 +2446,13 @@ function init(opts) {
   if (opts.services) servicesModule = opts.services;
   if (opts.preload) preloadModule = opts.preload;
   if (opts.appDns) appDnsModule = opts.appDns;
+  if (opts.appVpn) appVpnModule = opts.appVpn;
+  if (opts.networkManager) networkModule = opts.networkManager;
   if (opts.quickAccess) quickAccessModule = opts.quickAccess;
   if (opts.remoteKeys) remoteKeysModule = opts.remoteKeys;
   if (opts.remoteDetect) remoteDetectModule = opts.remoteDetect;
   if (opts.soundbar) soundbar = opts.soundbar;
+  sonos.init({ notReached: followSonos, reached: sonosFind.answered });
   if (opts.homeScreen) homeScreenModule = opts.homeScreen;
   if (opts.home) homeModule = opts.home;
   if (opts.news) newsModule = opts.news;
@@ -2134,6 +2472,7 @@ function init(opts) {
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.inputApps) inputAppsModule = opts.inputApps;
   if (opts.ask) askModule = opts.ask;
+  if (opts.sideload) sideloadModule = opts.sideload;
   if (opts.haCamera) haCameraModule = opts.haCamera;
   if (opts.updater) updaterModule = opts.updater;
   if (opts.logs) logsModule = opts.logs;
@@ -2161,9 +2500,18 @@ function init(opts) {
   if (opts.sshKeys) sshKeysModule = opts.sshKeys;
   if (opts.screentime) screentimeModule = opts.screentime;
   if (opts.idlePowerOff) idlePowerOffModule = opts.idlePowerOff;
+  if (opts.chime) chimeModule = opts.chime;
   if (opts.backup) backupModule = opts.backup;
   if (opts.fromHomebrewChannel) fromHbcFn = opts.fromHomebrewChannel;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
+  resetAssetCache();
+  assetGzMaxBytes = typeof opts.assetGzMaxBytes === 'number' && opts.assetGzMaxBytes >= 0
+    ? opts.assetGzMaxBytes
+    : DEFAULT_ASSET_GZ_MAX;
+  assetGzTtlMs = typeof opts.assetGzTtlMs === 'number' && opts.assetGzTtlMs >= 0
+    ? opts.assetGzTtlMs
+    : DEFAULT_ASSET_GZ_TTL_MS;
+  nowFn = typeof opts.now === 'function' ? opts.now : function () { return Date.now(); };
   if (opts.assetPath) assetPathFn = opts.assetPath;
   if (opts.assetDirs) assetDirsList = opts.assetDirs;
   if (opts.stateDir) uiCacheDir = opts.stateDir;
@@ -2181,6 +2529,8 @@ function init(opts) {
     SETUP_PENDING: SETUP_PENDING,
     addonsModule: addonsModule,
     appDnsModule: appDnsModule,
+    appVpnModule: appVpnModule,
+    networkModule: networkModule,
     applyHaConfig: applyHaConfig,
     appsChangedFn: appsChangedFn,
     appsModule: appsModule,
@@ -2214,6 +2564,7 @@ function init(opts) {
     haEntityModule: haEntityModule,
     haVoiceModule: haVoiceModule,
     handleSonos: handleSonos,
+    handleBose: handleBose, handleSoundSystem: handleSoundSystem,
     handleSoundbar: handleSoundbar,
     handleUpload: handleUpload,
     historyModule: historyModule,
@@ -2226,6 +2577,7 @@ function init(opts) {
     hostPort: hostPort,
     huesyncStatusFn: huesyncStatusFn,
     idlePowerOffModule: idlePowerOffModule,
+    chimeModule: chimeModule,
     inputBannerModule: inputBannerModule,
     inputAppsModule: inputAppsModule,
     inputBarModule: inputBarModule,
@@ -2275,7 +2627,6 @@ function init(opts) {
     restartSoon: restartSoon,
     scopesModule: scopesModule,
     screenColourModule: screenColourModule,
-    screenGlowAllowed: screenGlowAllowed,
     screensaversModule: screensaversModule,
     screenshotsModule: screenshotsModule,
     screentimeModule: screentimeModule,
@@ -2287,6 +2638,8 @@ function init(opts) {
     setupState: setupState,
     sideloadRefused: sideloadRefused,
     sideloadVia: sideloadVia,
+    sideloadModule: sideloadModule,
+    holdsToken: holdsToken,
     signalModule: signalModule,
     simulatedSetupState: simulatedSetupState,
     sonos: sonos,
@@ -2367,6 +2720,14 @@ module.exports = {
   stopHandoff: stopHandoff,
   handoffRequest: handoffRequest,
   _setHandoffCode: function (c) { HANDOFF.code = c; },
+  _assetCacheStats: function () {
+    return {
+      entries: Object.keys(ASSET_CACHE).length,
+      gzEntries: assetGzOrder.length,
+      gzBytes: assetGzBytes,
+      uiBytes: (UI_HTML ? Buffer.byteLength(UI_HTML) : 0) + (UI_HTML_GZ ? UI_HTML_GZ.length : 0)
+    };
+  },
   loadUI: loadUI,
   inlineUI: inlineUI,
   updateSummary: updateSummary,

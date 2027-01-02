@@ -3,6 +3,7 @@
  * Strict ES5 for Node 0.12.2 on webOS 4.
  */
 var fs = require('fs');
+var net = require('net');
 var path = require('path');
 var os = require('os');
 var tls = require('tls');
@@ -209,7 +210,10 @@ function readJson(filePath, dflt) {
 // it. Indented, for a file someone may edit, unless compact. Throws on failure.
 function writeJsonAtomic(filePath, obj, mode, compact) {
   var tmp = filePath + '.tmp';
-  fs.writeFileSync(tmp, compact ? JSON.stringify(obj) : JSON.stringify(obj, null, 2), 'utf8');
+  // The mode from the start, so a secret is never readable by others for a moment;
+  // chmod as well, for a tmp left by a write cut short.
+  if (mode !== undefined) unlinkQuiet(tmp);
+  fs.writeFileSync(tmp, compact ? JSON.stringify(obj) : JSON.stringify(obj, null, 2), mode === undefined ? { encoding: 'utf8' } : { encoding: 'utf8', mode: mode });
   if (mode !== undefined) fs.chmodSync(tmp, mode);
   fs.renameSync(tmp, filePath);
 }
@@ -300,7 +304,17 @@ function listApps(luna, snapshot, cb) {
   });
 }
 
+// Take exactly an RFC 1918 literal. No DNS, redirect, user info or custom ports.
+function isPrivateIPv4(host) {
+  if (typeof host !== 'string' || !net.isIPv4(host)) return false;
+  var parts = host.split('.').map(Number);
+  if (parts.join('.') !== host) return false;
+  return parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+    (parts[0] === 192 && parts[1] === 168);
+}
+
 module.exports = {
+  isPrivateIPv4: isPrivateIPv4,
   listApps: listApps,
   toInt: toInt,
   mkdirp: mkdirp,

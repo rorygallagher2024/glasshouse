@@ -258,6 +258,8 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
+    // The bar works only what is listed, so an app on the TV may not write the list.
+    if (madeOnTv(req)) return refuseHaOnTv(res);
     return readJsonBody(req, res, function (body) {
       var saved;
       if (body && body.entities !== undefined) {
@@ -290,6 +292,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return haBarModule.state(function (r) {
       if (r && homeModule && homeModule.surfaceTone) r.surfaceTone = homeModule.surfaceTone();
       if (r && homeModule && homeModule.transparentBars) r.transparentBars = homeModule.transparentBars();
+      if (r && homeModule && homeModule.animateOverlays) r.animate = homeModule.animateOverlays();
       if (r && homeModule && homeModule.smoothScroll) r.smoothScroll = homeModule.smoothScroll();
       if (r && barLocale !== null) r.text = haBarModule.barText(barLocale);
       // For the dates under a graph, which the browser words itself.
@@ -333,6 +336,13 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return send(res, 200, JSON.stringify({ ok: homebarModule.openLgHome() }));
   }
+  // The Input bar's Eject tile beside a USB drive.
+  if (pathname === '/api/bar/eject' && req.method === 'POST' && homeModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      homeModule.ejectDrive(String(body && body.id || ''), function (r) { send(res, 200, JSON.stringify(r)); });
+    });
+  }
   if (pathname === '/api/bar/closed' && req.method === 'GET' && barPressModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     barPressModule.closed(String(u.query.app || ''), Number(u.query.press));
@@ -354,10 +364,23 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
       remoteKeysModule.brightnessHoldFromFilter(body, function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r || { ok: false })); });
     });
   }
+  if (pathname === '/api/remotekeys/home-assistant' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      var ok = remoteKeysModule.homeAssistantFromFilter(body && body.button, body && body.action, body && body.hold);
+      send(res, ok ? 200 : 400, JSON.stringify({ ok: ok }));
+    });
+  }
   // The key filter's Sound output key. The TV only.
   if (pathname === '/api/remotekeys/sound-output' && req.method === 'POST' && remoteKeysModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     remoteKeysModule.soundOutputFromPress();
+    return send(res, 200, JSON.stringify({ ok: true }));
+  }
+  // The key filter's AirPlay key. The TV only.
+  if (pathname === '/api/remotekeys/airplay' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    remoteKeysModule.openAirPlayFromPress();
     return send(res, 200, JSON.stringify({ ok: true }));
   }
   // The key filter's Ambient light key: PicCap toggled here, as the dashboard does. The TV only.

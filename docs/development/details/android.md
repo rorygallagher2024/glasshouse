@@ -11,7 +11,7 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 
 [Glasshouse for Android](https://github.com/rorygallagher2024/glasshouse-android) is an Android companion app for Glasshouse on rooted LG webOS TVs. It keeps a list of TVs on your network, shows each one's state and what it is showing, turns TVs on and off (with Wake-on-LAN when they are fully off), and opens each TV's dashboard or remote full screen.
 
-The app runs on Android 10 and later, and follows the dashboard's design: monochrome styling, Manrope typography, and light/dark theme matching.
+The app runs on Android 7 and later, and follows the dashboard's design: monochrome styling, Manrope typography, and light/dark theme matching.
 
 <p align="center" markdown>
   &nbsp;&nbsp;&nbsp;&nbsp;
@@ -38,6 +38,8 @@ Saved TVs, including their tokens, remain stored securely in private app storage
 Each TV is a card with its model number, the name given to it and its power state, and, while it is on, what is on screen and its volume, with the remote's volume steps and mute. **Turn on** or **Turn off** works from the list without opening the dashboard, and keeps saying so until the TV reports the change; **Open dashboard** opens it. A TV that answers also has **Remote** under its volume, which opens [the dashboard's remote](../../dashboard/control.md#the-remote-on-its-own) on its own. The list opens on each TV's last state, shown faint until the TV answers, and pulling it down checks every TV at once.
 
 A **Quick Settings tile** turns one TV on and off: the one chosen with **Use for Quick Settings tile** in its card's menu, or the only one.
+
+The **Remote** home screen widget (0.11.0 or later) opens the remote of the TV chosen when it is placed; Back goes to the TV list. A TV renamed in the app is renamed on the widget. With its TV removed, the widget reads **Remote** and opens the TV list.
 
 ## The remote
 

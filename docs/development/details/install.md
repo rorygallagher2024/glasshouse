@@ -81,7 +81,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
     The wizard guides you through three key choices:
 
-    * **Recommended setup**: Choose between Glasshouse's recommended settings for your TV's webOS version (on webOS 4 to 10: Glasshouse Bar, Glasshouse Input bar, Glasshouse Settings, Tracking & ads off, the Clock screen saver, and Stay connected when off where Always-on is supported; on webOS 11 and older webOS: Tracking & ads off, Clock screen saver, and Stay connected when off where supported) or keeping LG's defaults to decide later. Skipped automatically if you have already customised Glasshouse via the web dashboard, and also shown as a dismissible checklist card on the web dashboard for fresh installs.
+    * **Recommended setup**: Choose between Glasshouse's recommended settings for your TV's webOS version (on webOS 4 to 11: Glasshouse Bar, Glasshouse Input bar, Glasshouse Settings, Tracking & ads off, the Clock screen saver, and Stay connected when off where Always-on is supported; on older webOS: Tracking & ads off, Clock screen saver, and Stay connected when off where supported) or keeping LG's defaults to decide later. Skipped automatically if you have already customised Glasshouse via the web dashboard, and also shown as a dismissible checklist card on the web dashboard for fresh installs.
     * **Active Standby (Always-on)**: On TVs that support Always Ready / Active Standby (such as the LG C2 or G2), defaults to on so Glasshouse and Home Assistant remain connected with the screen off and can switch the TV back on over the network.
     * **Home Assistant integration**: Connect your TV to Home Assistant via MQTT. The TV displays a QR code to scan with your phone, allowing you to enter your MQTT broker credentials easily from your mobile browser without typing on the TV remote.
 
@@ -97,7 +97,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
     | Property | Default | Description |
     | :--- | :--- | :--- |
-    | `port` | `8080` | Port for the web dashboard and REST API. Also set under Server → Advanced → Dashboard port; the port after it (`port + 1`) and the one after that (`port + 2`) serve the phone handoff and the icons. |
+    | `port` | `8080` | Port for the web dashboard and REST API. Also set under Server → Advanced → Dashboard port; the three after it serve the phone handoff (`port + 1`), the icons (`port + 2`) and a Sonos soundbar's events (`port + 3`). |
     | `host` | `"::"` | Bind address. `"::"` listens dual-stack (IPv4 and IPv6), `"0.0.0.0"` listens on all IPv4 interfaces, and `"127.0.0.1"` keeps the dashboard private to the TV only. |
     | `token` | `""` | Optional access token. When set, every web dashboard visit and API request requires `?k=<token>`. The TV app automatically embeds this token into its phone pairing QR code. |
     | `readToken` | `""` | Optional read-only token for monitoring. The Server tab can generate it once `token` is set. See [Security](../../SECURITY.md#the-basics). |
@@ -139,9 +139,11 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `syslog.server` | `""` | Remote syslog server address to forward TV and Glasshouse logs over RFC 5424 UDP (port `514`). |
     | `allowTileHiding` | `false` | Experimental: allows hiding built-in LG system tiles and apps on the home screen. |
     | `allowExperimentalScreensavers` | `false` | Experimental: allows custom QML screensavers on webOS 12 and newer, which are untried there. Named `allowOnWebos10` before 0.105; that name is still read, and renamed when the server starts. |
+    | `allowNativeKeyFilter` | `true` | Uses the native key filter on webOS 11 for the Remote tab's buttons. `false` takes it out of the TV's list of filters; streaming buttons set to open an app keep working. Also the **Full remote keys (webOS 11)** switch on the Server tab. |
     | `screen120Hz` | `false` | Experimental. `"all"` draws pages, menus and screen savers at up to 120 frames a second instead of 60, `true` leaves pages out. `"all"` is also a switch on the Server tab where the TV allows it. See [120 frames a second](../../120hz.md). |
     | `radio60Hz` | `false` | Experimental. Moves a TV that is at 50 frames a second to 60 before a radio station's wireframe picture. See [60 frames a second behind the radio](../../experimental.md#60-frames-a-second-behind-the-radio). |
     | `screensaverPowerOffMinutes` | unset (off) | Puts the TV in standby once a screen saver has been on this many minutes (1 to 1440). Also set from the Screensaver tab as **Power off after**, which offers 15 minutes to 4 hours and keeps any other number set here. |
+    | `notificationSound` | `false` | Plays a chime with notifications and camera cards. Also set from the Appearance tab as **Notification sound**. |
     | `muteDim` | `false` | Lowers the panel brightness while the sound is muted. Also set from the Audio tab as **Dim the picture while muted**. |
     | `idlePowerOff` | unset (off) | Puts the TV in standby once its remote has not been used for `minutes` (1 to 1440), with a warning a minute before. `volumeCounts` (default `true`) counts the volume and mute buttons as use; `skipGame` (default `true`) keeps the TV on while the picture is in Game mode. Also set from the System tab as **Power off when the remote isn't used**. |
     | `allowNetworkDebugger` | `false` | Exposes the webOS app inspector on port `9998` over the local network for developers using `ares-inspect`. |
@@ -171,7 +173,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
 ## Troubleshooting
 
-* **After installing with `deploy.sh` on webOS 2 or 3, every press of Home shows LG's Home before Glasshouse's.** The small program that takes the Home button is missing. It is included when Glasshouse is installed from the [Homebrew Channel](../../install-homebrew-channel.md). To include it with `deploy.sh`, run `native/homerelay/build.py` first ([how](https://github.com/rorygallagher2024/glasshouse/tree/main/native/homerelay#building)).
+* **After installing with `deploy.sh` on webOS 2 or 3, every press of Home shows LG's Home before Glasshouse's.** The small program that takes the Home button, `bin/homerelay`, is missing: releases up to 0.198.2 left it out. Update Glasshouse to get it.
 * **Connection refused or password prompt during install.** The installer tries passwordless SSH first, then telnet. If SSH prompts for a password, make sure telnet is toggled **ON** in the TV's Homebrew Channel app settings, or run `./deploy.sh <tv-ip> --telnet` to connect directly over telnet. The installer can't type a password, so to use SSH, add your computer's key first: see [moving from telnet to SSH](../../SECURITY.md#moving-from-telnet-to-ssh).
 * **"Couldn't reach the TV" on a Mac, though the TV is on.** macOS lets an app reach devices on your home network only once you have allowed it. Switch on your terminal app under System Settings → Privacy & Security → Local Network, then run the installer again.
 * **Dashboard restricted to this TV.** The TV app names the configuration file that could not be loaded, and so does `tvweb.log`. Correct it and restart Glasshouse to restore the saved access settings.

@@ -2,7 +2,9 @@
 
 Show a camera on the TV when someone rings, with buttons such as Unlock. It needs [both connections](../HOME-ASSISTANT.md) set up.
 
-![A camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here), the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](../screenshots/ha-camera-card.jpg)
+![Graphite doorbell notification with a sample picture, Unlock and Dismiss. Dismiss is selected.](../screenshots/ha-camera-card.jpg)
+
+Choose the card colour and transparency in [Appearance](../dashboard/appearance.md). Black is always solid.
 
 Publish to `lgtv/command/haCamera`. This example unlocks the door when you press **Unlock**:
 
@@ -51,6 +53,7 @@ actions:
 | `position` | `top-right`, `top-left`, `bottom-right` or `bottom-left` |
 | `size` | `large`, `compact` or `full` |
 | `timeout` | Seconds before it closes: 30, or up to 600 |
+| `sound` | `true` plays a chime, `"doorbell"` a ding-dong, and `false` nothing ([all the sounds](messages.md#play-a-sound)). Left out, it follows [Notification sound](messages.md#play-a-sound). |
 | `id` | Names the card, so you can tell its answer from another's |
 
 ??? note "More options"
@@ -64,11 +67,11 @@ actions:
 
 === "Compact"
 
-    ![A compact camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here) beside the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](../screenshots/ha-camera-card-compact.jpg)
+    ![Compact Black card with the picture beside the doorbell message and an outline around Dismiss.](../screenshots/ha-camera-card-compact.jpg)
 
 === "Compact, picture only"
 
-    ![A picture-only compact camera card in the top right corner over the TV's picture, shrunk around the doorbell camera's live picture (blurred here) with no title, message or buttons](../screenshots/ha-camera-card-compact-picture.jpg)
+    ![Compact Blue-grey card showing only the doorbell picture.](../screenshots/ha-camera-card-compact-picture.jpg)
 
 ## Video or still pictures
 

@@ -770,6 +770,17 @@ add('the HDMI driver path names no port and leaves ARC output codec to the guard
   assert.strictEqual(st.live.tvDelayMs, null, 'sndout delays were not measured');
 });
 
+[['5.1', 6], ['7.1', 8], ['2.0', 2], ['8', 8], ['5.1.2', null], ['17', null]].forEach(function (pair) {
+  add('HDMI PCM decoder SrcChannel ' + pair[0] + ' reports ' + pair[1] + ' channels', function () {
+    setupLgEarcCapabilities(true);
+    mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=PCM\nSamplingRate=48\n';
+    mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI3\nSrcChannel=' + pair[0] + '\nOutputChannel=2\n';
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(st.live.signal && st.live.signal.channels, pair[1]);
+  });
+});
+
 add('speakers come from the InfoFrame allocation only where it agrees with the live count', function () {
   c9Setup();
   mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=AC3\nSamplingRate=48000\n';
@@ -1018,6 +1029,86 @@ add('getAudioInputProperty exposes codec and immersive display strings when play
   assert.strictEqual(st.live.inputReadable, true);
 });
 
+// The ports of an OLED65G33LA (webOS 11.2, 43.21.71) while Plyn sent each format.
+function rendererGraph(es, passed) {
+  function port(name, out, fields) {
+    return ' subgraph cluster_' + name + ' {\n  ' + name + '_' + out + ' [label="' + out + '\npassed:' + passed +
+      '\nlast_ms:16206340.875\n\nfirst(1), prop 00000003,\\l ' + fields + '\\l"];\n }\n';
+  }
+  var mat = 'channels=(int)8,\\l rate=(int)192000,\\l from-appsrc=(int)1,\\l codec=(str)mat,\\l atmos=(bool)false,\\l es=(bool)true,\\l data-rate=(int)192000';
+  return port('gluepr_0410002a_1', 'out0', 'channels=(int)8,\\l rate=(int)48000,\\l from-appsrc=(int)1,\\l codec=(str)eac3') +
+    port('gluepr_0410002b_2', 'out0', es === 'mat' ? mat : 'channels=(int)2,\\l rate=(int)48000,\\l from-appsrc=(int)1,\\l codec=(str)eac3,\\l atmos=(bool)true,\\l es=(bool)true,\\l data-rate=(int)192000') +
+    // The bypass block outlives the app and can keep its last format.
+    port('bypass_04160001_3', 'in0', mat);
+}
+function declaredByApp(codec, es, passed) {
+  // The stream before has ended.
+  audio.appSendsMat({ returnValue: true, audioInputProperty: [{ codec: 'none' }] });
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: codec, immersive: 'none', channels: 8, samplingRate: 48000 }]
+  };
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=0\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = rendererGraph(es, passed);
+}
+['eac3', 'pcm'].forEach(function (codec) {
+  add('TrueHD an app sends as MAT is named though it declared ' + codec, function () { declaredByApp(codec, 'mat', 716328960); }, function (code, st) {
+    assert.deepEqual(st.live.input, { codec: 'Dolby TrueHD / MAT', immersive: null });
+    assert.strictEqual(st.live.signal, null, 'the carrier\'s channels and rate are not the source\'s');
+  });
+});
+add('DD+ from an app stays DD+ after the bypass block kept MAT', function () { declaredByApp('eac3', 'eac3', 17104896); }, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'Dolby Digital Plus');
+});
+add('a MAT port nothing has passed through is not what plays', function () { declaredByApp('eac3', 'mat', 0); }, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'Dolby Digital Plus');
+});
+add('HDMI PCM is not renamed by an app\'s MAT port', function () {
+  declaredByApp('pcm', 'mat', 716328960);
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  // Home Assistant and Prometheus ask appSendsMat itself, through the stats.
+  var reply = responses['com.webos.service.audio/tv/getAudioInputProperty'];
+  assert.strictEqual(audio.appSendsMat(reply), false);
+  var playing = mock.files['/proc/lgtv-driver/audio/adec.p1'];
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing.replace('Start=1', 'Start=0');
+  assert.strictEqual(audio.appSendsMat(reply), true);
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = playing;
+});
+// Each read of the renderer's graph holds the sound up (#2891).
+add('the graph is read once for a stream, and again for the next', function () { declaredByApp('eac3', 'eac3', 17104896); }, function () {
+  var graph = '/proc/aaudio/dsp2/dot_registry', reads = 0;
+  var text = mock.files[graph];
+  Object.defineProperty(mock.files, graph, { configurable: true, enumerable: true, get: function () { reads++; return text; } });
+  function ask(codec, times) {
+    reads = 0;
+    var reply = { returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: codec, immersive: 'none', channels: 6, samplingRate: 48000 }] };
+    var answer;
+    for (var i = 0; i < times; i++) answer = audio.appSendsMat(reply);
+    return answer;
+  }
+  ask('eac3', 1);
+  var once = reads;
+  assert.ok(once > 0, 'read as the stream starts');
+  assert.strictEqual(ask('eac3', 50), false);
+  assert.strictEqual(reads, 0, 'not read again while it plays');
+  ask('none', 1);
+  text = rendererGraph('mat', 716328960);
+  assert.strictEqual(ask('eac3', 50), true, 'the next stream is looked at afresh');
+  assert.strictEqual(reads, once, 'and once');
+  ask('none', 1);
+  // Nothing passed yet: looked at again, but not for ever.
+  text = rendererGraph('mat', 0);
+  assert.strictEqual(ask('eac3', 1), false);
+  text = rendererGraph('mat', 716328960);
+  assert.strictEqual(ask('eac3', 1), true, 'found once the sound has started');
+  ask('none', 1);
+  text = rendererGraph('mat', 0);
+  assert.strictEqual(ask('eac3', 50), false);
+  assert.strictEqual(reads, once * 3, 'given up after three');
+  delete mock.files[graph];
+});
+
 function checkArcRequest(route) {
   var arc = calls.filter(function (c) { return c.uri === 'com.webos.service.arccontroller/getARCState'; });
   assert.strictEqual(arc.length, 1, route + ' asks for ARC state once');
@@ -1035,7 +1126,7 @@ function next() {
   calls = [];
   Object.keys(fixture.files).forEach(function (key) { mock.files[key] = fixture.files[key]; });
   Object.keys(mock.files).forEach(function (key) {
-    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/)/.test(key)) delete mock.files[key];
+    if (/^\/(var\/lib\/lg-dts-|var\/lib\/webosbrew\/|run\/dts25\/|tmp\/dts_restore\.log|sys\/module\/(gh_dts_native|earc_route)|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/|media\/developer\/apps\/)/.test(key)) delete mock.files[key];
   });
   child.execFile = refuseLaunch;
   crypto.createHash = originalHash;
@@ -1064,4 +1155,37 @@ function next() {
     }, '/api/audio/now');
   });
 }
+add('DTS Enabler is reported separately without changing HDMI DTS advertisement', function () {
+  mock.files['/proc/lg/hdmi20/port2/edid'] = null;
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { audioInput: 'hdmi2' };
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    returnValue: true,
+    edidInfo: [{ inputType: 'hdmi', port: 2, SADs: '2c0f7f07570603150750670407' }]
+  };
+  mock.files['/var/lib/webosbrew/dts_restore'] = '';
+  mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, true);
+  assert.strictEqual(format(st, 'dts').advertised, false, 'HDMI DTS advertisement stays unchanged');
+});
+
+add('DTS Enabler disabled flag is not reported', function () {
+  mock.files['/var/lib/webosbrew/dts_restore'] = '';
+  mock.files['/var/lib/webosbrew/dts_restore/disabled'] = '';
+  mock.files['/run/dts25/home'] = '/var/lib/webosbrew';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, false);
+});
+
+add('DTS Enabler init stub with its log from this start is reported', function () {
+  mock.files['/var/lib/webosbrew/init.d/restore_dts'] = '#!/bin/sh\n';
+  mock.files['/tmp/dts_restore.log'] = '[dts_restore] active\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.dtsEnabler, true);
+});
+
+// Keep task setup isolated from earlier test runs.
 next();

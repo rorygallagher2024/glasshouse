@@ -5,14 +5,18 @@
 var fs = require('fs');
 var http = require('http');
 var msg = require('./say').msg;
+var shotAccess = require('./shotaccess');
 var switchOff = require('./switchoff');
 var path = require('path');
 var url = require('url');
+var devtools = require('./devtools');
 
 var NOT_HANDLED = null;
 var SETUP_PENDING = null;
 /** @type {typeof import('./appdns') | null} */
 var appDnsModule = null;
+/** @type {typeof import('./network') | null} */
+var networkModule = null;
 var applyHaConfig = null;
 var changesHaConnection = null;
 var madeOnTv = null;
@@ -24,6 +28,8 @@ var authed = null;
 /** @type {typeof import('./backup') | null} */
 var backupModule = null;
 var checkAlwaysOnSupport = null;
+/** @type {typeof import('./chime') | null} */
+var chimeModule = null;
 var clockHour12 = null;
 /** @type {typeof import('./clock') | null} */
 var clockModule = null;
@@ -35,6 +41,8 @@ var fromTV = null;
 var getSettingsPayload = null;
 /** @type {typeof import('./history') | null} */
 var historyModule = null;
+/** @type {typeof import('./home') | null} */
+var homeModule = null;
 var hostPort = null;
 var huesyncStatusFn = null;
 /** @type {typeof import('./idlepoweroff') | null} */
@@ -60,6 +68,7 @@ var oledModule = null;
 var perfHistoryModule = null;
 var piccapStatusFn = null;
 var postGuard = null;
+var holdsToken = null;
 /** @type {typeof import('./power') | null} */
 var powerModule = null;
 /** @type {typeof import('./preload') | null} */
@@ -79,7 +88,6 @@ var remoteKeysModule = null;
 var restartSoon = null;
 /** @type {typeof import('./screencolour') | null} */
 var screenColourModule = null;
-var screenGlowAllowed = null;
 /** @type {typeof import('./screenshots') | null} */
 var screenshotsModule = null;
 /** @type {typeof import('./screentime') | null} */
@@ -116,6 +124,7 @@ function init(ctx) {
   if (ctx.NOT_HANDLED !== undefined) NOT_HANDLED = ctx.NOT_HANDLED;
   if (ctx.SETUP_PENDING !== undefined) SETUP_PENDING = ctx.SETUP_PENDING;
   if (ctx.appDnsModule !== undefined) appDnsModule = ctx.appDnsModule;
+  if (ctx.networkModule !== undefined) networkModule = ctx.networkModule;
   if (ctx.applyHaConfig !== undefined) applyHaConfig = ctx.applyHaConfig;
   if (ctx.changesHaConnection !== undefined) changesHaConnection = ctx.changesHaConnection;
   if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
@@ -132,10 +141,13 @@ function init(ctx) {
   if (ctx.debugConfigured !== undefined) debugConfigured = ctx.debugConfigured;
   if (ctx.doControl !== undefined) doControl = ctx.doControl;
   if (ctx.fromTV !== undefined) fromTV = ctx.fromTV;
+  if (ctx.holdsToken !== undefined) holdsToken = ctx.holdsToken;
   if (ctx.getSettingsPayload !== undefined) getSettingsPayload = ctx.getSettingsPayload;
   if (ctx.historyModule !== undefined) historyModule = ctx.historyModule;
+  if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.hostPort !== undefined) hostPort = ctx.hostPort;
   if (ctx.huesyncStatusFn !== undefined) huesyncStatusFn = ctx.huesyncStatusFn;
+  if (ctx.chimeModule !== undefined) chimeModule = ctx.chimeModule;
   if (ctx.idlePowerOffModule !== undefined) idlePowerOffModule = ctx.idlePowerOffModule;
   if (ctx.installBusyRefusal !== undefined) installBusyRefusal = ctx.installBusyRefusal;
   if (ctx.isSetupEmulated !== undefined) isSetupEmulated = ctx.isSetupEmulated;
@@ -163,7 +175,6 @@ function init(ctx) {
   if (ctx.remoteKeysModule !== undefined) remoteKeysModule = ctx.remoteKeysModule;
   if (ctx.restartSoon !== undefined) restartSoon = ctx.restartSoon;
   if (ctx.screenColourModule !== undefined) screenColourModule = ctx.screenColourModule;
-  if (ctx.screenGlowAllowed !== undefined) screenGlowAllowed = ctx.screenGlowAllowed;
   if (ctx.screenshotsModule !== undefined) screenshotsModule = ctx.screenshotsModule;
   if (ctx.screentimeModule !== undefined) screentimeModule = ctx.screentimeModule;
   if (ctx.send !== undefined) send = ctx.send;
@@ -194,7 +205,22 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   }
 
   if (pathname === '/api/usb' && usbPowerModule) {
-    return usbPowerModule.connected(function (r) { send(res, 200, JSON.stringify(r)); });
+    return usbPowerModule.connected(function (r) {
+      var all = r.sockets.reduce(function (list, s) { return list.concat(s.devices); }, r.devices);
+      // Only with a drive in is the TV asked for its own list of them, to eject from.
+      if (!homeModule || !config.allowControl || !all.some(function (d) { return d.kind === 'drive'; })) return send(res, 200, JSON.stringify(r));
+      homeModule.usbDrives(function (drives) {
+        r.drives = drives;
+        send(res, 200, JSON.stringify(r));
+      });
+    });
+  }
+
+  if (pathname === '/api/usb/eject' && req.method === 'POST' && homeModule) {
+    if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    return readJsonBody(req, res, function (body) {
+      homeModule.ejectDrive(String(body && body.id || ''), function (r) { send(res, 200, JSON.stringify(r)); });
+    });
   }
 
   if (pathname === '/api/servicemenu') {
@@ -248,18 +274,33 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     var shotsOn = screenshotsModule.isEnabled();
     /*
      * A screenshot shows what was on the TV, perhaps someone else's: it is seen
-     * on the TV itself, or elsewhere only with the dashboard's token set (the
-     * /api/ gate above has checked it). Never by anyone who can reach the port.
+     * on the TV itself, with a token or with explicit remote approval. Never by
+     * anyone who can reach the port, nor with the password alone.
      * The switch itself shows nothing, so it follows controls like any other.
      */
-    var shotsHere = fromTV(req) || !!config.token;
+    var localShots = fromTV(req);
+    var manageShots = localShots || holdsToken(req);
+    var approval = shotAccess.status(req);
+    var shotsHere = manageShots || approval.allowed;
     if (pathname === '/api/screenshots' && req.method === 'POST') {
       return readJsonBody(req, res, function (body) {
+        if (body && body.action === 'revoke' && localShots) {
+          return done(shotAccess.revoke() ? { ok: true } : { ok: false, error: msg('srv.shots.failed', 'Could not revoke access.') });
+        }
         if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
         function done(r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); }
         // The switch shows nothing, so any dashboard with controls may change it.
-        if (body && body.action === 'enable') return screenshotsModule.setEnabled(body.on === true, done);
-        if (!shotsHere) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
+        if (body && body.action === 'enable') {
+          if (body.on !== true && !shotAccess.revoke()) return done({ ok: false, error: msg('srv.shots.failed', 'Could not revoke access.') });
+          return screenshotsModule.setEnabled(body.on === true, done);
+        }
+        if (body && body.action === 'request' && !shotsHere && screenshotsModule.isEnabled()) {
+          return shotAccess.request(req, function (err, code, cookie) {
+            if (err) return done({ ok: false, error: err });
+            send(res, 200, JSON.stringify({ ok: true, code: code }), null, cookie);
+          });
+        }
+        if (!manageShots) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
         if (!screenshotsModule.isEnabled()) return done({ ok: false, error: msg('srv.screenshots.off', 'Screenshots are switched off') });
         if (body && body.action === 'delete') return screenshotsModule.remove(body.id, done);
         if (body && body.action === 'clear') return screenshotsModule.clear(done);
@@ -268,7 +309,7 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     }
     if (pathname === '/api/screenshots' && req.method === 'GET' && (!shotsOn || !shotsHere)) {
       return send(res, 200, JSON.stringify({ ok: true, enabled: shotsOn, supported: true, here: shotsHere,
-        disablePending: screenshotsModule.isDisablePending(), writable: !!config.allowControl, screenshots: [] }));
+        code: approval.code, disablePending: screenshotsModule.isDisablePending(), writable: !!config.allowControl, screenshots: [] }));
     }
     if (!shotsOn || !shotsHere) return send(res, shotsOn ? 403 : 404, JSON.stringify({ ok: false, error: shotsOn ? msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') : msg('srv.screenshots.off', 'Screenshots are switched off') }));
     if (pathname === '/api/screenshots/image' && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -294,6 +335,8 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
         r.enabled = true;
         r.supported = true;
         r.here = true;
+        r.canDelete = manageShots && !!config.allowControl;
+        r.canRevoke = localShots && approval.active;
         send(res, r.ok ? 200 : 500, JSON.stringify(r));
       });
     }
@@ -524,13 +567,13 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   /*
    * The keys that may log in as root over SSH: GET lists them, POST adds one,
    * removes one or deletes the file. A key is a way in that outlasts this
-   * server, so changing them needs a token, which every /api/ request has
-   * then been checked for. A request from the TV itself is not enough: a page
-   * in its browser reached through a rebinding name, or any app on the TV,
-   * comes from 127.0.0.1 too, and a key added that way is root.
+   * server, so changing them needs the token itself, not only that there is
+   * one: a password opens the rest of the dashboard without it. A request
+   * from the TV itself is refused, with the token too: /api/caps gives it to
+   * any app there, and a key added that way is root.
    */
   if (pathname === '/api/ssh' && sshKeysModule) {
-    var sshNeedsToken = !config.token;
+    var sshNeedsToken = !holdsToken(req) || madeOnTv(req);
     if (req.method !== 'POST') {
       return sshKeysModule.status(function (r) {
         r.writable = !!config.allowControl && !sshNeedsToken;
@@ -618,12 +661,12 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
     var facts = sysinfoModule.read();
     for (var sk in facts) si[sk] = facts[sk];
     si.ok = true;
+    si.flashWritten = sysinfoModule.flashWritten(Date.now());
     si.powerOns = powerModule && typeof powerModule.powerOns === 'function' ? powerModule.powerOns() : null;
     return send(res, 200, JSON.stringify(si));
   }
   // The colours on screen, for the dashboard's glow: colours only, no picture.
   if (pathname === '/api/screen-colour' && screenColourModule) {
-    if (!screenGlowAllowed()) return send(res, 200, JSON.stringify({ ok: false, off: true }));
     /*
      * PicCap and Hue Sync stream from the TV's capture hardware themselves, and
      * a capture of ours beside theirs could stall their stream. While either is
@@ -761,6 +804,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.overlayStyle !== undefined) {
+        return remoteKeysModule.setOverlayStyle(body.overlayStyle, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.volumeHdrDim !== undefined) {
         return remoteKeysModule.setVolumeHdrDim(body.volumeHdrDim, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
@@ -813,6 +861,46 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       appDnsModule.setAppDns(body && body.id, body && body.servers, function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
       });
+    });
+  }
+
+  // Whole-TV DNS configuration (lib/network.js). Separate from per-app DNS.
+  // Kept off READ_ROUTES: network configuration stays closed to read-only tokens.
+  if (pathname === '/api/network/dns' && req.method === 'GET') {
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return networkModule.getStatus(function (r) {
+      r = r || { ok: false };
+      r.writable = !!config.allowControl;
+      send(res, r.ok ? 200 : 500, JSON.stringify(r));
+    });
+  }
+
+  if (pathname === '/api/network/dns/dismiss' && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return send(res, 200, JSON.stringify(networkModule.dismissCriticalError()));
+  }
+
+  if ((pathname === '/api/network/dns' || pathname === '/api/network/dns/automatic') && req.method === 'POST') {
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    if (!networkModule) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.dns.unavailable', 'DNS settings are unavailable') }));
+    return readJsonBody(req, res, function (body) {
+      body = body || {};
+      var done = function (r) {
+        var code = r && r.ok ? 200 : (r && r.busy ? 409 : 400);
+        send(res, code, JSON.stringify(r));
+      };
+      if (pathname === '/api/network/dns/automatic' || body.mode === 'automatic') {
+        return networkModule.restoreAutomaticDns(done);
+      }
+      if (body.mode === 'custom' || Array.isArray(body.servers) || typeof body.servers === 'string') {
+        return networkModule.setCustomDns(body.servers, done);
+      }
+      send(res, 400, JSON.stringify({ ok: false, error: msg('srv.dns.badMode', 'specify mode automatic or custom with servers') }));
     });
   }
 
@@ -880,6 +968,13 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   /* Reports what is known, and never checks on its own: the dashboard polls
      this, and a poll that reached GitHub would be a request per viewer. */
   if (pathname === '/api/update') {
+    if (u.query.debugger === '1') {
+      return devtools.inspect(function (listeners) {
+        var summary = updateSummary();
+        summary.debuggerListeners = listeners;
+        send(res, 200, JSON.stringify(summary));
+      });
+    }
     return send(res, 200, JSON.stringify(updateSummary()));
   }
 
@@ -988,6 +1083,14 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     return;
   }
 
+  // The chime with notifications, for the Appearance tab; switched by the notificationSound command.
+  if (pathname === '/api/notification-sound' && req.method === 'GET' && chimeModule) {
+    var chime = chimeModule;
+    return chime.available(function (yes) {
+      send(res, 200, JSON.stringify({ ok: true, on: chime.enabled(), available: yes, writable: !!config.allowControl }));
+    });
+  }
+
   if (pathname === '/api/control' && req.method === 'POST') {
     if (!postGuard(req, res, 'application/json', false)) return;
     var body = '';
@@ -1005,7 +1108,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       }
       // A command from the dashboard is someone using the TV.
       if (idlePowerOffModule) idlePowerOffModule.used();
-      doControl(j.action, j.value, function (r) { send(res, 200, JSON.stringify(r)); });
+      doControl(j.action, j.value, function (r) {
+        // Here and not in doControl: Glasshouse's own notices stay silent.
+        if (j.action === 'toast' && r && r.ok && chimeModule) chimeModule.play(j.value && j.value.sound);
+        send(res, 200, JSON.stringify(r));
+      });
     });
     return;
   }

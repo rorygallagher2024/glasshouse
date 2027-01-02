@@ -1,12 +1,14 @@
 /*
- * homerelay: takes the remote's Home button before LG's compositor sees it, on
- * TVs with no remote key filters (webOS 2 and 3).
+ * homerelay: takes the remote's Home button, and others it is told to, before
+ * LG's compositor sees them, on TVs with no remote key filters (webOS 2 and 3).
+ * Started as "homerelay volume" it takes the volume keys instead and leaves the
+ * rest alone, for webOS 5 and later.
  *
  * The Magic Remote shows up as two input devices with the same capabilities,
  * "LGE M-RCU - Builtin [0]", which the remote's events arrive on, and
  * "LGE M-RCU - Builtin [1]" beside it. This holds [0] exclusively (EVIOCGRAB)
- * and writes every event except Home into [1], where the compositor reads
- * them as before. Home is reported on stdout instead.
+ * and writes every event except the keys it takes into [1], where the compositor
+ * reads them as before. Those are reported on stdout instead.
  *
  * Where the standard IR remote ("LGE RCU") and "LGE Simple Premium" are also
  * present, "LGE RCU" is held the same way and its events written into
@@ -18,9 +20,13 @@
  * a 60UJ6519-ZA on webOS 3.9.3 ran with Glasshouse (#1222).
  *
  * stdin, one byte each: P keeps it running (with none for 2 s it lets go, with
- * a 10 s grace after waking from Quick Start+ suspend), Q stops it.
+ * a 10 s grace after waking from Quick Start+ suspend), Q stops it, h lets
+ * Home go on to LG and H takes it again. K, codes with commas between and a
+ * newline is every other button to hold back (filter.c refuses some).
  * stdout, one line each: DEVICE <path> <name>, READY, HOME 1, HOME 0,
- * RELEASED (three quick Home taps), FAIL <why>, EXIT <code>.
+ * KEY <code> 1, KEY <code> 0, RELEASED (three quick Home taps), FAIL <why>,
+ * EXIT <code>. For the volume keys, MODE volume before READY, then VOL 1 or
+ * VOL -1 for each press and repeat.
  *
  * Whatever way it ends, the kernel drops the grab when the process exits, so
  * the remotes go back to LG.
@@ -85,6 +91,8 @@ enum exit_code {
 
 static volatile sig_atomic_t stopping;
 static int output_failed;
+/* The Magic Remote's buttons and the standard remote's, held back alike. */
+static struct filter magic, ir;
 
 static void on_signal(int n) { (void)n; stopping = 1; }
 
@@ -128,9 +136,24 @@ static int report(const char *format, ...) {
   return 0;
 }
 
+/* Opening unrelated event devices can take hundreds of milliseconds on a CX.
+ * Skip known mismatches, but still check the open fd and support TVs without sysfs. */
+static int different_device(int number, const char *wanted) {
+  char path[64], name[256];
+  snprintf(path, sizeof path, "/sys/class/input/event%d/device/name", number);
+  int fd = open(path, O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return 0;
+  ssize_t n = read(fd, name, sizeof name);
+  close(fd);
+  if (n < 2 || name[n - 1] != '\n') return 0;
+  name[n - 1] = 0;
+  return strcmp(name, wanted) != 0;
+}
+
 /* Event numbers change between boots, so the devices are found by name. */
-static int find_device(const char *wanted, int flags) {
+static int find_device(const char *wanted, int flags, int fast) {
   for (int i = 0; i < 32; i++) {
+    if (fast && different_device(i, wanted)) continue;
     char path[32], name[256] = {0};
     snprintf(path, sizeof path, "/dev/input/event%d", i);
     int fd = open(path, flags | O_NONBLOCK | O_CLOEXEC);
@@ -169,6 +192,16 @@ static int any_key_down(int fd) {
   return 0;
 }
 
+/*
+ * The IR receiver leaves Power down after it wakes the TV, and lifts it only
+ * just before the next press (a C3, webOS 11.2.0), so waiting for it would
+ * keep the relay off until then.
+ */
+static int power_left_down(int fd) {
+  unsigned char keys[256] = {0};
+  return ioctl(fd, KEYSTATE(sizeof keys), keys) >= 0 && only_key_down(keys, sizeof keys, POWER_KEY);
+}
+
 static int key_supported(const unsigned char *bits, int code) {
   return code >= 0 && code < 2048 && ((bits[code / 8] >> (code % 8)) & 1);
 }
@@ -194,6 +227,27 @@ static int release_keys(int out) {
   return 0;
 }
 
+/* One byte of a K list, which can arrive in pieces. Returns 0 once it ends. */
+static int hold_list(char c, int start) {
+  static unsigned char next[KEY_CODES / 8];
+  static int code;
+  if (start) {
+    memset(next, 0, sizeof next);
+    code = 0;
+    return 1;
+  }
+  if (c >= '0' && c <= '9') {
+    if (code < KEY_CODES) code = code * 10 + (c - '0');
+    return 1;
+  }
+  filter_hold(next, code);
+  code = 0;
+  if (c != '\n') return 1;
+  memcpy(magic.hold, next, sizeof next);
+  memcpy(ir.hold, next, sizeof next);
+  return 0;
+}
+
 /* Answers stdin. Returns 0 to go on, or why to stop. */
 static int read_commands(uint64_t *last_keepalive) {
   char b[64];
@@ -201,17 +255,23 @@ static int read_commands(uint64_t *last_keepalive) {
   if (n < 0 && (errno == EAGAIN || errno == EINTR)) return 0;
   if (n <= 0) return STDIN_CLOSED;
   *last_keepalive = now_ms();
-  for (ssize_t i = 0; i < n; i++)
-    if (b[i] == 'Q') stopping = 1;
+  static int listing;
+  for (ssize_t i = 0; i < n; i++) {
+    if (listing) listing = hold_list(b[i], 0);
+    else if (b[i] == 'K') listing = hold_list(0, 1);
+    else if (b[i] == 'H' || b[i] == 'h') magic.pass_home = ir.pass_home = b[i] == 'h';
+    else if (b[i] == 'Q') stopping = 1;
+  }
   return 0;
 }
 
 /*
  * Before the grab: wait (up to 5 s, answering keepalives) until no key is
  * down on either device, and drop what is queued on the source, which LG has
- * already had. A key grabbed mid-press would never be lifted for LG.
+ * already had. A key grabbed mid-press would never be lifted for LG. ir: this
+ * is the standard remote's pair, where Power still down by then is left so.
  */
-static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
+static int wait_until_idle(int in, int out, uint64_t *last_keepalive, int ir) {
   uint64_t deadline = now_ms() + 5000;
   for (;;) {
     struct ev queued[64];
@@ -219,7 +279,7 @@ static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
     int held_in = any_key_down(in), held_out = any_key_down(out);
     if (held_in < 0 || held_out < 0) return SOURCE_GONE;
     if (!held_in && !held_out) return 0;
-    if (now_ms() >= deadline) return KEYS_HELD;
+    if (now_ms() >= deadline) return ir && !held_out && power_left_down(in) ? 0 : KEYS_HELD;
     if (now_ms() - *last_keepalive > KEEPALIVE_MS) return KEEPALIVE;
     struct pollfd p = {0, POLLIN, 0};
     if (poll(&p, 1, 50) > 0) {
@@ -231,7 +291,8 @@ static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
   }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  int volume = argc > 1 && !strcmp(argv[1], "volume");
   signal(SIGPIPE, SIG_IGN);
   signal(SIGTERM, on_signal);
   signal(SIGINT, on_signal);
@@ -245,15 +306,17 @@ int main(void) {
     return RUNNING;
   }
 
-  int out = find_device(SIBLING, O_RDWR);
+  int receiver = volume && argc > 2 && !strcmp(argv[2], "mute");
+  if (volume) report("MODE volume\n");
+  int out = find_device(SIBLING, O_RDWR, receiver);
   if (out < 0) { report("FAIL no-sibling\n"); return NO_SIBLING; }
-  int in = find_device(SOURCE, O_RDONLY);
+  int in = find_device(SOURCE, O_RDONLY, receiver);
   if (in < 0) { report("FAIL no-source\n"); return NO_SOURCE; }
   if (!same_capabilities(in, out)) { report("FAIL mismatch\n"); return MISMATCH; }
 
   /* The standard IR remote is optional: without both devices, only the Magic Remote is relayed. */
-  int ir_in = -1, ir_out = find_device(IR_SIBLING, O_RDWR);
-  if (ir_out >= 0) ir_in = find_device(IR_SOURCE, O_RDWR);
+  int ir_in = -1, ir_out = find_device(IR_SIBLING, O_RDWR, receiver);
+  if (ir_out >= 0) ir_in = find_device(IR_SOURCE, O_RDWR, receiver);
   if (ir_out >= 0 && ir_in < 0) { close(ir_out); ir_out = -1; }
   unsigned char ir_bits[256] = {0};
   if (ir_out >= 0 && ioctl(ir_out, BITS(EV_KEY_TYPE, sizeof ir_bits), ir_bits) < 0) {
@@ -263,8 +326,8 @@ int main(void) {
   }
 
   uint64_t last_keepalive = now_ms();
-  int reason = wait_until_idle(in, out, &last_keepalive);
-  if (!reason && !stopping && ir_in >= 0) reason = wait_until_idle(ir_in, ir_out, &last_keepalive);
+  int reason = wait_until_idle(in, out, &last_keepalive, 0);
+  if (!reason && !stopping && ir_in >= 0) reason = wait_until_idle(ir_in, ir_out, &last_keepalive, 1);
   if (reason || stopping) {
     if (reason == KEYS_HELD) report("FAIL keys-held\n");
     report("EXIT %d\n", reason);
@@ -284,7 +347,8 @@ int main(void) {
   }
   report("READY\n");
 
-  struct filter f = {0}, irf = {0};
+  magic.volume = ir.volume = volume;
+  magic.mute = ir.mute = receiver;
   int ir_pass = -1;
   uint64_t ir_pass_since = 0;
   uint64_t last_turn = boot_ms(), grace_until = 0;
@@ -334,7 +398,7 @@ int main(void) {
             }
             continue;
           }
-          int a = filter_event(&irf, &e[i], now_ms());
+          int a = filter_event(&ir, &e[i], now_ms());
           if (a == PASS && e[i].type == EV_KEY_TYPE && e[i].code != CURSOR_SHOW &&
               !key_supported(ir_bits, e[i].code)) {
             if (e[i].value == 1) {
@@ -347,6 +411,11 @@ int main(void) {
           switch (a) {
             case HOME_DOWN: report("HOME 1\n"); break;
             case HOME_UP: report("HOME 0\n"); break;
+            case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
+            case KEY_UP: report("KEY %d 0\n", e[i].code); break;
+            case VOL_MUTE: report("VOL mute\n"); break;
+            case VOL_UP: report("VOL 1\n"); break;
+            case VOL_DOWN: report("VOL -1\n"); break;
             case DROP: break;
             case RELEASE:
               if (e[i].code == HOME_KEY) {
@@ -372,9 +441,14 @@ int main(void) {
     if (n < 0 && errno == ENODEV) { reason = SOURCE_GONE; break; }
     if (n <= 0 || n % sizeof e[0]) { reason = READ_FAILED; break; }
     for (int i = 0; i < (int)(n / sizeof e[0]) && !reason; i++) {
-      switch (filter_event(&f, &e[i], now_ms())) {
+      switch (filter_event(&magic, &e[i], now_ms())) {
         case HOME_DOWN: report("HOME 1\n"); break;
         case HOME_UP: report("HOME 0\n"); break;
+        case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
+        case KEY_UP: report("KEY %d 0\n", e[i].code); break;
+        case VOL_MUTE: report("VOL mute\n"); break;
+        case VOL_UP: report("VOL 1\n"); break;
+        case VOL_DOWN: report("VOL -1\n"); break;
         case DROP: break;
         case RELEASE:
           if (e[i].code == HOME_KEY) {

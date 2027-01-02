@@ -504,5 +504,6 @@ module.exports = {
   RadioMux: RadioMux,
   NULLS: NULLS,
   BLACK_PID: BLACK_PID,
-  crc32: crc32
+  crc32: crc32,
+  pesPts: pesPts
 };

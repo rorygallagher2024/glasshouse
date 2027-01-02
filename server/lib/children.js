@@ -151,17 +151,23 @@ function setGaps(gap, startupGap) {
 /*
  * palmbus's sockets are opened without close-on-exec, so every child started
  * while a handle is open holds copies of them. When the handle is retired
- * (lib/palmbus) the server closes its own, but a closed socket stays in the
+ * (lib/palmbus), or on any Node when the service at the other end goes away,
+ * the server's own are closed, but a closed socket stays in the
  * event loop's epoll set while a copy is open elsewhere, under a number the
  * server no longer owns. Once it turns readable, as with a late answer to the
  * call that timed out, epoll wakes the loop without end: an OLED65B4AUA
  * (webOS 10.3.2) ran at 95% of a core for 50 minutes, with 15 such sockets
- * held by luna-send subscriptions and remotebuttons.py (#2340). A child that
- * stays running is started through sh, which closes all but stdin, stdout and
- * stderr and then becomes the program, with the same pid. Short-lived children
- * let go of their copies as they exit.
+ * held by luna-send subscriptions and remotebuttons.py (#2340). An
+ * OLED65B8SLC (webOS 4.4.3, Node 0.12.2), which keeps its handle, ran at a
+ * full core with one, and answered some requests with nothing. A child that
+ * stays running is started through sh, which closes all but the pipes it was
+ * given and then becomes the program, with the same pid. Short-lived children
+ * let go of their copies as they exit. An OLED42C24LA (webOS 9.2.2) ran at 95%
+ * of a core with 21 held by the stand-in for LG's voice service. A shell that takes only one digit
+ * before the >, as dash does, would end there: it is asked first, and starts
+ * the program as it is.
  */
-var CLOSE_INHERITED = 'for f in /proc/$$/fd/*; do n=${f##*/}; [ "$n" -gt 2 ] 2>/dev/null && eval "exec $n>&-"; done; exec "$0" "$@"';
+var CLOSE_INHERITED = '(eval "exec 99>&-") 2>/dev/null && for f in /proc/$$/fd/*; do n=${f##*/}; [ "$n" -ge "$0" ] 2>/dev/null && eval "exec $n>&-"; done; exec "$@"';
 
 // The program's path, looked up in PATH as spawn would, or '' where it is not found.
 function whereIs(cmd) {
@@ -175,20 +181,21 @@ function whereIs(cmd) {
 
 /**
  * The command and arguments to start a long-lived child with, so it holds
- * none of the server's sockets. Unchanged where no palmbus handle can be
- * retired (no palmbus, or Node 0.x), and where the program or sh is missing,
- * so spawn reports that as before.
+ * none of the server's sockets. Unchanged where no palmbus handle has been
+ * opened, and where the program or sh is missing, so spawn reports that as
+ * before.
  * @param {string} cmd
  * @param {Array<string>} args
+ * @param {number} [pipes] how many of stdin, stdout, stderr and so on it is given, 3 unless said
  * @param {boolean} [always] for tests
  * @returns {{cmd: string, args: Array<string>}}
  */
-function withoutInherited(cmd, args, always) {
+function withoutInherited(cmd, args, pipes, always) {
   var unchanged = { cmd: cmd, args: args };
-  if (!always && !palmbus.retires()) return unchanged;
+  if (!always && !palmbus.opened()) return unchanged;
   var full = whereIs(cmd);
   if (!full || !fs.existsSync('/bin/sh')) return unchanged;
-  return { cmd: '/bin/sh', args: ['-c', CLOSE_INHERITED, full].concat(args) };
+  return { cmd: '/bin/sh', args: ['-c', CLOSE_INHERITED, String(pipes || 3), full].concat(args) };
 }
 
 module.exports = {

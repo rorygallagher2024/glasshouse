@@ -9,14 +9,21 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
     name: Lint and types
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0   # the release tags, for the entity stability check
+          persist-credentials: false
+      # A fork may not carry the project's release tags.
+      - name: Fetch upstream release tags
+        run: git fetch --force --no-tags https://github.com/rorygallagher2024/glasshouse.git '+refs/tags/v*:refs/tags/v*'
 
       # The TV runs node 0.12, where an ES6 construct is a parse error rather
       # than a degraded feature - the server simply never starts.
@@ -66,17 +73,31 @@ jobs:
     runs-on: ubuntu-latest
     name: Package build
     steps:
-      - uses: actions/checkout@v7
-      # Zig builds the Magic Remote's Home relay (native/homerelay) into the package.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Zig builds the CEC reader (native/cecvolume) into the package, and checks the committed Home relay and key filter.
       - run: pip install ziglang==0.14.1
       - name: Home relay filter test
         run: python3 native/homerelay/build.py --test
+      - name: the committed relay is what its source builds
+        run: python3 native/homerelay/build.py --check
+      - name: Key filter test
+        run: python3 native/keyfilter/build.py --test
+      - name: the committed key filter is what its source builds
+        run: python3 native/keyfilter/build.py --check
       - run: npm ci && npm install -g @webos-tools/cli@3.2.6 && python3 scripts/build-ipk.py
       # The Homebrew Channel's own compatibility check, as its listing runs it:
       # it reads every .js file in the package as code for the TV's browser.
       - name: Homebrew Channel compatibility check
         run: |
-          gh release download -R webosbrew/dev-toolbox-cli -p 'webosbrew-toolbox-*_amd64.deb' -D /tmp/toolbox
+          gh release download v20261223-784f57f -R webosbrew/dev-toolbox-cli -p 'webosbrew-toolbox-*_amd64.deb' -D /tmp/toolbox
+          sha256sum -c <<'EOF'
+          c7d496603902c8a04daaf03d272a8e093b552e9a272439de7f3bf45ae79ef801  /tmp/toolbox/webosbrew-toolbox-elf-verify_0.11.0-1_amd64.deb
+          e7a9889f30db7ceee7d192ef378b110e8928b548a0f564b1223e5e6ff9434fa8  /tmp/toolbox/webosbrew-toolbox-fw-symbols_0.11.0-1_amd64.deb
+          064c12a9d63eb38a3ca0b96a8a598de096b838ac58e7f7bef9164bff2aa92f7b  /tmp/toolbox/webosbrew-toolbox-gen-manifest_0.11.0-1_amd64.deb
+          8fefdf57c101a23edd8bfc79840700bc5c1d990d58e7e5e64d88bcf530152a64  /tmp/toolbox/webosbrew-toolbox-ipk-verify_0.11.0-1_amd64.deb
+          EOF
           sudo apt-get install -y /tmp/toolbox/*.deb
           webosbrew-ipk-verify --format markdown --details --fw-releases '>=2.2' dist/*.ipk
         env:
@@ -98,8 +119,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ matrix.node }}
       # In a memory cap of their own. Now and then a unit-test job's runner

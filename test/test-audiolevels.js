@@ -68,26 +68,24 @@ test('the first read starts arecord on the App capture device', function () {
   assert.ok(spawned[0].indexOf('hw:0,10') !== -1, 'reads hw:0,10: ' + spawned[0].join(' '));
 });
 
-test('a waveform is asked for by column, 5 ms each, with its bands apart', function () {
+test('a waveform is asked for by column, 5 ms each', function () {
   assert.strictEqual(audiolevels.wave(NaN).cols, undefined, 'none before any sound');
   play(tone(60, 0.5, 1, 0));
-  var low = audiolevels.wave(NaN);
-  assert.strictEqual(low.ms, 5);
-  assert.ok(Math.abs(low.cols.length / 10 - 200) <= 1, low.cols.length / 10 + ' columns in a second');
-  assert.ok(Math.abs(low.at + low.cols.length / 10 * 5 - clock) < 6, 'the last ends now');
-  var parts = function (r, n) { return [0, 2, 4, 6, 8].map(function (k) { return parseInt(r.cols.substr(n * 10 + k, 2), 16); }); };
-  var last = parts(low, 190);
-  assert.ok(last[0] > 100 && last[1] < 40 && last[2] === 0, 'a bass tone is bass: ' + last);
-  var since = low.from + low.cols.length / 10;
+  var loud = audiolevels.wave(NaN);
+  assert.strictEqual(loud.ms, 5);
+  assert.ok(Math.abs(loud.cols.length / 2 - 200) <= 1, loud.cols.length / 2 + ' columns in a second');
+  assert.ok(Math.abs(loud.at + loud.cols.length / 2 * 5 - clock) < 6, 'the last ends now');
+  var tallest = function (r) { var most = 0; for (var i = 0; i < r.cols.length; i += 2) most = Math.max(most, parseInt(r.cols.substr(i, 2), 16)); return most; };
+  assert.ok(tallest(loud) > 200, 'loud is tall: ' + tallest(loud));
+  var since = loud.from + loud.cols.length / 2;
   assert.strictEqual(audiolevels.wave(since).cols, undefined, 'nothing new');
-  play(tone(4000, 0.5, 0.1, 0));
-  var high = audiolevels.wave(since);
-  assert.strictEqual(high.from, since);
-  assert.ok(Math.abs(high.cols.length / 10 - 20) <= 1);
-  last = parts(high, 15);
-  assert.ok(last[2] > 100 && last[0] < 10 && last[1] < 40, 'a treble tone is treble: ' + last);
+  play(tone(60, 0.1, 0.1, 0));
+  var soft = audiolevels.wave(since);
+  assert.strictEqual(soft.from, since);
+  assert.ok(Math.abs(soft.cols.length / 2 - 20) <= 1);
+  assert.ok(tallest({ cols: soft.cols.substr(4) }) < 60, 'and soft beside it is low: ' + soft.cols);
   play(tone(60, 0.5, 5, 0));
-  assert.strictEqual(audiolevels.wave(since).cols.length / 10, 600, 'three seconds are kept');
+  assert.strictEqual(audiolevels.wave(since).cols.length / 2, 600, 'three seconds are kept');
   audiolevels.stop();
   audiolevels.read();
   spawned.pop();
@@ -164,6 +162,25 @@ test('a TV whose devices are named only by number reads the first lg115x capture
   var s = audiolevels.read();
   assert.strictEqual(s.ok, false);
   assert.ok(/no capture device/.test(s.error), s.error);
+  audiolevels.stop();
+});
+
+test('a MARS card reads its first PCM capture device (43NANO793NE, webOS 5.6.2)', function () {
+  // /proc/asound/pcm on a 43NANO793NE. The DSNOOP and ES capture devices were not taken.
+  var list = [
+    '00-00: MARS PCM : MARS PCM : playback 1',
+    '00-08: MARS ES : MARS ES : playback 1',
+    '00-10: MARS PCM : MARS PCM : capture 1',
+    '00-11: MARS ES : MARS ES : capture 1',
+    '00-12: MARS DSNOOP : MARS DSNOOP : capture 1'
+  ].join('\n') + '\n';
+  audiolevels.init({ readPcmList: function () { return list; }, webos: '5.6.2' });
+  assert.strictEqual(audiolevels.available(), true);
+  clock += 20000;
+  var before = spawned.length;
+  audiolevels.read();
+  assert.strictEqual(spawned.length, before + 1);
+  assert.ok(spawned[before].indexOf('hw:0,10') !== -1, 'reads hw:0,10: ' + spawned[before].join(' '));
   audiolevels.stop();
 });
 

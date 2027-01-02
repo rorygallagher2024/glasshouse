@@ -488,6 +488,36 @@ step('the relay asks the tuner without the login, and again with the saved one o
   });
 });
 
+step('with Always, a tuner\'s channel records from Pause, over the relay already open', function (done) {
+  var at = pl + ':' + tvp.key, ask = { action: 'start', attempt: 'tuner', pl: pl, key: tvp.key };
+  assert.ok(iptv.setTimeshift({ mode: 'always' }).ok);
+  iptv.lease(true, true, true, false, at);
+  iptv.playUrl(pl, tvp.key, true, function (stream) {
+    assert.ok(stream.pauseOnDemand && !stream.timeshift);
+    var live = http.get({ host: '127.0.0.1', port: relayServer.address().port, path: stream.url, agent: false }, function (res) {
+      res.once('data', function () {
+        iptv.pauseLive(ask, function (r) {
+          // No USB stick here: it got as far as recording, from the relay.
+          assert.equal(r.error, 'no-recording');
+          live.abort();
+          liveStreams.splice(0).forEach(function (l) { l.end(); });
+          assert.ok(iptv.setTimeshift({ mode: 'off' }).ok);
+          iptv.lease(false, true, true, false, at);
+          wait(function () { return iptv.tracks(pl, tvp.key) === null; }, function () { done(); });
+        });
+      });
+      liveStreams[liveStreams.length - 1].write(TS_BYTES);
+    });
+  });
+});
+
+step('a tuner moved to another address needs its login again, or none', function (done) {
+  iptv.playlistsAction({ action: 'edit', id: pl, server: '192.0.2.9' }, function (r) {
+    assert.deepEqual(r, { ok: false, error: 'login' });
+    done();
+  });
+});
+
 step('a login switched on with none saved or given is refused', function (done) {
   iptv.playlistsAction({ action: 'edit', id: pl, noLogin: true, login: true }, function (r) {
     assert.deepEqual(r, { ok: false, error: 'login' });
@@ -806,7 +836,7 @@ function restartWith(change, cb) {
   var f = path.join(stateDir, 'iptv', 'config.json'), c = JSON.parse(fs.readFileSync(f, 'utf8'));
   c.playlists.forEach(function (p) { if (p.id === pl) change(p); });
   fs.writeFileSync(f, JSON.stringify(c));
-  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0, onChange: function () { changes++; } });
+  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0, allowLoopback: true, onChange: function () { changes++; } });
   iptv.start();
   cb();
 }
@@ -905,7 +935,7 @@ streamer.listen(0, '127.0.0.1', function () {
 encoder.listen(0, '127.0.0.1', function () {
 receiver.listen(0, '127.0.0.1', function () {
   address = '127.0.0.1:' + receiver.address().port;
-  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0,
+  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', catchupMs: 0, allowLoopback: true,
     onChange: function () { changes++; } });
   iptv.start();
   run(0);

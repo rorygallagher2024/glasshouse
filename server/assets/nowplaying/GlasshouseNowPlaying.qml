@@ -42,6 +42,9 @@ Item {
             if (!np.primed) { np.primed = true; if (it) np.shownId = it.id; return; }
             if (!it || it.id === np.shownId || it.age > 10000) return;
             np.shownId = it.id;
+            var blue = r.surfaceTone === "blue-grey";
+            card.color = r.surfaceTone === "black" ? "#000000" :
+                r.transparent ? (blue ? "#d10c121b" : "#d1111214") : (blue ? "#101923" : "#191a1d");
             show(it);
         };
         x.open("GET", feed);
@@ -96,8 +99,8 @@ Item {
         x: np.width - width - 65 * np.s
         y: np.height - height - 65 * np.s + lift
         radius: 19 * np.s
-        color: "#cc161618"
-        border.color: "#14ffffff"
+        color: "#191a1d"
+        border.color: "#24ffffff"
         border.width: 1
 
         Image {
@@ -123,6 +126,7 @@ Item {
 
             Text {
                 id: where
+                textFormat: Text.PlainText
                 width: parent.width
                 color: "#a9a9b1"
                 font.pixelSize: 18 * np.s
@@ -132,6 +136,7 @@ Item {
             }
             Text {
                 id: title
+                textFormat: Text.PlainText
                 width: parent.width
                 color: "#f4f4f6"
                 font.pixelSize: 26 * np.s
@@ -140,6 +145,7 @@ Item {
             }
             Text {
                 id: artist
+                textFormat: Text.PlainText
                 width: parent.width
                 color: "#c9c9cf"
                 font.pixelSize: 21 * np.s
@@ -156,7 +162,7 @@ Item {
                     width: parent.width * np.progress
                     height: parent.height
                     radius: parent.radius
-                    color: "#e9ad55"
+                    color: "#ece7df"
                 }
             }
         }

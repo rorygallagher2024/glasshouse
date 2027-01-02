@@ -14,10 +14,11 @@
  * app, always last. Only what is shown is read from the TV, so the drawer
  * opens sooner. Holding the Settings key opens LG's Settings directly.
  *
- * Two more pages open in the same drawer, so neither costs anything until it
- * is looked at: Picture, the rest of the picture settings by group, and Game,
- * the frame rate and LG's Game Optimizer settings, which comes first while the
- * picture mode is a game one. White balance and colour management stay on the
+ * Three more pages open in the same drawer, so none costs anything until it
+ * is looked at: Picture, the rest of the picture settings by group, Bluetooth,
+ * the devices to connect while the sound goes out over it, and Game, the frame
+ * rate and LG's Game Optimizer settings, which comes first while the picture
+ * mode is a game one. White balance and colour management stay on the
  * dashboard's Picture tab.
  *
  * Strict ES5: runs on node 0.12.
@@ -27,8 +28,11 @@ var fs = require('fs');
 var path = require('path');
 var compat = require('./compat');
 var util = require('./util');
+var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
+var timers = require('./timers');
+var names = require('./names');
 var say = require('./say');
 var msg = say.msg;
 
@@ -46,12 +50,17 @@ var CONTROLS = {
   tv: ['morePicture', 'sleepTimer', 'screenOff', 'signalInfo']
 };
 var SECTIONS = ['picture', 'sound', 'tv'];
+// The sound outputs that play through a Bluetooth device.
+var BLUETOOTH_OUT = /^(bt_soundbar|tv_speaker_bluetooth)$/;
 // The Picture page's groups, as lib/lgsettings.js names them, in order.
 var PICTURE_GROUPS = ['mode', 'brightness', 'colour', 'clarity', 'motion', 'aspect'];
-// Colour temperature is a list under another name on TVs older than the slider.
+// Colour temperature is a list under another name on older TVs: in some picture
+// modes, or in all where there is no slider.
 var OLDER = { colorTemperature: 'whiteBalanceColorTemperature' };
 
-var AFTER_CLOSE_MS = 1200;
+// After a close. Long enough that switching directly to another bar (500-600 ms)
+// does not collide with a cold preload renderer, while still ready well under 1.5 s.
+var AFTER_CLOSE_MS = 700;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
 var afterCloseMs = AFTER_CLOSE_MS;
@@ -64,6 +73,8 @@ var lunaFn = null;
 var lgSettingsModule = null;
 /** @type {typeof import('./controls') | null} */
 var controlsModule = null;
+/** @type {typeof import('./btaudio') | null} */
+var btAudioModule = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
 /** @type {typeof import('./game') | null} */
@@ -74,6 +85,8 @@ var frameCounter = null;
 var gameOffered = null;
 var wantedFn = function () { return false; };
 var onFn = function () { return true; };
+// Whether the Settings key can open Glasshouse Settings through LG's native key handler (webOS 11).
+var nativeFn = function () { return false; };
 var tvInfoFn = null;
 var clockHour12Fn = function () { return false; };
 var inputNamesFn = function () { return {}; };
@@ -104,10 +117,13 @@ function schedule(ms) {
 
 function ensure() {
   timer = null;
-  if (failures >= MAX_FAILURES || running !== false) return;
-  if (!allowed() || !wantedFn() || !onFn() || !lunaFn) return;
+  if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
+  if (!offered() || !wantedFn() || !onFn() || !lunaFn) return;
+  var defer = barPress.preloadWait(APP) || runningApps.beginPreload(APP);
+  if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
+    runningApps.resetPreload(APP);
     failures++;
     console.log('settingsbar: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (failures >= MAX_FAILURES ? '; not trying again' : ''));
@@ -122,28 +138,35 @@ function runningChanged(r) {
   running = now;
   if (was === true && !now) barPress.exited(APP);
   if (now) {
-    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
+    schedule(was ? runningApps.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
+  relayFn = typeof opts.relay === 'function' ? opts.relay : function () { return false; };
   if (opts.lgsettings) lgSettingsModule = opts.lgsettings;
   if (opts.controls) controlsModule = opts.controls;
+  if ('btAudio' in opts) btAudioModule = opts.btAudio;
   if (opts.home) homeModule = opts.home;
   if (opts.game) gameModule = opts.game;
   if (opts.frameCounter) frameCounter = opts.frameCounter;
   if ('webosVersion' in opts) webosVersion = opts.webosVersion;
   if (typeof opts.wanted === 'function') wantedFn = opts.wanted;
   if (typeof opts.on === 'function') onFn = opts.on;
+  if (typeof opts.native === 'function') nativeFn = opts.native;
+  keysAllowedFn = typeof opts.keysAllowed === 'function' ? opts.keysAllowed : function () { return true; };
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
   if (typeof opts.clockHour12 === 'function') clockHour12Fn = opts.clockHour12;
   if (typeof opts.inputNames === 'function') inputNamesFn = opts.inputNames;
+  else if (opts.inputNames && typeof opts.inputNames === 'object') {
+    var namesMap = opts.inputNames;
+    inputNamesFn = function () { return namesMap; };
+  }
   if (typeof opts.signalInfo === 'function') signalInfoFn = opts.signalInfo;
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
@@ -158,15 +181,25 @@ function standing() {
   return compat.standing('inputBar', webosVersion);
 }
 
+// Whether the Magic Remote's buttons can open it on webOS 2 (lib/remotekeys).
+var relayFn = function () { return false; };
+// Whether Glasshouse is allowed to use the TV's remote key filter (on webOS 11, Full remote keys).
+var keysAllowedFn = function () { return true; };
+
 function allowed() {
-  return standing() !== 'unsupported';
+  return (standing() !== 'unsupported' && keysAllowedFn()) || relayFn();
+}
+
+// Offered on webOS 4 to 11 (and webOS 2 via the Magic Remote relay).
+function offered() {
+  return allowed() || nativeFn();
 }
 
 function summary() {
   var tv = tvInfoFn ? tvInfoFn() : {};
   tv.webos = webosVersion;
   var c = compat.info('inputBar', tv, 'Glasshouse Settings');
-  c.allowed = allowed();
+  c.allowed = offered();
   return c;
 }
 
@@ -177,7 +210,7 @@ function start() {
 }
 
 function poke(ms) {
-  if (!ms) barPress.fresh(APP);
+  if (!ms) runningApps.resetPreload(APP);
   failures = 0;
   schedule(ms || afterSwitchOnMs);
 }
@@ -187,30 +220,24 @@ function formatContext(dims) {
   if (!pic || typeof pic !== 'object') return '';
   var parts = [];
   if (pic.input && pic.input !== 'default') {
+    var raw = String(pic.input);
     var imap = inputNamesFn() || {};
-    var label = imap[pic.input] || imap[String(pic.input).toLowerCase()];
+    var m = /^hdmi[_-]?(\d+)(?:_[a-z0-9]+)?$/i.exec(raw);
+    var key = m ? 'hdmi' + m[1] : raw.toLowerCase();
+    var label = imap[raw] || imap[key];
     if (!label) {
-      var m = /^hdmi[_-]?(\d+)$/i.exec(String(pic.input));
       if (m) label = 'HDMI ' + m[1];
-      else if (/^comp/i.test(String(pic.input))) label = 'Component';
-      else if (/^av/i.test(String(pic.input))) label = 'AV';
-      else if (/^dtv|^atv|^tv/i.test(String(pic.input))) label = 'Live TV';
-      else label = String(pic.input);
+      else if (/^comp/i.test(raw)) label = 'Component';
+      else if (/^av/i.test(raw)) label = 'AV';
+      else if (/^dtv|^atv|^tv/i.test(raw)) label = 'Live TV';
+      else if (/^gallery$/i.test(raw)) label = 'Gallery';
+      else if (/^usb/i.test(raw)) label = 'USB';
+      else label = raw;
     }
     parts.push(label);
   }
   if (pic.dynamicRange) {
-    var dr = String(pic.dynamicRange);
-    var hdrMap = {
-      sdr: 'SDR',
-      hdr: 'HDR',
-      hdr10: 'HDR10',
-      hlg: 'HLG',
-      dolbyHdr: 'Dolby Vision',
-      dolbyVision: 'Dolby Vision',
-      technicolorHdr: 'Technicolor HDR'
-    };
-    var hdr = hdrMap[dr] || dr.toUpperCase();
+    var hdr = names.dynamicRange(String(pic.dynamicRange)).display;
     if (hdr) parts.push(hdr);
   }
   return parts.join(' \u00b7 ');
@@ -314,17 +341,23 @@ function morePictureTitle() { return msg('settingsbar.morePicture', 'More pictur
 function signalInfoTitle() { return msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'); }
 
 // What every page's answer carries.
-function answer(view, dims, rows) {
+function panelInfo(dims) {
   return {
-    ok: true,
-    view: view,
     context: formatContext(dims),
-    rows: rows,
     clockHour12: !!clockHour12Fn(),
     transparentBars: !!(homeModule && homeModule.transparentBars && homeModule.transparentBars()),
-    surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark',
-    page: pageVersion()
+    animate: !!(homeModule && homeModule.animateOverlays && homeModule.animateOverlays()),
+    surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark'
   };
+}
+
+function answer(view, dims, rows) {
+  var result = panelInfo(dims);
+  result.ok = true;
+  result.view = view;
+  result.rows = rows;
+  result.page = pageVersion();
+  return result;
 }
 
 function rowsOf(section) {
@@ -385,6 +418,31 @@ function gameState(cb) {
   });
 }
 
+/*
+ * The Bluetooth page: the paired devices, those a scan found, and the scan
+ * itself (lib/btaudio). The page asks again while a request or scan runs.
+ */
+function bluetoothState(cb) {
+  function done(r) {
+    var scan = r.scan || { running: false, found: [], error: '' };
+    var device = function (d, state) {
+      return { id: 'bt:' + d.address, section: 'sound', type: 'device', address: d.address, title: d.name || msg('audio.bt.unnamed', 'Unnamed device'), state: state };
+    };
+    var rows = (r.devices || []).map(function (d) { return device(d, d.state); })
+      .concat(scan.found.map(function (d) { return device(d, 'found'); }));
+    if (r.available) rows.push({ id: 'btScan', section: 'sound', type: 'scan', title: msg('audio.bt.find', 'Find devices'), running: scan.running });
+    var result = answer('bluetooth', null, rows);
+    result.context = '';
+    if (r.error || scan.error) result.error = r.error || msg('audio.bt.scanFailed', 'The TV could not search for devices: {error}', { error: scan.error });
+    cb(result);
+  }
+  if (!btAudioModule) return done({ available: false });
+  btAudioModule.list(function (r) {
+    if (!r.ok) r.available = true;
+    done(r);
+  });
+}
+
 // The frame rate drawn over the game (lib/framecounter), first among the game page's settings.
 function counterRow(counter) {
   return {
@@ -400,12 +458,30 @@ function counterRow(counter) {
 }
 
 /*
- * What a page shows: cb(answer). view is main, picture or game, or empty for the
+ * webOS 2 loads the page at the press that opens it, and the TV then took 0.6 s
+ * to answer for its settings (a 55EG910V). So they are read from the press on,
+ * and the page's first question takes that answer, once.
+ */
+var AHEAD_MS = 3000;
+var ahead = null;
+function readAhead() {
+  var got = null, waiting = null;
+  ahead = null;
+  state(function (r) { got = r; if (waiting) waiting(r); }, '', 'main');
+  ahead = { at: monotonicMs(), take: function (cb) { if (got) cb(got); else waiting = cb; } };
+}
+
+/*
+ * What a page shows: cb(answer). view is main, picture, bluetooth or game, or empty for the
  * one to open on: Game in a game picture mode, where the TV has it. was is the
  * page it opened on last, which is then read first, so neither case reads both.
  */
 function state(cb, view, was) {
+  var early = ahead;
+  ahead = null;
+  if (!view && early && monotonicMs() - early.at < AHEAD_MS) return early.take(cb);
   if (view === 'picture') return pageState('picture', 'picture', pictureIds(), cb);
+  if (view === 'bluetooth') return bluetoothState(cb);
   if (view === 'game') return gameState(cb);
   // A page still loaded from before an update asks with neither, and knows only this one.
   if (view === 'main' || !was) return mainState(cb);
@@ -442,7 +518,12 @@ function mainState(cb) {
     if (--waiting) return;
     var rows = [];
     ids.forEach(function (id) {
-      if (byId[id]) rows.push(entryOf(id, byId[id]));
+      if (byId[id]) {
+        rows.push(entryOf(id, byId[id]));
+        if (id === 'soundOutput' && btAudioModule && BLUETOOTH_OUT.test(String(byId[id].value))) {
+          rows.push({ id: 'bluetooth', section: 'sound', type: 'page', view: 'bluetooth', title: msg('audio.bt.title', 'Bluetooth audio') });
+        }
+      }
       else if (id === 'morePicture' && hasPicture) rows.push({ id: id, section: 'picture', type: 'page', view: 'picture', title: morePictureTitle() });
       else if (id === 'sleepTimer') rows.push({ id: id, section: 'tv', type: 'sleep', value: sleepVal, values: SLEEP_VALUES });
       else if (id === 'screenOff') rows.push({ id: id, section: 'tv', type: 'action' });
@@ -460,12 +541,8 @@ function mainState(cb) {
   });
 
   if (lunaFn && ids.indexOf('sleepTimer') !== -1) {
-    lunaFn('com.webos.service.settings/getSystemSettings', { category: 'time', keys: ['sleepTimer'] }, function (r) {
-      var v = r && r.settings && r.settings.sleepTimer;
-      if (v !== undefined && v !== null) {
-        var s = String(v).trim();
-        if (SLEEP_VALUES.indexOf(s) !== -1) sleepVal = s;
-      }
+    timers.getSleepTimer(lunaFn, null, function (v) {
+      sleepVal = v;
       finish();
     });
   } else {
@@ -496,7 +573,27 @@ function list(cb) {
         if (now || ids.indexOf(id) !== -1) out.push({ id: id, section: section, title: titles[id] || id, now: now });
       });
     });
-    cb({ ok: true, controls: out, shown: ids, own: hasChoice() });
+    // The picker has already read these values. Only the selected label or
+    // meter is needed for the preview, not every possible choice.
+    var preview = panelInfo(dims);
+    preview.values = {};
+    out.forEach(function (control) {
+      var id = control.id;
+      if (!byId[id]) return;
+      var row = entryOf(id, byId[id]);
+      var value = { label: row.value == null ? '' : String(row.value), greyed: row.greyed };
+      if (row.type === 'number') {
+        value.percent = Math.max(0, Math.min(100, Math.round(100 * (row.value - row.min) / Math.max(1, row.max - row.min))));
+      } else {
+        (row.choices || []).some(function (choice) {
+          if (choice.value !== row.value) return false;
+          value.label = choice.label || value.label;
+          return true;
+        });
+      }
+      preview.values[id] = value;
+    });
+    cb({ ok: true, controls: out, shown: ids, own: hasChoice(), preview: preview });
   });
 }
 
@@ -505,11 +602,28 @@ function act(body, cb) {
   var id = String(body.id || '');
   if (CONTROLS.picture.indexOf(id) !== -1 || CONTROLS.sound.indexOf(id) !== -1) {
     if (!lgSettingsModule) return cb({ ok: false, error: 'unavailable' });
+    // With no device connected a C2 (webOS 9.2.2) switched to Bluetooth and back, with LG's notification,
+    // and changed the picture mode. Connecting a device switches the sound to it. TV Speaker + Bluetooth
+    // can be for surround speakers, which are not among the paired devices.
+    if (id === 'soundOutput' && btAudioModule && body.value === 'bt_soundbar') {
+      return btAudioModule.device(function (has) {
+        if (has === 'none' || has === 'paired') return cb({ ok: true, noDevice: true });
+        set(id);
+      });
+    }
     if (!OLDER[id]) return set(id);
     return readRows([id], 30000, function (byId) { set(byId[id] ? byId[id].id : id); });
   }
   // The other pages' settings.
   if (pictureIds().indexOf(id) !== -1 || gameIds().indexOf(id) !== -1) return set(id);
+  if (id === 'btDevice' || id === 'btScan') {
+    if (!btAudioModule) return cb({ ok: false, error: 'unavailable' });
+    var action = id === 'btScan' ? 'scan' : body.action;
+    if (action !== 'scan' && action !== 'connect' && action !== 'disconnect' && action !== 'pair') {
+      return cb({ ok: false, error: msg('srv.settingsBar.badAction', 'action expected') });
+    }
+    return btAudioModule.act(action, body.value, function (status, r) { cb({ ok: !!r.ok, error: r.error }); });
+  }
   if (id === 'frameCounter') {
     if (!frameCounter) return cb({ ok: false, error: 'unavailable' });
     return frameCounter.set(body.value, cb);
@@ -574,6 +688,20 @@ function barText(locale) {
     'game.lowest': say.textForLocale('game.lowest', 'Lowest', locale),
     'game.noVrr': say.textForLocale('game.noVrr', 'The frame rate shows here while a game uses VRR.', locale),
     'game.nothing': say.textForLocale('game.nothing', 'Nothing is playing on an HDMI input.', locale),
+    'audio.bt.title': say.textForLocale('audio.bt.title', 'Bluetooth audio', locale),
+    'audio.bt.connected': say.textForLocale('audio.bt.connected', 'Connected', locale),
+    'audio.bt.disconnected': say.textForLocale('audio.bt.disconnected', 'Not connected', locale),
+    'audio.bt.connecting': say.textForLocale('audio.bt.connecting', 'Connecting\u2026', locale),
+    'audio.bt.disconnecting': say.textForLocale('audio.bt.disconnecting', 'Disconnecting\u2026', locale),
+    'audio.bt.pair': say.textForLocale('audio.bt.pair', 'Pair', locale),
+    'audio.bt.pairing': say.textForLocale('audio.bt.pairing', 'Pairing\u2026', locale),
+    'audio.bt.finding': say.textForLocale('audio.bt.finding', 'Searching\u2026', locale),
+    'audio.bt.searching': say.textForLocale('audio.bt.searching', 'Looking for speakers and headphones in pairing mode\u2026', locale),
+    'settingsbar.btAdd': say.textForLocale('settingsbar.btAdd', 'To add speakers or headphones, put them in pairing mode, then press Find devices.', locale),
+    'audio.bt.noneFound': say.textForLocale('audio.bt.noneFound', 'No new devices found. Put the speaker or headphones in pairing mode, then find devices again.', locale),
+    'audio.bt.failed': say.textForLocale('audio.bt.failed', 'The Bluetooth request did not work.', locale),
+    'audio.bt.connectFailed': say.textForLocale('audio.bt.connectFailed', 'Couldn\u2019t connect to {name}. Check it is switched on and nearby.', locale),
+    'audio.bt.pairFailed': say.textForLocale('audio.bt.pairFailed', 'Couldn\u2019t pair with {name}. Check it is still in pairing mode and nearby, then find devices again.', locale),
     'common.off': say.textForLocale('common.off', 'Off', locale)
   };
 }
@@ -583,9 +711,11 @@ module.exports = {
   start: start,
   poke: poke,
   allowed: allowed,
+  offered: offered,
   standing: standing,
   summary: summary,
   state: state,
+  readAhead: readAhead,
   live: live,
   list: list,
   chosen: chosen,

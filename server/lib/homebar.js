@@ -9,9 +9,9 @@
  * is LG's, as without Glasshouse Home.
  *
  * It is an overlay window opened by the remote key filter, as the input bar
- * is, so it is offered where the input bar is (lib/compat): webOS 4 to 10,
+ * is, so it is offered where the input bar is (lib/compat): webOS 4 to 11,
  * with a warning and links to report how it went where it is untried.
- * webOS 3 has no key filters and webOS 11's keys are LG's own.
+ * webOS 3 has no key filters.
  *
  * webOS 2 has no key filters either. There the Magic Remote's Home button is
  * taken before LG's ribbon (lib/homerelay) and the server opens the Bar: as
@@ -59,8 +59,8 @@ var stateDir = '/var/lib/tvweb';
 var appFn = function (action, cb) { cb({ ok: false }); };
 var setHomeKeyFn = function (id, cb) { cb({ ok: false }); };
 var allowedFn = function () { return false; };
-// webOS 11: whether the Home key can open it, with LG's key handler changed (lib/guidepatch), whether it has been,
-// and applyKeys(cb) making the change or taking it back as the choice stands.
+// webOS 11: whether the Home key can open it via the native Weston key filter (lib/nativekeyfilter), whether it
+// holds the Home key now, and applyKeys(cb) updating the filter as the choice stands.
 var nativeFn = function () { return false; };
 var nativeOnFn = function () { return false; };
 var applyKeysFn = function (cb) { cb(true); };
@@ -181,6 +181,8 @@ function syncLastAppNow(cb) {
     try { r = r || JSON.parse(raw); } catch (e) {}
     var value = r && r.settings && r.settings[LAST_APP_KEY];
     if (!r) return cb(false, false);
+    // A CX (webOS 5.6.2) has no such setting and goes back to the last input by itself: nothing to write.
+    if (lastInputWanted() && /no matched result/i.test(String(r.errorText || ''))) return cb(true, true);
     if (!lastInputWanted() || value !== 'idleApp') return cb(true, value === 'lastInputApp');
     try { save(enabled(), 'idleApp'); } catch (e) { return cb(false, false); }
     change();
@@ -231,8 +233,11 @@ function ensure() {
    * press that opens the Bar loads it.
    */
   if (viaRelay()) return;
+  var defer = barPress.preloadWait(APP) || runningApps.beginPreload(APP);
+  if (defer > 0) { schedule(defer); return; }
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
+    runningApps.resetPreload(APP);
     failures++;
     console.log('homebar: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
       (failures >= MAX_FAILURES ? '; not trying again' : ''));
@@ -248,11 +253,10 @@ function runningChanged(r) {
   // Closed by the TV just as it showed: lib/barpress opens it again.
   if (was === true && !now) barPress.exited(APP);
   if (now) {
-    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
+    schedule(was ? runningApps.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -302,8 +306,8 @@ function init(opts) {
 // Whether Glasshouse Bar is offered: where the remote key filter can open it, on webOS 11 where the Home key can be changed, and on webOS 2 where the button can be taken.
 function offered() { return allowedFn() || nativeFn() || relayFn(); }
 
-// Whether it is opened through a change to the Home key's library, as on webOS 11.
-function viaLibrary() { return !allowedFn() && nativeFn(); }
+// Whether it is opened through the native Weston key filter, as on webOS 11.
+function viaNative() { return nativeFn(); }
 
 // Whether the server opens it, for a Home button taken by lib/homerelay, as on webOS 2.
 function viaRelay() { return !allowedFn() && !nativeFn() && relayFn(); }
@@ -347,7 +351,6 @@ function besideHome() { return (allowedFn() || nativeFn()) ? barHomeFn() : ''; }
 
 function status() {
   var s = { enabled: enabled(), offered: offered(), standing: standingFn() };
-  if (viaLibrary()) s.native = true;
   if (viaRelay()) s.relay = msg('srv.homebar.magicOnly', 'On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG\u2019s Home.');
   if (byKeyFn()) s.byKey = true;
   if (s.standing === 'untried') {
@@ -418,14 +421,14 @@ function enable(cb) {
           if (!byKeyFn()) appFn('remove', function () {});
           return cb(fail((off && off.error) || msg('srv.homebar.homeOff', 'Could not give LG\'s Home its place back.')));
         }
-        // webOS 11: the Home key's library is changed, with the choice saved first as that reads it.
-        var keyHome = viaLibrary() ? function (id, done) {
+        // webOS 11: the native key filter takes Home, with the choice saved first as that reads it.
+        var keyHome = viaNative() ? function (id, done) {
           try { save(id === APP); } catch (e) { return done({ ok: false }); }
           applyKeysFn(function () { done({ ok: nativeOnFn() === (id === APP) }); });
         } : viaRelay() ? relayHome : setHomeKeyFn;
         keyHome(APP, function (keyed) {
           if (!keyed || !keyed.ok) {
-            if (viaLibrary()) { try { save(false); } catch (e) {} applyKeysFn(function () {}); }
+            if (viaNative()) { try { save(false); } catch (e) {} applyKeysFn(function () {}); }
             if (!byKeyFn()) appFn('remove', function () {});
             return cb(fail(msg('srv.homebar.key', 'Could not give the Home key to Glasshouse Bar.')));
           }
@@ -452,7 +455,7 @@ function enable(cb) {
 function disable(cb) {
   cb = cb || function () {};
   if (!enabled()) return cb({ ok: true, bar: status() });
-  var giveBack = viaLibrary() ? function (id, done) {
+  var giveBack = viaNative() ? function (id, done) {
     try { save(false); } catch (e) { return done({ ok: false }); }
     applyKeysFn(function () { done({ ok: !nativeOnFn() }); });
   } : viaRelay() ? relayHome : setHomeKeyFn;
@@ -487,7 +490,7 @@ function watch() {
 
 // The TV switched on, a key was set to open it, or, after ms, a screen saver ended.
 function poke(ms) {
-  if (!ms) barPress.fresh(APP);
+  if (!ms) runningApps.resetPreload(APP);
   if (!wanted()) return;
   if (!sub) return watch();
   schedule(ms || afterSwitchOnMs);
@@ -499,7 +502,7 @@ function keySet() {
   poke();
 }
 
-module.exports = { init: init, syncLastApp: syncLastApp, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
+module.exports = { init: init, syncLastApp: syncLastApp, lastInputWanted: lastInputWanted, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
   enabled: enabled, besideHome: besideHome, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
 
 // tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.

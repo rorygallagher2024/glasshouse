@@ -8,7 +8,8 @@ let inputsTopView = 'inputs';
 let inputsAllowCommunity = false;
 
 function setInputsTopView(view) {
-  inputsTopView = view === 'community' && inputsAllowCommunity ? 'community' : 'inputs';
+  inputsTopView = view === 'connections' || (view === 'nosignal' && !q('inputs-top-nosignal').hidden) ? view
+    : view === 'community' && inputsAllowCommunity ? 'community' : 'inputs';
   syncInputsTopView(inputsAllowCommunity);
   if (inputsTopView === 'community' && typeof commState === 'object' && commState.nosignal && !commState.nosignal.loaded && typeof loadCommunity === 'function') {
     loadCommunity('nosignal', false);
@@ -23,7 +24,9 @@ function syncInputsTopView(allow) {
   if (commBtn) commBtn.hidden = !inputsAllowCommunity;
   if (!inputsAllowCommunity && inputsTopView === 'community') inputsTopView = 'inputs';
   if (nav) {
-    nav.hidden = !inputsAllowCommunity;
+    const ns = q('inputs-top-nosignal');
+    ns.hidden = !(inputsData && inputsData.noSignal && inputsData.noSignal.available);
+    if (ns.hidden && inputsTopView === 'nosignal') inputsTopView = 'inputs';
     const btns = nav.querySelectorAll('button[data-inputs-top]');
     for (let i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].getAttribute('data-inputs-top') === inputsTopView);
@@ -31,6 +34,7 @@ function syncInputsTopView(allow) {
     if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
   if (pane) pane.setAttribute('data-inputs-top', inputsTopView);
+  hdmiViewChanged();
 }
 
 async function loadInputs() {
@@ -45,9 +49,60 @@ async function loadInputs() {
   renderInputs();
 }
 
+let inputsActivePort = 0;
+let inputsSignal = '';
+
+function inputsPortStats(d) {
+  const match = /^(?:com\.webos\.app\.)?hdmi_?(\d+)$/i.exec(d.app || d.app_id || '');
+  const port = match ? Number(match[1]) : 0;
+  const signal = port && typeof d.signal === 'string' ? d.signal : '';
+  if (port === inputsActivePort && signal === inputsSignal) return;
+  inputsActivePort = port;
+  inputsSignal = signal;
+  if (activeTab === 'inputs') renderInputPorts();
+}
+
+function renderInputPorts() {
+  const ports = new Map();
+  // A receiver and its downstream devices all share one physical socket.
+  for (const d of (inputsCat && inputsCat.devices) || []) {
+    if (!d.port || !/^hdmi_?\d+$/i.test(d.input || d.id)) continue;
+    const port = Number(d.port);
+    if (!ports.has(port) || d.via) ports.set(port, d);
+  }
+  q('inputs-ports').hidden = !ports.size;
+  if (!ports.size) return;
+  const jack = renderHdmiJackSvg();
+  q('inputs-port-list').innerHTML = Array.from(ports).sort(([a], [b]) => a - b).map(([port, d]) => {
+    const active = port === inputsActivePort;
+    const label = t('home.dev.port', 'HDMI {port}', { port });
+    const name = d.via || d.name;
+    const status = d.unused ? t('home.dev.unused', 'Nothing connected')
+      : d.noSignal ? t('home.dev.noSignal', 'No signal')
+      : active ? inputsSignal || t('metrics.hdmi.active', 'Active')
+      : t('home.dev.connected', 'Connected');
+    return `<div class="inp-socket${active ? ' current' : ''}${d.unused ? ' empty' : ''}"${active ? ' aria-current="true"' : ''}>
+      ${jack}<span>${esc(label)}</span>
+      ${!d.unused && name && name !== label ? `<strong translate="no">${esc(name)}</strong>` : ''}
+      <span>${esc(status)}</span>
+    </div>`;
+  }).join('');
+}
+
 function renderInputs() {
-  const shown = [renderInputBar(), renderInputList(), renderNoSignal(), renderInputBanner()];
+  renderInputPorts();
+  renderNoSignal();
+  const shown = [renderInputBar(), renderInputList(), renderInputBanner()];
   q('inputs-none').hidden = shown.some(Boolean);
+}
+
+// Whether any remote button opens an app, pressed or held.
+function remoteOpens(rk, id) {
+  return !!rk?.keys?.some(k => (k.action === 'open' && k.id === id) || k.hold?.id === id);
+}
+
+function inputBarInUse(rk) {
+  return remoteOpens(rk, INPUT_BAR);
 }
 
 /*
@@ -61,7 +116,7 @@ function renderInputList() {
   const byId = inputTiles(cat);
   const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(d => d.id)).filter(id => byId[id]) : [];
   const rk = appsData && appsData.remoteKeys;
-  const barUsed = !!(rk && rk.keys && rk.keys.some(k => k.action === 'open' && k.id === INPUT_BAR));
+  const barUsed = inputBarInUse(rk);
   const homeUsed = !!(cat && cat.enabled) || !!(typeof homeLauncherActive !== 'undefined' && homeLauncherActive);
   const show = order.length > 0 && (barUsed || homeUsed);
   grp.hidden = !show;
@@ -71,6 +126,7 @@ function renderInputList() {
   const writable = !!(inputsData && inputsData.writable);
   const layout = cat.layout || {};
   const hidden = (layout.hidden && layout.hidden.dev) || [];
+  q('inputs-bar-order').hidden = !(layout.barOrder || []).length;
   const unusedOff = layout.hideUnused === true;
   const showMedia = layout.showMediaServers === true;
   const sort = layout.sort && layout.sort.dev === 'recent' ? 'recent' : 'custom';
@@ -261,9 +317,9 @@ function renderInputBar() {
   if (!offered) return false;
   const writable = !!(appsData.writable && inputsData.writable);
   // Not yet reported working on this webOS (lib/compat): said so, with links to report how it went.
-  q('inputs-bar-compat').innerHTML = (bar.standing === 'untried' && bar.report
+  q('inputs-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
     ? homeCompatNote(t('inputs.compat.untried', 'The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG\u2019s list.', { version: bar.webos || '?' }), bar.report)
-    : '') + (input.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : '');
+    : '';
   const layout = (inputsCat && inputsCat.layout) || {};
   const pressCloses = layout.inputBarPressCloses === true;
   const ours = opens(input), lg = input.action === 'lg';
@@ -276,6 +332,7 @@ function renderInputBar() {
   note.hidden = lg || ours;
   note.textContent = lg || ours ? ''
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: input.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
+  q('inputs-bar-opts').hidden = !inputBarInUse(rk);
   const onOk = layout.inputBarSwitchOnOk === true;
   const previous = layout.inputBarPrevious === true;
   q('inputs-bar-opts').innerHTML = `<div class="prot-row">
@@ -394,6 +451,7 @@ function renderNoSignal() {
   const grp = q('inputs-grp-nosignal');
   const ns = (inputsData && inputsData.noSignal) || {};
   grp.hidden = !ns.available;
+  syncInputsTopView(!!(ns.available && (ns.custom || ns.art)));
   if (!ns.available) return false;
   const locked = !(inputsData && inputsData.writable) || !!inputsNsSwitching;
   const mode = ns.mode || (ns.on ? 'plain' : 'lg');
@@ -420,7 +478,6 @@ function renderNoSignal() {
     nsCommPreviewRequested = true;
     loadCommunity('nosignal', false);
   }
-  syncInputsTopView(!!(ns.custom || ns.art));
   // While the picture frame is the No Signal screen: what it shows now, and its
   // settings, shared with the Screensaver tab.
   const frame = q('inputs-frame');

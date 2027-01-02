@@ -2,9 +2,8 @@
  * lib/iptv-timeshift-worker.js - records the IPTV channel Glasshouse
  * Home plays full screen to a USB stick, and serves it back to Home's player
  *
- * A child of the server (lib/iptv-timeshift), so the bytes never pass
- * through the server's one thread. curl or wget writes the provider's
- * MPEG-TS stream into numbered chunk files on the stick as it arrives; a
+ * A child of the server (lib/iptv-timeshift). MPEG-TS arrives from curl or
+ * wget, or from the running live relay on fd 3, and is written to the stick. A
  * small HTTP server on 127.0.0.1 hands it to the player from those files.
  * When the player pauses, it stops reading, TCP holds this end's read head
  * where it is, and recording goes on: resuming continues from the same byte.
@@ -14,16 +13,18 @@
  * it, 64 KB at a time.
  *
  * stdin: one JSON line { url, ua, client, dir, maxBytes, chunkBytes, token,
- *   statusMs, prerollBytes }, then control lines { k: 'subs', on: true|false };
- *   picture subtitles only: teletext over a recording comes in its own change.
+ *   statusMs, prerollBytes, program, radio }, then control lines
+ *   { k: 'subs', on: true|false };
  *   it exits when stdin closes, as when the server dies.
  * stdout, a JSON line each: { port }, { child }, { s: [written, kept, behind,
  *   bytesPerSecond, playerAttached] } every 2 s, { error: { code, status } },
+ *   { sound: { audio: [tracks], chosen: pid } } when playback reads its PMT,
  *   and while the subtitle tap is on: { sub: { t: [tracks] } } when the PMT
  *   was read, { sub: { p: [[pid, b64], ...] } } for the subtitle packets the
- *   player was sent, { sub: { v: [base, latest] } } for the video's PTS span,
+ *   player was sent, { sub: { x: [[id, pts, lines], ...] } } for teletext cues,
+ *   { sub: { v: [base, latest] } } for the video's PTS span,
  *   { sub: { a: pts } } for where the playing connection began, and
- *   { sub: { c: 1 } } when a seek makes what was on screen a thing of the past.
+ *   { sub: { c: 1 } } when a new player connection starts its own clock.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -33,7 +34,8 @@ var path = require('path');
 var spawn = require('child_process').spawn;
 var allocBuffer = require('./util').allocBuffer;
 var tsAudio = require('./iptv-tsaudio');
-var dvbSub = require('./iptv-dvbsub');
+var timeshiftSound = require('./iptv-timeshift-sound');
+var timeshiftText = require('./iptv-timeshift-text');
 
 var PACKET = 188;
 var SYNC = 0x47;
@@ -71,10 +73,11 @@ var HEAD_MAX = 8192;
 var job = null;
 var written = 0;     // bytes recorded, at offsets counted from the first
 var first = 0;       // the oldest chunk still on the stick
-var pos = 0;         // where the player's stream goes on from
+var pos = 0;         // first **On demand** open reads the relay prefix from byte zero
 var connPos = 0;     // where the playing connection itself began: the place
                      // the player counts its time from, hence the clock base
 var reader = null;   // { sock, fd, fdChunk, busy }
+var playback = null, resumePosition = timeshiftSound.resumer();
 var waiting = [];    // requests that came before the first bytes
 var recorder = null;
 var tries = 0;
@@ -91,7 +94,7 @@ var server = null;
 
 function say(o) { process.stdout.write(JSON.stringify(o) + '\n'); }
 function noop() {}
-function chunkFile(n) { return path.join(job.dir, n + '.ts'); }
+function chunkFile(n) { return path.join(job.dir, job.token + '-' + n + '.ts'); }
 
 function quit(code, status) {
   if (ended) return;
@@ -110,14 +113,9 @@ function quit(code, status) {
 // ---------------------------------------------------------------- subtitle tap
 
 /*
- * While on, the bytes pump() hands the player go through the relay's own
- * table reader (lib/iptv-tsaudio): its PMT gives the channel's subtitle
- * streams exactly as a live relay's would, and the packets of those PIDs and
- * the video's PES PTS are passed to the parent, which runs the real DvbSub
- * and Teletext readers (lib/iptv.js). Nothing is kept here beyond what the
- * reader itself keeps: a pause or a rewind needs no index, because what the
- * player was sent is what is read. Off costs nothing: no reader, no parse,
- * no messages, no buffers.
+ * The tap reads the same bytes as the player in **On demand** and **Always**.
+ * It decodes teletext here and forwards DVB packets to the parent. A pause
+ * or rewind needs no subtitle index.
  */
 var tap = null;
 function tapOn(fwd) {
@@ -128,40 +126,46 @@ function tapOn(fwd) {
     if (tap.fwd && !tap.said && !scan) startScan(connPos);
     return;
   }
-  tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {}, fwd: !!fwd, connBase: -1 };
-  var sound = new tsAudio.TsAudio(null, 0);
-  tap.sound = sound;
+  tap = { fwd: !!fwd, connBase: -1 };
+  tapReader();
+  // Search from the connection's start even if the player is paused.
+  if (!scan) startScan(connPos);
+}
+
+function tapReader() {
+  var sound = tap.sound = new tsAudio.TsAudio(null, job.program);
+  tap.base = tap.latest = tap.sentBase = tap.sentLatest = -1;
+  tap.said = '';
+  tap.b64 = [];
+  tap.pids = {};
+  tap.text = null;
   sound.onTracks = function (tracks, chosen, subs) { reportTracks(subs); };
-  // Only what the tap needs: subtitle packets whole, video only where a PES starts.
-  sound.wants = function (pid, start) { return pid === sound.videoPid ? start : !!tap.pids[pid]; };
+  sound.wants = function (pid, start) {
+    return pid === sound.videoPid ? start : tap.fwd && !!(tap.pids[pid] || (tap.text && tap.text.wanted(pid)));
+  };
   sound.onPacket = function (p, pid) {
-    if (tap.pids[pid]) { if (tap.fwd) tap.b64.push([pid, p.toString('base64')]); return; }
-    if (pid !== sound.videoPid) return;
+    if (tap.fwd) {
+      if (tap.pids[pid]) tap.b64.push([pid, p.toString('base64')]);
+      if (tap.text && tap.text.wanted(pid)) tap.text.packet(p, pid);
+    }
+    if (pid !== sound.videoPid || !(p[1] & 0x40)) return;
     var pts = pesPts(p);
     if (pts < 0) return;
     if (tap.base < 0) tap.base = pts;
-    if (pts >= tap.base && pts !== tap.latest) { tap.latest = pts; say({ sub: { v: [tap.base, pts] } }); }
+    tap.latest = pts;
   };
-  // The tables, and the place the player began counting from, may lie behind
-  // or ahead of what pump() is sending: search the stick from the beginning
-  // of the playing connection.
-  if (!scan) startScan(connPos);
 }
 
 function startScan(at) {
   // A seek or an ask mid-search: the old one is closed and its running
   // reads disowned, so only one search ever walks the stick.
   scanStop('replace');
-  var snd = new tsAudio.TsAudio(null, 0);
+  var snd = new tsAudio.TsAudio(null, job.program);
   scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null, base: -1, born: Date.now() };
   snd.wants = function (pid, start) { return pid === snd.videoPid && start; };
   snd.onPacket = function (p) {
-    if (!scan) return;
-    var v = pesPts(p);
-    if (v < 0) return;
-    // Keep the earliest: a chunk read spans several frames, and the first
-    // carries the connection's own moment.
-    if (scan.base < 0 || v < scan.base) scan.base = v;
+    if (!scan || scan.base >= 0) return;
+    scan.base = pesPts(p);
   };
   snd.onTracks = function (tracks, chosen, subs) { if (scan && !scan.found) scan.found = subs; };
   scanStep();
@@ -170,18 +174,13 @@ function startScan(at) {
 // Tracks as the relay's reader names them: the raw fields the parent rebuilds
 // readers from, plus the page ids Home lists, in a live relay's own shapes.
 function reportTracks(list) {
-  // Teletext pages wait for their own change: the tap lists and forwards
-  // picture subtitles alone, and reads no packets of the teletext PIDs.
-  var subs = list.filter(function (x) { return x.dvb; });
-  var pids = {};
-  subs.forEach(function (x) { pids[x.pid] = true; });
-  tap.pids = pids;
-  var said = JSON.stringify(subs);
+  var subs = timeshiftText.listed(list), said = JSON.stringify(subs);
   if (said === tap.said) return;
   tap.said = said;
-  say({ sub: { t: subs.map(function (x) {
-    return { dvb: true, pid: x.pid, page: x.page, extra: x.extra, lang: x.lang, hoh: x.hoh, id: dvbSub.idOf(x) };
-  }) } });
+  tap.pids = {};
+  subs.forEach(function (track) { if (track.dvb) tap.pids[track.pid] = true; });
+  tap.text = subs.some(function (track) { return !track.dvb; }) ? new timeshiftText.TextTap(subs) : null;
+  say({ sub: { t: subs } });
 }
 function tapOff() { tap = null; scanStop('off'); }
 
@@ -255,11 +254,10 @@ function scanFd(mine, chunk, cb) {
 function scanReport(exhausted) {
   var found = scan.found, base = scan.base;
   scanStop('report');
-  if (found) reportTracks(found);
-  // A search that ran out without the pump having read a PMT either says the
-  // stream has no subtitle PIDs, or that the clock is all it found; it never
-  // contradicts a list the pump itself reported.
+  if (found && tap && tap.sound.tracks === null) reportTracks(found);
+  // A scan of older bytes must not replace the PMT the player is receiving.
   else if (exhausted && tap && !tap.said) reportTracks([]);
+  if (playback && playback.firstPts >= 0) base = playback.firstPts;
   if (base >= 0 && tap && tap.connBase !== base && connPos >= first * job.chunkBytes) {
     tap.connBase = base;
     say({ sub: { a: base } });
@@ -284,15 +282,38 @@ function tapFeed(buf, got) {
 // whose lines stay far under it, so none of a page is ever dropped.
 var FLUSH_BYTES = 12 * 1024;
 function tapFlush() {
-  if (!tap || !tap.b64.length) return;
-  var out = [], size = 0;
-  for (var i = 0; i < tap.b64.length; i++) {
-    out.push(tap.b64[i]);
-    size += tap.b64[i][1].length + 8;
-    if (size >= FLUSH_BYTES) { say({ sub: { p: out } }); out = []; size = 0; }
+  if (!tap) return;
+  var base = playback && playback.firstPts >= 0 ? playback.firstPts : tap.base;
+  if (tap.latest >= 0 && (base !== tap.sentBase || tap.latest !== tap.sentLatest)) {
+    tap.sentBase = base;
+    tap.sentLatest = tap.latest;
+    say({ sub: { v: [base, tap.latest] } });
   }
-  if (out.length) say({ sub: { p: out } });
+  tapBatch('p', tap.b64);
   tap.b64 = [];
+  if (tap.text) tapBatch('x', tap.text.take());
+}
+
+function tapBatch(key, items) {
+  if (!items.length) return;
+  var sub = {}, batch = [];
+  sub[key] = [];
+  var envelope = JSON.stringify({ sub: sub }).length, size = envelope;
+  for (var i = 0; i < items.length; i++) {
+    var bytes = Buffer.byteLength(JSON.stringify(items[i]), 'utf8') + 1;
+    if (batch.length && size + bytes >= FLUSH_BYTES) {
+      sub[key] = batch;
+      say({ sub: sub });
+      batch = [];
+      size = envelope;
+    }
+    batch.push(items[i]);
+    size += bytes;
+  }
+  if (batch.length) {
+    sub[key] = batch;
+    say({ sub: sub });
+  }
 }
 
 // ---------------------------------------------------------------- recording
@@ -312,7 +333,11 @@ function record() {
   pendingSync = null;
   say({ child: proc.pid });
   var errText = '', got = 0;
-  proc.stdout.on('data', function (d) { got += d.length; feed(d, proc); });
+  proc.stdout.on('data', function (d) {
+    got += d.length;
+    proc.stdout.pause();
+    feed(d, function () { if (recorder === proc && !ended) proc.stdout.resume(); });
+  });
   proc.stderr.on('data', function (d) { if (errText.length < 400) errText += d; });
   proc.on('error', noop);
   proc.on('close', function (code, signal) {
@@ -332,6 +357,15 @@ function record() {
   });
 }
 
+function recordRelay() {
+  if (ended) return;
+  var buf = allocBuffer(READ_BYTES);
+  fs.read(3, buf, 0, buf.length, null, function (err, got) {
+    if (err || !got) return quit('network');
+    feed(buf.slice(0, got), recordRelay);
+  });
+}
+
 // The first packet boundary: a sync byte with two more a packet apart.
 function syncAt(b) {
   for (var i = 0; i + 2 * PACKET < b.length; i++) {
@@ -340,7 +374,8 @@ function syncAt(b) {
   return -1;
 }
 
-function feed(d, proc) {
+function feed(d, next) {
+  if (ended) return;
   if (!synced) {
     d = pendingSync ? Buffer.concat([pendingSync, d]) : d;
     pendingSync = null;
@@ -350,7 +385,7 @@ function feed(d, proc) {
       if (unsynced > SYNC_GIVE_UP) return quit('format');
       // Two packets kept for the next piece to complete; the rest was not TS.
       pendingSync = d.length > 3 * PACKET ? d.slice(d.length - 3 * PACKET) : d;
-      return;
+      return next();
     }
     d = d.slice(at);
     synced = true;
@@ -365,16 +400,16 @@ function feed(d, proc) {
   }
   // One write at a time, in order: the download waits for the stick, which
   // writes about 30 MB/s against a channel's 1.
-  proc.stdout.pause();
   writeBytes(d, function (err) {
     if (err) return quit('disk');
     if (!gotBytes) {
       gotBytes = true;
+      if (job.relay) say({ port: server.address().port });
       var list = waiting;
       waiting = [];
-      list.forEach(function (w) { attach(w.sock, w.seek); });
+      list.forEach(attach);
     }
-    if (recorder === proc) proc.stdout.resume();
+    next();
   });
 }
 
@@ -385,12 +420,12 @@ function writeBytes(buf, cb) {
   var part = buf.length > room ? buf.slice(0, room) : buf;
   openChunk(chunk, function (err, fd) {
     if (err) return cb(err);
-    fs.write(fd, part, 0, part.length, null, function (e2) {
-      if (e2) return cb(e2);
-      written += part.length;
+    fs.write(fd, part, 0, part.length, null, function (e2, wrote) {
+      if (e2 || !wrote) return cb(e2 || new Error('empty disk write'));
+      written += wrote;
       evict();
       pump();
-      writeBytes(buf.slice(part.length), cb);
+      writeBytes(buf.slice(wrote), cb);
     });
   });
 }
@@ -459,7 +494,8 @@ function request(sock, text) {
   var q = m[2].indexOf('?');
   var p = q === -1 ? m[2] : m[2].slice(0, q);
   if (p !== '/' + job.token + '/live.ts') return respond(sock, 404, 'Not Found');
-  // Seconds behind live to start at, 0 the live point; null goes on from the last place.
+  // An explicit seek wins over resume, which maps a player's elapsed time back to disk.
+  // Without either, the next reader continues from the last place.
   var query = q === -1 ? '' : m[2].slice(q + 1), seek = null;
   var behind = /(^|&)behind=(\d{1,6})(&|$)/.exec(query);
   if (behind) seek = +behind[2];
@@ -468,8 +504,9 @@ function request(sock, text) {
     try { sock.end(header()); } catch (e) {}
     return;
   }
-  if (gotBytes) return attach(sock, seek);
-  var w = { sock: sock, seek: seek };
+  var wanted = timeshiftSound.request(query);
+  var w = { sock: sock, seek: seek, pick: wanted.pick, resume: wanted.resume };
+  if (gotBytes) return attach(w);
   waiting.push(w);
   setTimeout(function () {
     var i = waiting.indexOf(w);
@@ -484,8 +521,13 @@ function header() {
 }
 
 // One player at a time: a new request takes over from the last.
-function attach(sock, seek) {
+function attach(w) {
+  var sock = w.sock, seek = w.seek;
   if (reader) drop(reader);
+  if (seek === null && w.resume && playback) {
+    var offset = resumePosition(playback, w.resume);
+    if (offset >= 0) pos = Math.max(first * job.chunkBytes, offset);
+  }
   if (seek !== null) {
     // By the recording's average rate: within a few seconds on a channel of steady bitrate.
     var secs = (Date.now() - startedAt) / 1000;
@@ -493,18 +535,13 @@ function attach(sock, seek) {
     var preroll = job.prerollBytes > 0 ? job.prerollBytes : Math.max(LIVE_PREROLL, secs > 0 ? Math.round(LIVE_PREROLL_S * written / secs) : 0);
     pos = Math.max(first * job.chunkBytes, written - Math.max(back, Math.min(written, preroll)));
   }
-  pos -= pos % PACKET;
+  pos = Math.max(first * job.chunkBytes, pos - pos % PACKET);
   connPos = pos;
+  playback = new timeshiftSound.Playback(w.pick, job, connPos, function (info) { say({ sound: info }); });
   if (tap) {
-    // The picture jumped, back or forward: a cue still on screen belongs to
-    // another place in the stream. The parent drops its run of them, and
-    // Home, seeing the new run, clears what it shows.
-    if (seek !== null) {
-      say({ sub: { c: 1 } });
-      // With the old list forgotten, the search from the new place must be
-      // able to say it again: the tap's own dedup starts afresh too.
-      tap.said = '';
-    }
+    // Each player connection starts a new cue run and packet boundary.
+    say({ sub: { c: 1 } });
+    tapReader();
     tap.connBase = -1;
     startScan(connPos);
   }
@@ -528,6 +565,7 @@ function readerFd(r, chunk, cb) {
   if (r.fd !== null) fs.close(r.fd, noop);
   r.fd = null;
   fs.open(chunkFile(chunk), 'r', function (err, fd) {
+    if (reader !== r) { if (!err) fs.close(fd, noop); return; }
     if (err) return cb(err);
     r.fd = fd;
     r.fdChunk = chunk;
@@ -556,8 +594,9 @@ function pump() {
       // The buffer moved past this place while it was read.
       if (pos !== at) return setImmediate(pump);
       pos = at + got;
+      var out = playback.feed(got === n ? buf : buf.slice(0, got), at);
       if (tap) { tapFeed(buf, got); tapFlush(); }
-      if (r.sock.write(got === n ? buf : buf.slice(0, got))) setImmediate(pump);
+      if (!out || r.sock.write(out)) setImmediate(pump);
     });
   });
 }
@@ -571,7 +610,7 @@ function status() {
 }
 
 function valid(j) {
-  return j && typeof j.url === 'string' && /^https?:\/\//i.test(j.url) && typeof j.client === 'string' &&
+  return j && (j.relay === true || (typeof j.url === 'string' && /^https?:\/\//i.test(j.url) && typeof j.client === 'string')) &&
     typeof j.dir === 'string' && typeof j.token === 'string' && /^[0-9a-f]{16,64}$/.test(j.token) &&
     typeof j.ua === 'string' && j.maxBytes > 0 && j.chunkBytes > 0 && j.chunkBytes % PACKET === 0;
 }
@@ -579,10 +618,13 @@ function valid(j) {
 function begin(j) {
   if (!valid(j)) return quit('job');
   job = j;
+  job.program = typeof j.program === 'number' ? j.program : 0;
+  job.radio = j.radio === true;
   startedAt = Date.now();
   server = net.createServer(onConnection);
   server.on('error', function () { quit('listen'); });
   server.listen(0, '127.0.0.1', function () {
+    if (j.relay) return recordRelay();
     say({ port: server.address().port });
     // From a timer, never from a callback a handle closes in (ABORT_RETRIES).
     setTimeout(record, 0);

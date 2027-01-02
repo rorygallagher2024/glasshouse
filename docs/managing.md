@@ -12,6 +12,8 @@ Switch on **Check for updates daily** on the Server tab. It is off to begin with
 
 A new version then shows at the foot of the dashboard, and Home Assistant can install it.
 
+To have new versions installed for you, also switch on **Install updates automatically**. See [the Server tab](dashboard/server.md).
+
 ??? note "From a computer"
 
     ```bash
@@ -41,7 +43,7 @@ A new version then shows at the foot of the dashboard, and Home Assistant can in
 
 ## Uninstalling
 
-If you installed Glasshouse as an app, uninstall it in the Homebrew Channel. LG's Home comes back by itself.
+If you installed Glasshouse as an app, uninstall it in the Homebrew Channel. LG's Home and any system tiles hidden by Glasshouse are restored automatically.
 
 If you used `deploy.sh`, connect to the TV and put its own settings back:
 
@@ -53,6 +55,7 @@ ssh root@<tv-ip>
 cd /var/lib/tvweb
 ./tvwebctl restore-home
 ./tvwebctl restore-keys
+./tvwebctl restore-tiles
 ./tvwebctl restore-glasshouse-home
 ./tvwebctl remove-addons
 ./tvwebctl stop
@@ -72,6 +75,7 @@ rm -f /var/lib/webosbrew/tvweb-boot.log*
     | :-- | :-- |
     | `restore-home` | Undoes changes to LG's Home screen |
     | `restore-keys` | Gives the remote's buttons back their own jobs |
+    | `restore-tiles` | Shows system tiles hidden by Glasshouse |
     | `restore-glasshouse-home` | Takes Glasshouse Home away |
     | `remove-addons` | Removes add-ons from the catalogue |
     | `stop` | Stops Glasshouse |

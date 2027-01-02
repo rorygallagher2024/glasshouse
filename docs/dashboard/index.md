@@ -4,6 +4,8 @@ The dashboard is a web page served by the TV itself. Open `http://<tv-address>:8
 
 ## Getting around
 
+Picture, Audio and Game pause their regular updates while the browser tab is hidden and refresh when you return.
+
 The tabs are down the left, or behind the menu button on a phone. The row at the top of every tab shows what the TV is doing. Click what is on screen to switch input, and press **Remote** to bring up [the remote](control.md#the-remote-on-its-own).
 
 === "On a computer"
@@ -177,11 +179,9 @@ The [Glasshouse apps](../apps/tv-app.md) put the same dashboard on the TV itself
 
 ## Screen glow
 
-The top of the page can glow with the colours on the TV's screen. Switch it on under **Preferences**, or with the glow button at the foot of the page. Each browser has its own switch.
+The top of the page can glow with the colours on the TV's screen. Switch it on under **Preferences**. Each browser has its own switch.
 
 Only the colours leave the TV, never a picture. The glow pauses during games and while PicCap or Hue Sync is running, and protected video such as Netflix gives none.
-
-To switch it off for everyone, use **Screen glow** on the [Server tab](server.md#viewing-and-privacy).
 
 ## In both themes
 

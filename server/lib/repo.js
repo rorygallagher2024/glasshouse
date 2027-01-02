@@ -175,7 +175,9 @@ function fetchRepo(base, cb) {
         fetchLib.getJson(ref, function (err, manifest) {
           if (!err && manifest) parsed[index] = parsePackage(item, ref, manifest);
           // getJson can reply immediately when no HTTP client is available.
-          setImmediate(function () { pending--; next(); });
+          // A timer also avoids spawning the next child before libuv's closing
+          // phase on Node 8.12.0 (see lib/children.js drainLaunches).
+          setTimeout(function () { pending--; next(); }, 0);
         });
       }
 
