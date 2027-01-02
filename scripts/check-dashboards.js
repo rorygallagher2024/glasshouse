@@ -10739,7 +10739,7 @@ async function visitHaUseSwitch(browser, base, problems) {
   }
 }
 
-// Before anything is set up the tab is the two cards: each form waits for its Set up, a search or a failure to read.
+// Each form waits for a setup button, a shortcut, a search or a failure to read.
 async function visitHaFirstUse(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Home Assistant, not set up: ' + message);
@@ -10766,6 +10766,13 @@ async function visitHaFirstUse(browser, base, problems) {
     });
     await open();
     await want('at first', '');
+    const camera = page.locator('#ha-actions [data-dest="ha-camera-example"]');
+    if (await camera.locator('.ha-action-next').textContent() !== 'Needs API + MQTT') fail('missing camera prerequisites');
+    await camera.click();
+    await want('from the doorbell shortcut', 'ha-api-section');
+    await page.locator('#ha-actions [data-dest="mqtt-try"]').click();
+    await want('from the notifications shortcut', 'ha-api-section,mqtt-section');
+    await open();
     await page.locator('#ha-goal-btn').click();
     await want('after Set up for the API', 'ha-api-section');
     await page.locator('#mqtt-goal-btn').click();
