@@ -1958,6 +1958,7 @@ function getSettingsPayload() {
       tls: mqttStat.tls,
       detail: mqttStat.detail,
       forMs: Date.now() - (mqttStat.since || Date.now()),
+      discoveryCount: mqttStat.discoveryCount,
       lastPublishMs: mqttStat.lastPublish ? Date.now() - mqttStat.lastPublish : null,
       latencyMs: mqttStat.latencyMs || null
     }

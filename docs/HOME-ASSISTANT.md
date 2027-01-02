@@ -6,6 +6,10 @@ Connect the TV to [Home Assistant](https://www.home-assistant.io/), to control o
 
 Select **API** to show Home Assistant on the TV, or **MQTT** to let Home Assistant control the TV. Each line opens its own settings. A solid green line means that connection is working. The MQTT line shows the TV’s connection to the broker.
 
+**Last check** shows when the TV last checked the API. If **Live updates** says it’s reconnecting, the API may still answer while changes to your devices are delayed.
+
+**Discovery messages sent** counts the entries Glasshouse sent to the broker. With the API connected for live updates, press **Check TV in Home Assistant** to see whether Home Assistant lists this TV under MQTT. If the list is unavailable, check **Settings → Devices & services → MQTT** in Home Assistant.
+
 There are two connections, and you can use either or both:
 
 | Connection | What it gives you |

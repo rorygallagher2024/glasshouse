@@ -592,8 +592,12 @@ function testAssistRun(done) {
     haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20,
       tvMqttId: function () { return 'lg_tv'; } });
     waitFor(function () { return listed; }, function () {
-     // Answered after the device list, so that has been read.
+     var confirmations = [];
+     haEntity.lookupMqttDevice('lg_tv_2', function (id) { confirmations.push(id); });
+     haEntity.lookupMqttDevice('lg_tv_3', function (id) { confirmations.push(id); });
+     // Answered after the device lists, so those have been read.
      haEntity.assistPipelines(function () {
+      assert.deepEqual(confirmations, ['tv2', ''], 'lookups distinguish another TV from a missing one');
       var events = [];
       var r = haEntity.assistRun({ sampleRate: 16000 }, function (ev) { events.push(ev); });
       var audio = new Buffer(20000);
@@ -873,11 +877,12 @@ server.listen(0, '127.0.0.1', function () {
                 haEntity.test({}, function (r8) {
                   assert.strictEqual(r8.ok, true, r8.error);
                   assert.strictEqual(r8.message, 'API running.');
-                  var savedStatus = haEntity.status();
+                  var savedStatus = haEntity.status().checkedAt;
                   haEntity.test({ url: base, token: 'bad' }, function (r9) {
                     assert.strictEqual(r9.ok, false);
                     assert.ok(/401/.test(r9.error), r9.error);
-                    assert.deepEqual(haEntity.status(), savedStatus, 'a rejected draft token leaves the saved connection alone');
+                    assert.strictEqual(haEntity.status().state, 'connected', 'a rejected draft token leaves the saved connection alone');
+                    assert.strictEqual(haEntity.status().checkedAt, savedStatus);
                     haEntity.test({ url: 'ftp://bad', token: 'tok' }, function (r10) {
                       assert.strictEqual(r10.ok, false);
                       assert.ok(/http/.test(r10.error), r10.error);

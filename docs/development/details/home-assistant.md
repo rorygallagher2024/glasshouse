@@ -155,6 +155,12 @@ The **Home Assistant** tab (`/?tab=mqtt`) sets up two separate connections. A ca
 
 *The Home Assistant tab starts with a card for each connection: reading Home Assistant into the TV's control bar, screen savers and Glasshouse Home, and letting Home Assistant see and control the TV.*
 
+#### Connection diagnostics
+
+The dashboard reads saved connection status while the tab is open. The TV calculates elapsed times using its own clock. The latest discovery count resets when MQTT reconnects. These are outgoing messages without delivery receipts. The count does not confirm that Home Assistant created the entities.
+
+**Check TV in Home Assistant** requests the device registry once over the existing authenticated WebSocket. The TV checks the saved MQTT device ID and returns only whether the lookup succeeded and a matching entry exists. An unavailable registry gives an inconclusive result. A matching entry can outlast a connection and does not verify every entity or command.
+
 #### Configuring the Home Assistant API
 
 Open Glasshouse in a browser, go to the **Home Assistant** tab and find **Connect to Home Assistant**. It takes three steps (or set `homeAssistant.url` and `homeAssistant.token` in `config.json`):

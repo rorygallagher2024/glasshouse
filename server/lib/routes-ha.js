@@ -173,6 +173,18 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     });
   }
 
+  // Only on request. The registry may be large and its contents stay on the TV.
+  if (pathname === '/api/ha/check-tv' && req.method === 'POST') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false }));
+    if (madeOnTv(req)) return refuseHaOnTv(res);
+    if (!haEntityModule || !config.mqtt || !config.mqtt.enabled) return send(res, 409, JSON.stringify({ ok: false }));
+    var mqttId = (config.device && config.device.id) || 'lg_b8_tv';
+    return haEntityModule.lookupMqttDevice(mqttId, function (id) {
+      send(res, 200, JSON.stringify({ ok: id !== null, found: !!id }));
+    });
+  }
+
   if (pathname === '/api/ha/test' && req.method === 'POST') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     if (!config.allowControl) {
@@ -183,6 +195,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
       var testOpts = { url: body && body.url, token: body && body.token };
       if (body && typeof body.tlsRejectUnauthorized === 'boolean') testOpts.tlsRejectUnauthorized = body.tlsRejectUnauthorized;
       haEntityModule.test(testOpts, function (r) {
+        if (r.ok && haEntityModule.status) r.status = haEntityModule.status();
         send(res, r.ok ? 200 : 400, JSON.stringify(r));
       });
     });
