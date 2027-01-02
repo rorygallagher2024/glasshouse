@@ -815,6 +815,7 @@
  "ctl.screenOn": {"from": "Screen on", "text": "Įjungti ekraną"},
  "ctl.screenPower": {"text": "Ekranas ir maitinimas", "from": "Screen and power"},
  "ctl.settings": {"from": "Settings", "text": "Nustatymai"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Išsijungs {time}"},
  "ctl.sleep": {"from": "Sleep timer", "text": "Išsijungimo laikmatis"},
  "ctl.sleep.10": {"from": "10 min", "text": "10 min."},
  "ctl.sleep.120": {"from": "120 min", "text": "120 min."},

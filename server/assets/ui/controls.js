@@ -175,9 +175,7 @@ function applyOptimistic(action, value) {
       const b = q('sl_' + v);
       if (b) b.classList.toggle('on', st === v);
     });
-    if (q('tl-cur')) {
-      q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
-    }
+    if (q('tl-cur')) showSleepTimer(st, 0);
   } else if (action === 'pictureMode') {
     const pm = String(value);
     setLease('pictureMode', pm);
@@ -909,6 +907,20 @@ function queuePointerMove(dx, dy) {
     pointerMoveTimer = null;
     flushPointerQueue();
   }, 1000 / pointerRate);
+}
+
+/*
+ * The sleep timer's own line: when it switches the TV off, in the TV's clock, where the TV says how
+ * long is left. The reading can be some seconds old, so a time is kept until it is clearly another one.
+ */
+let sleepOffAt = 0;
+function showSleepTimer(set, left) {
+  const plain = set === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: set });
+  const at = set !== 'off' && left ? Date.now() + left * 1000 : 0;
+  if (!at || Math.abs(at - sleepOffAt) > 45000) sleepOffAt = at;
+  q('tl-cur').dataset.set = plain;
+  q('tl-cur').textContent = sleepOffAt
+    ? t('ctl.sleep.at', 'Off at {time}', { time: clockTime(new Date(sleepOffAt).toTimeString().slice(0, 5)) }) : plain;
 }
 
 /*

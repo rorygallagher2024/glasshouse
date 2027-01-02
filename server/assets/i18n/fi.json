@@ -733,6 +733,7 @@
  "ctl.screenOn": {"from": "Screen on", "text": "Näyttö päälle"},
  "ctl.screenPower": {"text": "Näyttö ja virta", "from": "Screen and power"},
  "ctl.settings": {"from": "Settings", "text": "Asetukset"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Sammuu klo {time}"},
  "ctl.sleep": {"from": "Sleep timer", "text": "Uniajastin"},
  "ctl.sleep.10": {"from": "10 min", "text": "10 min"},
  "ctl.sleep.120": {"from": "120 min", "text": "120 min"},
