@@ -169,8 +169,14 @@ function createMockRes(cb) {
     asked++;
     cb({ ok: true, supported: true, keys: [{ key: 'kbdF1', title: 'F1', action: 'lg', id: '' }], choices: [] });
   }, setNumberPad: function (on, confirmed, cb) {
-    writes.push(on);
+    writes.push(['numberPad', on]);
     cb({ ok: typeof on === 'boolean' });
+  }, setTvVolumeBar: function (on, cb) {
+    writes.push(['tvVolumeBar', on]);
+    cb({ ok: typeof on === 'boolean' });
+  }, setOverlayStyle: function (style, cb, tvBar) {
+    writes.push(['overlayStyle', style, tvBar]);
+    cb({ ok: true });
   } } });
   [false, true].forEach(function (writable) {
     cfg.allowControl = writable;
@@ -178,17 +184,29 @@ function createMockRes(cb) {
       assert.strictEqual(res.statusCode, 200);
       assert.strictEqual(JSON.parse(res.body).writable, writable);
     }));
-    [true, false, 'false'].forEach(function (value) {
-      var req = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
-      var res = createMockRes();
-      routes.handleRequest(req, res);
-      req.emit('data', JSON.stringify({ numberPad: value }));
-      req.emit('end');
-      assert.strictEqual(res.statusCode, !writable ? 403 : typeof value === 'boolean' ? 200 : 400);
+    ['numberPad', 'tvVolumeBar'].forEach(function (key) {
+      [true, false, 'false'].forEach(function (value) {
+        var req = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+        var res = createMockRes();
+        var body = {};
+        body[key] = value;
+        routes.handleRequest(req, res);
+        req.emit('data', JSON.stringify(body));
+        req.emit('end');
+        assert.strictEqual(res.statusCode, !writable ? 403 : typeof value === 'boolean' ? 200 : 400, key);
+        assert.strictEqual(JSON.parse(res.body).ok, writable && typeof value === 'boolean', key);
+        assert.deepEqual(writes, writable ? [[key, value]] : []);
+        writes.length = 0;
+      });
     });
   });
   assert.strictEqual(asked, 2);
-  assert.deepEqual(writes, [true, false, 'false']);
+  var both = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+  var bothRes = createMockRes();
+  routes.handleRequest(both, bothRes);
+  both.emit('data', JSON.stringify({ overlayStyle: 'dial', tvVolumeBar: true }));
+  both.emit('end');
+  assert.deepEqual(writes, [['overlayStyle', 'dial', true]], 'a look and the TV speakers are one save');
   routes.init({ config: cfg });
   console.log('  \u2713 the keys endpoint reports whether keys can be set');
 })();

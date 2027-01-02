@@ -29,6 +29,11 @@
  * is a launch and the page closes itself: so too on a TV where the window took
  * a key all the same (keyTaken), as one always up would take them all.
  *
+ * The TV's own speakers' level is drawn the same way, with its own setting
+ * (lib/tvvolume.js). The TV always reports that one, so LG's bar is hidden as
+ * soon as the window is up or a launch was answered, before the first key, and
+ * is back where a launch fails.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
@@ -70,7 +75,9 @@ var onFn = function () { return true; };
 var surfaceToneFn = function () { return 'graphite'; }; // the Appearance tab's colour
 var styleFn = function () { return 'vertical'; };
 var setTimer = setTimeout;
-var active = false;        // the sound goes out over ARC with the setting on
+var arcOn = false;         // the sound goes out over ARC with the setting on
+var tvOnly = false;        // the sound goes to the TV's own speakers, with theirs on
+var active = '';           // whose level is drawn: 'arc', 'tv' or '' for none
 var keySeenFn = function () { return true; }; // volume keys are known to reach the sound system (lib/speakerbar.js)
 var heard = false;         // a level has come since then with keys logged, and LG's bar is hidden
 var installed = false;
@@ -116,7 +123,8 @@ function restoreLgBar(luna, dir, cb) {
   configs[OSD_KEY] = true;
   luna('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
     var ok = !!(r && r.returnValue);
-    if (ok) { try { fs.unlinkSync(markerFile(dir)); } catch (e) {} }
+    // Hidden again while this was being answered: the marker is the later one's.
+    if (ok && !(heard && lunaFn === luna)) { try { fs.unlinkSync(markerFile(dir)); } catch (e) {} }
     cb(ok);
   });
 }
@@ -135,7 +143,7 @@ function showLgBar(cb) {
 function open() {
   timer = null;
   if (!active || !installed || !onFn() || !tvOn || page) return;
-  if (!picture || takesKeys || !keySeenFn() || opened >= OPEN_TRIES) {
+  if (!picture || takesKeys || !keysReach() || opened >= OPEN_TRIES) {
     return lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function () {});
   }
   opened++;
@@ -183,18 +191,46 @@ function ensureApp() {
   }
 }
 
+// Whether the volume keys are known to move the level drawn: the TV's own always do.
+function keysReach() {
+  return active === 'tv' || keySeenFn();
+}
+
+// The window is up, or a launch was answered: with the TV's own level, LG's bar need show no more.
+function windowWorks() {
+  if (active !== 'tv' || heard) return;
+  heard = true;
+  hideLgBar();
+}
+
 /*
  * The sound started or stopped going out over ARC with the setting on
  * (lib/speakerbar.js): LG's bar is hidden for as long, and the app made ready.
  */
 function following(on) {
-  on = !!on;
-  if (on === active) return;
-  active = on;
+  arcOn = !!on;
+  follow();
+}
+
+// The same for the TV's own speakers (lib/tvvolume.js).
+function followingTv(on) {
+  tvOnly = !!on;
+  follow();
+}
+
+// The two outputs are followed by a subscription each, so both can be on for a moment as the sound moves: ARC goes first.
+function follow() {
+  var now = arcOn ? 'arc' : tvOnly ? 'tv' : '';
+  if (now === active) return;
+  active = now;
+  // The last output's level is not this one's.
+  lastParams = null;
   if (!lunaFn) return;
-  console.log('volumeoverlay: ' + (on ? 'following the sound system over ARC' : 'LG\'s volume bar back'));
+  console.log('volumeoverlay: ' + (now === 'arc' ? 'following the sound system over ARC' : now ? 'following the TV\'s own speakers' : 'LG\'s volume bar back'));
+  // The window is up already: only LG's bar changes.
+  if (now === 'tv' && page) return windowWorks();
   heard = false;
-  if (on) {
+  if (now) {
     // Left hidden by a server that was killed: back until it is hidden afresh.
     showLgBar();
     installTries = 0;
@@ -229,6 +265,7 @@ function sendLevel(res) {
  */
 function attach(res) {
   if (!active || takesKeys || !tvOn) return res.end(CLOSE_EVENT);
+  windowWorks();
   if (page) page.end();
   page = res;
   opened = 0;
@@ -253,7 +290,10 @@ function powerChanged(raw) {
   var state = names.powerState(raw);
   var now = state === names.POWER_STATES.active || state === names.POWER_STATES.on;
   tvOn = state.systemOn;
-  if (!tvOn) endPage();
+  if (!tvOn) {
+    if (active === 'tv') lastParams = null;
+    endPage();
+  }
   if (now === picture) return;
   picture = now;
   if (now && active) openIn(OPEN_AFTER_ON_MS);
@@ -261,6 +301,10 @@ function powerChanged(raw) {
 
 // The sound system stopped answering: LG's bar is back until it does again.
 function lost() {
+  if (active === 'arc') restoreIfHeard();
+}
+
+function restoreIfHeard() {
   if (!heard) return;
   heard = false;
   if (lunaFn) showLgBar();
@@ -277,14 +321,25 @@ function passKey(domCode, cb) {
   if (t && t.unref) t.unref();
 }
 
-// A level to draw, 0 to 100, muted or not. cb({ ok }).
+// A sound system's level to draw, 0 to 100, muted or not. cb({ ok }).
 function show(level, muted, cb) {
+  draw('arc', level, muted, cb);
+}
+
+// The TV's own.
+function showTv(level, muted, cb) {
+  draw('tv', level, muted, cb);
+}
+
+function draw(whose, level, muted, cb) {
   cb = cb || function () {};
-  if (!active || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
+  if (active !== whose || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
   // LG's bar is showing until then: a second one beside it, for the few presses
   // the sound system reports, only came and went (#2296).
-  if (!heard && !keySeenFn()) return cb({ ok: false });
-  if (!heard) {
+  if (!heard && !keysReach()) return cb({ ok: false });
+  // A launch while the TV is off, as Home Assistant sets its volume, could light the screen.
+  if (whose === 'tv' && !tvOn) return cb({ ok: false });
+  if (!heard && whose === 'arc') {
     heard = true;
     console.log('volumeoverlay: the sound system reports its level; LG\'s volume bar hidden');
     hideLgBar();
@@ -305,8 +360,15 @@ function show(level, muted, cb) {
   // a launch it refuses has it put on the TV.
   launchFn('com.webos.applicationManager/launch', { id: APP, params: params }, function (r) {
     var ok = !!(r && r.returnValue);
-    if (ok) installed = true;
-    else { installed = false; ensureApp(); }
+    // A reply from the previous output must not change the current one's bar.
+    if (whose !== active || lastParams !== params) return cb({ ok: ok });
+    if (ok) { installed = true; windowWorks(); }
+    else {
+      installed = false;
+      // Nothing draws the TV's own level: LG's bar does until the app is there.
+      if (active === 'tv' && !page) restoreIfHeard();
+      ensureApp();
+    }
     cb({ ok: ok });
   });
   openIn(OPEN_AFTER_MS);
@@ -340,7 +402,9 @@ function init(opts) {
   surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
   styleFn = typeof opts.style === 'function' ? opts.style : function () { return 'vertical'; };
   setTimer = opts.setTimeout || setTimeout;
-  active = false;
+  arcOn = false;
+  tvOnly = false;
+  active = '';
   heard = false;
   installed = false;
   installing = false;
@@ -351,14 +415,16 @@ function init(opts) {
 module.exports = {
   init: init,
   following: following,
+  followingTv: followingTv,
   show: show,
+  showTv: showTv,
   lost: lost,
   passKey: passKey,
   attach: attach,
   keyTaken: keyTaken,
   powerChanged: powerChanged,
   showLgBar: showLgBar,
-  isActive: function () { return active; },
+  isActive: function () { return !!active; },
   restoreLgBar: restoreLgBar,
   hidden: hidden,
   APP: APP,
