@@ -93,6 +93,7 @@ another app reads nothing. The route is told which add-on is asking with
 | `screenImage` | False colour and gamut zebra, a value for each pixel of a 160x90 capture | See a low-resolution picture of the screen |
 | `messages` | [Messages](#messages-from-home-assistant) the owner's Home Assistant sends the add-on. Level 3 | Receive messages from Home Assistant |
 | `powerChanges` | [TV standby and wake](#tv-standby-and-wake) as launch parameters. Level 4 | Run in the background when the TV wakes or enters standby |
+| `powerStartup` | [TV standby and wake](#tv-standby-and-wake) startup launch parameter. Level 5 | Run in the background when the TV starts up |
 | `receiverVolume` | [Experimental receiver volume](#experimental-receiver-volume) | Read the volume from a receiver at an address you enter |
 | `receiverControl` | Remote buttons for the same receiver | Send volume and mute commands to your receiver over the local network |
 | `sourceChanges` | [Changes of app or input](#changes-of-app-or-input) as launch parameters. Level 4 | Run in the background and see which app or input is selected |
@@ -251,7 +252,22 @@ the selected source must ask for `sourceChanges` separately.
 A subscription's initial report and reconnects set the starting state.
 On a CX running webOS 5.6.2, a full restart began in the active state
 and sent no wake event. The next standby and wake both arrived. Screen savers and
-turning the picture off or back on do not count. Delivery is best effort.
+turning the picture off or back on do not count.
+
+An add-on that also needs to run when the TV cold-boots directly into the
+active state can ask for `powerStartup` at API level 5:
+
+```json
+{ "api": 5, "permissions": ["powerChanges", "powerStartup"] }
+```
+
+With controls enabled, Glasshouse preloads the add-on at most once per TV
+boot with `{ "powerChange": "startup", "reason": "remoteKey" }`, where
+`reason` is the TV's power-on reason (`null` when unavailable). Glasshouse
+restarts, subscription reconnects, installs while the TV is running, and
+boots into standby are skipped.
+
+Delivery is best effort.
 The TV can suspend before a request finishes. Keep the work short and
 close the background page with `window.close()` on success, error or
 timeout. A page left running can miss the next event. Do not close a

@@ -5804,6 +5804,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Mit jelenít meg a tévé rádióhallgatás közben. Valódi fekete háttéren lassan mozog az OLED-panel védelméért, élő dalinformációval, ha az adó küldi; a Fekete képernyő sötéten tartja a kijelzőt."},
  "home.tv.radioWaveform": {"text": "Gördülő hullámforma", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Drótvázas üvegház", "from": "Wireframe glasshouse"},
+  "addons.perm.powerStartup": {"from": "Run in the background when the TV starts up", "text": "Futás a háttérben a tévé elindulásakor"},
  "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Futás a háttérben a tévé felébredésekor vagy készenléti módba lépésekor"},
  "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "A(z) {name} a következő engedélyeket kéri:\n\n{list}\n\nTelepíti a bővítményt?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "A megadott címen lévő erősítő hangerejének lekérése"},

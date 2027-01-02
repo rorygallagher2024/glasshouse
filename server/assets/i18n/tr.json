@@ -5756,6 +5756,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Radyo istasyonu dinlerken TV’nin ne göstereceği. OLED panelleri korumak için tam siyah üzerinde yavaşça kayar ve istasyon gönderiyorsa çalan parçayı gösterir; Siyah ekran görüntüyü karanlık tutar."},
  "home.tv.radioWaveform": {"text": "Kayan ses dalgası", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Tel kafes cam ev", "from": "Wireframe glasshouse"},
+  "addons.perm.powerStartup": {"from": "Run in the background when the TV starts up", "text": "TV başlatıldığında arka planda çalıştırma"},
  "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "TV uyandığında veya bekleme moduna geçtiğinde arka planda çalıştırma"},
  "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} şu izinleri istiyor:\n\n{list}\n\nEklenti yüklensin mi?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Girdiğiniz adresteki alıcının ses düzeyini oku"},

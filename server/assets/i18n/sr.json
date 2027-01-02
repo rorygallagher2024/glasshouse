@@ -22627,6 +22627,7 @@
     "text": "Žičani model staklenika",
     "from": "Wireframe glasshouse"
   },
+  "addons.perm.powerStartup": {"from": "Run in the background when the TV starts up", "text": "Pokretanje u pozadini kada se televizor uključi"},
   "addons.perm.powerChanges": {
     "from": "Run in the background when the TV wakes or enters standby",
     "text": "Rad u pozadini kada televizor pređe u stanje pripravnosti ili izađe iz njega"

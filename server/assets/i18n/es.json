@@ -5654,6 +5654,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Qué muestra el televisor al escuchar una emisora de radio. Se desplaza sobre negro puro para proteger paneles OLED, con información en vivo de la canción cuando la emisora la envía; Pantalla negra mantiene la pantalla oscura."},
  "home.tv.radioWaveform": {"text": "Onda de sonido en movimiento", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Invernadero de líneas", "from": "Wireframe glasshouse"},
+  "addons.perm.powerStartup": {"from": "Run in the background when the TV starts up", "text": "Ejecutarse en segundo plano cuando el televisor se enciende"},
  "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Ejecutarse en segundo plano cuando el televisor entra o sale del modo de espera"},
  "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "{name} solicita estos permisos:\n\n{list}\n\n¿Instalar el complemento?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Leer el volumen de un receptor en la dirección indicada"},
