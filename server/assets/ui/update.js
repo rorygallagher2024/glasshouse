@@ -110,15 +110,17 @@ function renderUpdate(d) {
       disabled: !d.writable
     });
     q('upd-autoinst-row').hidden = !d.autoCheck;
-    const delayRow = q('upd-autodelay-row');
     const delaySel = q('upd-autodelay');
-    delayRow.hidden = !(d.autoCheck && d.autoInstall);
+    q('upd-autodelay-box').hidden = !(d.autoCheck && d.autoInstall);
     const days = typeof d.autoInstallDays === 'number' ? d.autoInstallDays : 3;
     const list = AUTO_INSTALL_DAYS.includes(days) ? AUTO_INSTALL_DAYS : AUTO_INSTALL_DAYS.concat(days).sort((a, b) => a - b);
     const html = list.map(n => `<option value="${n}">${esc(autoInstallDelayLabel(n))}</option>`).join('');
     if (delaySel.innerHTML !== html) delaySel.innerHTML = html;
     delaySel.value = String(days);
     delaySel.disabled = !d.writable;
+    // The General view names the usual three days only while that is the wait.
+    q('upd-autoinst-3').hidden = days !== 3;
+    q('upd-autoinst-own').hidden = days === 3;
   }
 
   // Answers from actions that predate the setting leave it as it was.

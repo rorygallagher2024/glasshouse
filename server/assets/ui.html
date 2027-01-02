@@ -4147,16 +4147,10 @@
           <div class="prot-row" id="upd-autoinst-row" hidden>
             <div class="prot-main">
               <div class="prot-title" data-t="server.autoInstall">Install updates automatically</div>
-              <div class="prot-desc" data-t="server.autoInstall.desc">Installs new releases without asking, while the TV is off or just after it is switched on.</div>
+              <div class="prot-desc" id="upd-autoinst-3" data-t="server.autoInstall.desc">Installs a release once it has been out for three days, while the TV is off or just after it is switched on.</div>
+              <div class="prot-desc" id="upd-autoinst-own" data-t="server.autoInstall.desc.own" hidden>Installs new releases without asking, while the TV is off or just after it is switched on.</div>
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-autoinst" onclick="toggleAutoInstall()">&mdash;</button></div>
-          </div>
-          <div class="prot-row" id="upd-autodelay-row" hidden>
-            <div class="prot-main">
-              <div class="prot-title" id="upd-autodelay-lbl" data-t="server.autoInstall.delay">Wait before installing</div>
-              <div class="prot-desc" data-t="server.autoInstall.delay.desc">How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.</div>
-            </div>
-            <div class="prot-status"><select class="pill-sel" id="upd-autodelay" aria-labelledby="upd-autodelay-lbl" onchange="setAutoInstallDelay(this.value)"></select></div>
           </div>
           <div class="prot-row">
             <div class="prot-main">
@@ -4287,6 +4281,18 @@
   </div>
 
   <div class="srv-adv" id="srv-adv" data-server-sub="advanced">
+    <div id="upd-autodelay-box" hidden>
+      <div class="pv-g" data-t="server.updates">Updates</div>
+      <div class="prot-table">
+        <div class="prot-row">
+          <div class="prot-main">
+            <div class="prot-title" id="upd-autodelay-lbl" data-t="server.autoInstall.delay">Wait before installing</div>
+            <div class="prot-desc" data-t="server.autoInstall.delay.desc">How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.</div>
+          </div>
+          <div class="prot-status"><select class="pill-sel" id="upd-autodelay" aria-labelledby="upd-autodelay-lbl" onchange="setAutoInstallDelay(this.value)"></select></div>
+        </div>
+      </div>
+    </div>
     <div class="pv-g" data-t="server.network">Network</div>
     <div class="prot-table">
       <div class="prot-row">

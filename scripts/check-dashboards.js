@@ -995,14 +995,20 @@ async function visitServerTab(browser, base, problems) {
       if (await page.locator('#upd-autoinst').isVisible() !== daily) fail('Install updates automatically does not follow the daily check (' + daily + ')');
       if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while automatic install is off');
     }
-    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 3 }));
-    if (!(await page.locator('#upd-autodelay').isVisible()) || await page.locator('#upd-autodelay').inputValue() !== '3') fail('Wait before installing should show default 3 days');
-    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 0 }));
-    if (await page.locator('#upd-autodelay').inputValue() !== '0') fail('Wait before installing should reflect 0 days');
-    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 14 }));
-    if (await page.locator('#upd-autodelay').inputValue() !== '14') fail('Wait before installing should keep a custom delay value');
-    await page.evaluate(() => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: false, askOnTv: false, autoInstall: true, autoInstallDays: 14 }));
-    if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while daily check is off');
+    // The wait is on Advanced, and only while updates install themselves.
+    const auto = (days, daily = true) => page.evaluate(d => renderUpdate(Object.assign({ ok: true, version: '1.0.0', state: 'current', writable: true, askOnTv: false, autoInstall: true }, d)), { autoInstallDays: days, autoCheck: daily });
+    await auto(3);
+    if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should not be on General');
+    if (!await page.locator('#upd-autoinst-3').isVisible()) fail('General should name the three days');
+    await auto(7);
+    if (await page.locator('#upd-autoinst-3').isVisible() || !await page.locator('#upd-autoinst-own').isVisible()) fail('General still says three days with another wait');
+    await page.evaluate(() => setServerSubView('advanced', false));
+    for (const days of [3, 0, 14]) {
+      await auto(days);
+      if (!await page.locator('#upd-autodelay').isVisible() || await page.locator('#upd-autodelay').inputValue() !== String(days)) fail('Wait before installing should show ' + days);
+    }
+    await auto(14, false);
+    if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while the daily check is off');
     await page.evaluate(() => { setServerSubView('advanced', false); q('srv-touchpad').hidden = false; });
     await page.locator('#ssh-keys .ssh-key').nth(1).waitFor();
     const names = await page.locator('#ssh-keys .ssh-k > div:first-child').allTextContents();

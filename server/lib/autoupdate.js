@@ -23,7 +23,6 @@ var msg = require('./say').msg;
 var DAY_MS = 24 * 3600 * 1000;
 var DEFAULT_DELAY_DAYS = 3;
 var MAX_DELAY_DAYS = 30;
-var DELAY_CHOICES = [0, 1, 2, 3, 5, 7];
 var MIN_AGE_MS = DEFAULT_DELAY_DAYS * DAY_MS;
 // Off this long before anything is installed, so a TV switched straight back on is left alone.
 var OFF_MS = 10 * 60 * 1000;
@@ -228,7 +227,6 @@ module.exports = {
   MIN_AGE_MS: MIN_AGE_MS,
   DEFAULT_DELAY_DAYS: DEFAULT_DELAY_DAYS,
   MAX_DELAY_DAYS: MAX_DELAY_DAYS,
-  DELAY_CHOICES: DELAY_CHOICES,
   isDelayDays: isDelayDays,
   delayDaysFor: delayDaysFor,
   delayDays: delayDays,
