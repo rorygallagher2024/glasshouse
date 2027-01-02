@@ -531,8 +531,18 @@ function testCameraWebRtc(done) {
 // run-start is held and goes out after it, headed by the handler id, the
 // empty frame ends the speech, and the pipeline's events are handed on.
 function testAssistRun(done) {
-  var clientSocket = null, binary = [], run = null, listed = false;
-  var srv = http.createServer(function (req, res) { res.writeHead(404); res.end(''); });
+  var clientSocket = null, binary = [], run = null, listed = false, pipelines = {}, spoken = [];
+  var srv = http.createServer(function (req, res) {
+    var body = '';
+    req.on('data', function (c) { body += c; });
+    req.on('end', function () {
+      spoken.push({ url: req.method + ' ' + req.url, auth: req.headers.authorization, body: body && JSON.parse(body) });
+      if (req.url === '/api/tts_get_url') return res.end(JSON.stringify({ url: 'http://elsewhere.invalid/api/tts_proxy/x.wav', path: '/api/tts_proxy/x.wav' }));
+      if (req.url === '/api/tts_proxy/x.wav') return res.end('RIFF');
+      res.writeHead(404);
+      res.end('');
+    });
+  });
   srv.on('upgrade', function (req, socket) {
     var key = req.headers['sec-websocket-key'];
     var accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
@@ -564,7 +574,7 @@ function testAssistRun(done) {
           socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: [
             { id: 'hue1', identifiers: [['hue', 'lg_tv']] }, { id: 'tv1', identifiers: [['mqtt', 'lg_tv']] }, { id: 'tv2', identifiers: [['mqtt', 'lg_tv_2']] }
           ] }));
-        } else if (m.type === 'assist_pipeline/pipeline/list') socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: {} }));
+        } else if (m.type === 'assist_pipeline/pipeline/list') socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: pipelines }));
         else if (m.type === 'assist_pipeline/run') {
           run = m;
           socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: null }));
@@ -603,10 +613,26 @@ function testAssistRun(done) {
         assert.strictEqual(binary[binary.length - 1].length, 1, 'an empty frame ends the speech');
         assert.deepEqual(events.map(function (e) { return e.type; }), ['run-start', 'stt-end', 'intent-end', 'run-end']);
         console.log('  \u2713 Assist from speech: audio held until run-start, sent headed by the handler id, ended, and the events handed on');
-        haEntity.init({ config: {} });
-        if (clientSocket) clientSocket.destroy();
-        srv.close();
-        done();
+        haEntity.ttsWav('Hello', '', function (none) {
+          assert.deepEqual([none.ok, spoken.length], [false, 0], 'no speech without an assistant that has a voice');
+          pipelines = { preferred_pipeline: 'p2', pipelines: [{ id: 'p1', tts_engine: 'tts.one' }, { id: 'p2', tts_engine: 'tts.two', tts_language: 'en-GB', tts_voice: 'alba' }] };
+          haEntity.ttsWav('Hello', '', function (r1) {
+            assert.ok(r1.ok && r1.body.toString() === 'RIFF', 'the speech comes back');
+            assert.deepEqual(spoken, [
+              { url: 'POST /api/tts_get_url', auth: 'Bearer tok', body: { engine_id: 'tts.two', message: 'Hello', language: 'en-GB',
+                options: { preferred_format: 'wav', preferred_sample_rate: 24000, preferred_sample_channels: 1, preferred_sample_bytes: 2, voice: 'alba' } } },
+              { url: 'GET /api/tts_proxy/x.wav', auth: 'Bearer tok', body: '' }
+            ], 'made by the preferred assistant\'s voice, fetched from the address set here');
+            haEntity.ttsWav('Hello', 'p1', function () {
+              assert.strictEqual(spoken[2].body.engine_id, 'tts.one', 'or the chosen one\'s');
+              console.log('  \u2713 a reply\'s words are spoken by the assistant\'s voice, as a 16-bit WAV');
+              haEntity.init({ config: {} });
+              if (clientSocket) clientSocket.destroy();
+              srv.close();
+              done();
+            });
+          });
+        });
       });
      });
     });

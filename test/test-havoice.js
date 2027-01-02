@@ -544,7 +544,8 @@ step(function (done) {
   var speaker = {
     available: function (cb) { setTimeout(function () { cb(canSpeak); }, 0); },
     play: function (buf, cb) { played.push(buf); cb(''); },
-    stop: function () { stops++; }
+    stop: function () { stops++; },
+    wants: function () { return 'mp3'; }
   };
   ha.ttsAudio = function (rel, cb) { fetched.push(rel); setTimeout(function () { cb({ ok: true, body: new Buffer('mp3') }); }, 0); };
   ha.callService = function () { throw new Error('no Home Assistant speaker is asked'); };
@@ -583,6 +584,49 @@ step(function (done) {
                   });
                 });
               });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step(function (done) {
+  // A TV that plays only a WAV (webOS 4): the pipeline stops at the answer, whose words are then made into one.
+  reset();
+  var played = [], asked = [];
+  var speaker = {
+    available: function (cb) { cb(true); },
+    play: function (buf, cb) { played.push(buf.toString()); cb(''); },
+    stop: function () {},
+    wants: function () { return 'wav'; }
+  };
+  function reply(n, words) { runs[n].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: words } } } } } }); }
+  ha.ttsAudio = function () { throw new Error('no MP3 is fetched'); };
+  ha.ttsWav = function (text, pipeline, cb) { asked.push([text, pipeline]); setTimeout(function () { cb({ ok: true, body: new Buffer(text) }); }, 0); };
+  fs.writeFileSync(path.join(dir, 'havoice.json'), JSON.stringify({ pipeline: 'p2', mediaPlayer: haVoice.THIS_TV }), 'utf8');
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, remoteKeys: onKey, stateDir: dir, tvSpeaker: speaker });
+  haVoice.press(54, function () {
+    assert.strictEqual(runs[0].opts.tts, false, 'no MP3 is made of it as well');
+    reply(0, '[laughs] It is 2 PM.');
+    settle(function () {
+      assert.deepEqual(asked, [['[laughs] It is 2 PM.', 'p2']], 'the words as they are, in the chosen assistant\'s voice');
+      assert.strictEqual(last().reply, 'It is 2 PM.');
+      assert.deepEqual(played, ['[laughs] It is 2 PM.'], 'and played on the TV');
+      haVoice.press(55, function () {
+        reply(1, 'Okay.');
+        haVoice.press(56, function () {
+          settle(function () {
+            assert.strictEqual(played.length, 1, 'a reply ready after the next press is left unspoken');
+            reply(2, '');
+            settle(function () {
+              assert.strictEqual(asked.length, 2, 'an answer with no words asks for no speech');
+              delete ha.ttsAudio;
+              delete ha.ttsWav;
+              fs.unlinkSync(path.join(dir, 'havoice.json'));
+              console.log('  \u2713 a TV that plays only a WAV has the reply made into one');
+              done();
             });
           });
         });

@@ -1,14 +1,16 @@
 'use strict';
 /*
  * The TV's own sound, for Home Assistant voice's spoken reply (lib/havoice):
- * an MP3 from Home Assistant's text-to-speech, played with mpg123 on
- * PulseAudio's ptts sink, the one LG's own spoken guidance uses. That sink has
+ * an MP3 from Home Assistant's text-to-speech, played with mpg123, or a WAV
+ * played with paplay where the TV has no mpg123 (webOS 4), on PulseAudio's
+ * ptts sink, the one LG's own spoken guidance uses. That sink has
  * its own output, so the reply plays over whatever is showing, and LG lowers
  * the programme's sound under it a little (a QNED85, webOS 11.2, sound out
  * over HDMI ARC). It follows the TV's volume.
- * lib/chime plays its sounds here too, in FLAC with paplay: an OLED65B8SLC
- * (webOS 4.4.3) has no mpg123, and paplay comes with pactl.
- * 16-bit only: paplay plays a 24-bit FLAC as white noise, there and on 9.2.2.
+ * lib/chime plays its sounds here too, in FLAC with paplay, which comes with
+ * pactl.
+ * 16-bit only: paplay plays a 24-bit file as white noise, on an OLED65B8SLC
+ * (webOS 4.4.3) and on 9.2.2.
  * Strict ES5 for Node 0.12.2 on webOS 4.
  */
 var fs = require('fs');
@@ -18,7 +20,7 @@ var MPG123 = '/usr/bin/mpg123';
 var PAPLAY = '/usr/bin/paplay';
 var PACTL = '/usr/bin/pactl';
 var SINK = 'ptts';
-var CLIP = '/tmp/glasshouse-reply.mp3';
+var CLIP = '/tmp/glasshouse-reply';
 // A reply is a sentence or two; the limit only stops one that never ends.
 var MAX_PLAY_MS = 60000;
 
@@ -44,9 +46,22 @@ function init(opts) {
   asking = [];
 }
 
-// cb(true) where the TV can play a reply, an MP3.
+// cb(true) where the TV can play a reply, in the format wants() names.
 function available(cb) {
-  hasSink(function (yes) { cb(yes && fs.existsSync(mpg123Bin)); });
+  hasSink(function (yes) { cb(yes && (fs.existsSync(mpg123Bin) || fs.existsSync(paplayBin))); });
+}
+
+// What play takes: 'mp3', as Home Assistant makes a reply, or 'wav' on a TV with no mpg123.
+function wants() { return fs.existsSync(mpg123Bin) ? 'mp3' : 'wav'; }
+
+/*
+ * Whether a file is a WAV of 16-bit PCM, by its fmt chunk. Its sizes are not
+ * looked at: Home Assistant streams the file and leaves them at 0xFFFFFFFF,
+ * which paplay takes as well.
+ */
+function isWav16(b) {
+  if (b.length < 44 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 16) !== 'WAVEfmt ') return false;
+  return b.readUInt16LE(20) === 1 && b.readUInt16LE(34) === 16;
 }
 
 // cb(true) where it can play one of Glasshouse's own sounds.
@@ -94,12 +109,14 @@ function run(bin, args, cb) {
   });
 }
 
-// Plays an MP3 (a Buffer), from a file removed once it has ended.
-function play(mp3, cb) {
+// Plays a reply (a Buffer, in the format wants() names), from a file removed once it has ended.
+function play(clip, cb) {
   cb = cb || function () {};
   stop();
-  try { fs.writeFileSync(clipFile, mp3); } catch (e) { return cb(e.message); }
-  run(mpg123Bin, ['-q', '-o', 'pulse', '-a', SINK, clipFile], function (err, last) {
+  var wav = wants() === 'wav';
+  if (wav && !isWav16(clip)) return cb('not a 16-bit WAV');
+  try { fs.writeFileSync(clipFile, clip); } catch (e) { return cb(e.message); }
+  run(wav ? paplayBin : mpg123Bin, wav ? ['--device=' + SINK, clipFile] : ['-q', '-o', 'pulse', '-a', SINK, clipFile], function (err, last) {
     // A newer reply has written its own over it.
     if (last) {
       try { fs.unlinkSync(clipFile); } catch (e) { /* gone already */ }
@@ -123,6 +140,7 @@ module.exports = {
   init: init,
   available: available,
   soundAvailable: soundAvailable,
+  wants: wants,
   play: play,
   playSound: playSound,
   stop: stop,

@@ -1,7 +1,7 @@
 'use strict';
 // The TV's own sound (lib/tvspeaker): offered where mpg123 and PulseAudio's
 // ptts sink are there, a reply played with mpg123 on that sink, and stopped.
-// Glasshouse's own sounds play with paplay, also where mpg123 is missing (webOS 4).
+// Glasshouse's own sounds play with paplay, and replies too where mpg123 is missing (webOS 4).
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -132,20 +132,56 @@ step(function (done) {
   pending[0].cb(null, '', '');
 });
 
+// A WAV as Home Assistant streams it, its sizes left at their most.
+function wav(format, bits) {
+  var b = new Buffer(60);
+  b.fill(0);
+  b.write('RIFF', 0, 'ascii');
+  b.writeUInt32LE(0xFFFFFFFF, 4);
+  b.write('WAVEfmt ', 8, 'ascii');
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(format, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(24000, 24);
+  b.writeUInt16LE(bits, 34);
+  b.write('data', 36, 'ascii');
+  b.writeUInt32LE(0xFFFFFFFF, 40);
+  return b;
+}
+
 step(function (done) {
-  // webOS 4 has no mpg123: Glasshouse's sounds play there, a reply does not.
+  assert.strictEqual(tvSpeaker.wants(), 'mp3', 'an MP3 where the TV has mpg123');
+  fs.unlinkSync(mpg123);
+  assert.strictEqual(tvSpeaker.wants(), 'wav', 'a WAV where it has not');
+  var refused = [];
+  [wav(1, 24), wav(3, 32), new Buffer('ID3 an MP3'), new Buffer(0)].forEach(function (b) { tvSpeaker.play(b, function (err) { refused.push(err); }); });
+  assert.deepEqual(refused, [1, 2, 3, 4].map(function () { return 'not a 16-bit WAV'; }), 'paplay would make white noise of a 24-bit one');
+  assert.strictEqual(calls.length, 0);
+  tvSpeaker.play(wav(1, 16), function (err) {
+    assert.strictEqual(err, '');
+    assert.ok(!fs.existsSync(clip), 'and its file deleted');
+    fs.writeFileSync(mpg123, '');
+    console.log('  \u2713 without mpg123 a reply is a 16-bit WAV, played with paplay');
+    done();
+  });
+  assert.deepEqual(calls[0], { file: paplay, args: ['--device=ptts', clip] });
+  pending[0].cb(null, '', '');
+});
+
+step(function (done) {
+  // webOS 4 has no mpg123: paplay plays both there.
   sinks = '9\tptts\tmodule-alsa-sink.c\ts16le 2ch 44100Hz\tSUSPENDED\n';
   fs.unlinkSync(mpg123);
   tvSpeaker.soundAvailable(function (neither) {
-    assert.strictEqual(neither, false, 'nothing plays without paplay');
+    assert.strictEqual(neither, false, 'nothing plays without either');
     fs.writeFileSync(paplay, '');
     tvSpeaker.soundAvailable(function (sound) {
       tvSpeaker.available(function (reply) {
-        assert.deepEqual([sound, reply], [true, false], 'sounds, but no replies');
+        assert.deepEqual([sound, reply], [true, true], 'sounds and replies');
         assert.strictEqual(calls.length, 1, 'PulseAudio is asked once for both');
         fs.unlinkSync(paplay);
         fs.writeFileSync(mpg123, '');
-        console.log('  \u2713 without mpg123, Glasshouse\'s own sounds still play');
+        console.log('  \u2713 without mpg123, Glasshouse\'s own sounds and replies play with paplay');
         done();
       });
     });
