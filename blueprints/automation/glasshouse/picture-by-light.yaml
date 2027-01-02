@@ -28,7 +28,10 @@ blueprint:
               domain: select
     light_sensor:
       name: Light sensor
-      description: A sensor in the room that measures light in lux.
+      description: >-
+        A sensor in the room that measures light in lux. Look at its history
+        before setting the levels below, as sensors differ: one may read 10 lx
+        in daylight where another reads 300.
       selector:
         entity:
           filter:
