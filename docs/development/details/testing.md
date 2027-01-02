@@ -663,6 +663,10 @@ that a paired soundbar stays ahead of both.
 
 `test-settingsbar.js` also covers the Bluetooth page: offered under Sound output only while that is Bluetooth, nothing asked of the Bluetooth service until it opens, and an unreadable list. The browser check follows a device that connects, one that is switched off, and one found by a scan and paired. Another chooses Bluetooth with no device connected, where the panel keeps the choice and offers the page. `test-settingsbar.js` and `test-sound-output.js` check that the TV is then not asked to change, and `test-btaudio.js` how a connected device is told.
 
+`test-receivercontrol.js` checks immediate feedback, replaced repeats and
+settled corrections. `test-levelbar.js` checks that a pending reversal survives
+a slow write and clears on mute, output loss or a quiet update.
+
 The volume dial browser check covers half steps and rounding. `test-levelbar.js` checks that the TV receives the half step even when muted.
 
 `test-levelbar.js` also checks that the Dial, Slim bar and Glass pill follow LG's WOW Orchestra flag, hide the badge when LG hides the level and use the selected look's background for the badge. It checks dial sizing at 1280, 1366 and 1920 pixels wide and the arc from empty to full. It and `test-barspinner.js` check that the level bar and loading ring use native Qt Quick items without a separate Canvas scale, and `test-barspinner.js` checks that the rotating loading ring uses no `clip: true` items.

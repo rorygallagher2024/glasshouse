@@ -51,7 +51,8 @@ int filter_event(struct filter *f, const struct ev *e, uint64_t now) {
     /* The Magic Remote can fill the receiver's command queue seconds ahead
      * of release. Pace only repeats, never a new press or a paired soundbar. */
     if (f->mute) {
-      if (e->value == 2 && now < f->next_repeat) return DROP;
+      if (e->value == 2 && e->code == f->repeat_key && now < f->next_repeat) return DROP;
+      f->repeat_key = e->code;
       f->next_repeat = e->value == 2 ? now + 160 : 0;
     }
     return e->code == VOL_UP_KEY ? VOL_UP : VOL_DOWN;

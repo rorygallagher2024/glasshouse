@@ -96,6 +96,7 @@ function start(opts) {
   var target = profile;
   var s = session = { target: target, seen: false, sub: null, timer: null, cancel: null, progress: null, keys: null, writing: false, press: press, checkMute: checkMute };
   var previous = null, pending = false, again = false, last = null, known = false, missed = 0;
+  var projected = null;
   var lastPress = 0, sampled = 0, confirm = false;
   function cancelProgress() {
     if (s.progress) s.progress();
@@ -103,13 +104,26 @@ function start(opts) {
   }
   function lost(readMiss) {
     cancelProgress();
-    last = null;
+    last = projected = null;
     if (s.keys) s.keys.stop();
     s.keys = null;
     opts.onLevel({ level: -1, gone: !readMiss || !known || ++missed > 1 });
   }
   var pairedStep = false;
+  // A pair of half steps changes MasterVolume by one. Only count commands
+  // that leave the relay queue, since another repeat can replace a waiting one.
+  function preview(dir) {
+    if (!dir || !last || last.muted || target.steps !== 2 ||
+        target.xml.volume !== 'MasterVolume' || target.xml.offset !== 80) {
+      projected = null;
+      return;
+    }
+    var base = projected === null ? last.level : projected;
+    projected = Math.max(0, Math.min(100, base + dir));
+    opts.onLevel({ level: projected, muted: false, quiet: false });
+  }
   function send(dir, done) {
+    preview(dir);
     pairedStep = !!dir && target.steps === 2;
     function write(name, complete) {
       if (session !== s || !controllable()) return done(false);
@@ -164,7 +178,7 @@ function start(opts) {
     confirm = !!(dir && (repeating || target.steps === 2));
     s.writing = true;
     s.keys.key(dir);
-    if (repeating && s.keys) showProgress(now);
+    if (projected === null && repeating && s.keys) showProgress(now);
   }
   function schedule(ms, settling) {
     s.timer = setTimeout(function () { s.timer = null; query(settling); }, ms);
@@ -197,6 +211,20 @@ function start(opts) {
           // on the CX. A changed but partial level escapes the unchanged-level retry.
           schedule(pairedStep ? 260 : 90, false);
         }, function () { s.writing = false; lost(); });
+      }
+      if (projected !== null) {
+        // The first read can still be half a step behind. Only correct a
+        // settled mismatch, or mute, without redrawing an identical level.
+        if (!settling && !result.muted) {
+          if (!s.timer) schedule(400, true);
+          return;
+        }
+        var match = projected === result.level && !result.muted;
+        projected = null;
+        confirm = false;
+        last = result;
+        if (!match) opts.onLevel(result);
+        return;
       }
       // A fast hold can still be half a step behind at 260 ms. Check once
       // after the burst, without extending the bar for an identical result.

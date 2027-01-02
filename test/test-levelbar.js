@@ -281,6 +281,28 @@ step('the bar is drawn once for each level and no app is opened', function (done
   done();
 });
 
+step('a slow speaker write preserves one reversal without queuing a hold', function (done) {
+  function run(levels, expected) {
+    var seen = [], pending = [];
+    levelBar.init({ luna: function (uri, payload, cb) {
+      assert.strictEqual(pending.length, 0);
+      seen.push(payload.configs[levelBar.SPEAKER_KEY].level);
+      pending.push(cb);
+    } });
+    levels.forEach(function (v) { levelBar.setSpeakerVolume.apply(null, v); });
+    while (pending.length) pending.shift()({ returnValue: true });
+    assert.deepEqual(seen, expected);
+  }
+  run([[11], [10], [11]], [11, 10, 11]);
+  run([[11], [11.5], [12], [11.5], [11]], [11, 12, 11]);
+  run([[11], [10], [11], [12], [11]], [11, 12, 11]);
+  run([[11], [10], [11], [-1]], [11, -1]);
+  run([[11], [10], [11], [9, null, true]], [11, 9]);
+  run([[11], [10], [11], [8, null, false, true]], [11, 8]);
+  levelBar.init({});
+  done();
+});
+
 step('a speaker level is written to configd one at a time, only the latest waiting, and a non-number is refused', function (done) {
   var writes = [], answers = [];
   levelBar.init({ luna: function (uri, payload, cb) {

@@ -102,6 +102,43 @@ function level(value, muted) {
 function output(name) { handlers.output.message({ settings: { soundOutput: name } }); }
 function initial() { handlers.audio.message({ volumeStatus: { soundOutput: 'external_arc' } }); }
 
+function pairedPreview() {
+  var seen = [];
+  var xml = { port: source.port, path: source.path, volume: 'MasterVolume', mute: 'Mute', value: 'v', offset: 80 };
+  function report(db) {
+    answer(source.path, '<MasterVolume><v>' + db + '</v></MasterVolume><Mute><v>off</v></Mute>');
+  }
+  receiver.configure({ id: 'amp', ip: params.receiverAddress, xml: xml, control: commands, steps: 2 }, Sub, function () { return true; });
+  receiver.start({ onLevel: function (v) { seen.push(v.level); } });
+  initial();
+  report(-42.5);
+  var press = receiver.controller();
+  press(-1);
+  assert.deepEqual(seen, [37.5, 36.5], 'whole step before the first reply');
+  press(-1);
+  press(1);
+  answer(commands.volumeDown);
+  answer(commands.volumeDown);
+  assert.deepEqual(seen, [37.5, 36.5, 37.5], 'only the queued reversal was sent');
+  answer(commands.volumeUp);
+  answer(commands.volumeUp);
+  settle(260);
+  report(-43);
+  assert.strictEqual(seen.length, 3, 'ignores the partial read');
+  settle(400);
+  report(-42.5);
+  assert.strictEqual(seen.length, 3, 'confirmation leaves the bar alone');
+  press(1);
+  answer(commands.volumeUp);
+  answer(commands.volumeUp);
+  settle(260);
+  report(-42);
+  settle(400);
+  report(-42);
+  assert.deepEqual(seen.slice(-2), [38.5, 38], 'corrects a settled mismatch');
+  receiver.stop();
+}
+
 var root = path.join(os.tmpdir(), 'tvweb-receiver-' + process.pid);
 var base = path.join(root, 'addons');
 var dir = path.join(base, 'amp');
@@ -111,6 +148,7 @@ var params = { receiverAddress: '192.168.88.22', receiverEnabled: true };
 function save(settings) {
   addons.setSettings('amp', settings, function (r) { assert.ok(r.ok); });
 }
+pairedPreview();
 fs.mkdirSync(root);
 fs.mkdirSync(base);
 fs.mkdirSync(dir);

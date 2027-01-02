@@ -68,7 +68,9 @@ int main(void) {
   expect(filter_event(&f, &e, 50), DROP, "a fast repeat is not sent or queued");
   expect(filter_event(&f, &e, 159), DROP, "wait for the receiver");
   expect(filter_event(&f, &e, 160), VOL_UP, "the next held step");
-  e = key(VOL_UP_KEY, 0); expect(filter_event(&f, &e, 161), DROP, "its release is dropped");
+  e = key(VOL_DOWN_KEY, 2); expect(filter_event(&f, &e, 161), VOL_DOWN, "reverse repeat does not wait");
+  expect(filter_event(&f, &e, 162), DROP, "same direction is still paced");
+  e = key(VOL_UP_KEY, 0); expect(filter_event(&f, &e, 163), DROP, "its release is dropped");
   e = key(VOL_UP_KEY, 1); expect(filter_event(&f, &e, 170), VOL_UP, "a new press never waits for a repeat");
   f.mute = 0;
   e = key(VOL_UP_KEY, 2);
