@@ -47,7 +47,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | Feature | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [IPTV and internet radio](dashboard/iptv/index.md) | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
-| [The TV's own channels in the guide](dashboard/iptv/index.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ➖ |
+| [The TV's own channels in the guide](dashboard/iptv/index.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
 
 * **IPTV on webOS 2:** most channels and stations play. A radio station that isn't an HLS stream may not, where its server refuses the TV's old encryption.
 
