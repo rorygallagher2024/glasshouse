@@ -3451,7 +3451,8 @@ button.log-row:focus-visible{outline-offset:-2px}
 #pic-diffs:not([hidden])+#pic-groups{margin-top:32px}
 #picpane[data-pic-view="settings"] [data-pic-sub]:not([data-pic-sub="settings"]),
 #picpane[data-pic-view="profiles"] [data-pic-sub]:not([data-pic-sub="profiles"]),
-#picpane[data-pic-view="advanced"] [data-pic-sub]:not([data-pic-sub="advanced"],#pic-now){display:none !important}
+#picpane[data-pic-view="advanced"] [data-pic-sub]:not([data-pic-sub="advanced"],#pic-now),
+#picpane[data-pic-view="cards"] [data-pic-sub]:not([data-pic-sub="cards"]){display:none !important}
 #pic-advanced>.pic-sec:first-child{margin-top:0}
 @media(max-width:1040px){
   .pic-now{flex-wrap:wrap;gap:16px 24px}

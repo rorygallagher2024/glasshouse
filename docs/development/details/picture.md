@@ -10,13 +10,14 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 ## Overview
 
 The Picture tab gathers LG's picture settings in one place, grouped as LG's own
-Picture menu groups them. On the web dashboard it has three views: **Settings**
+Picture menu groups them. On the web dashboard it has four views: **Settings**
 (brightness, colour, clarity, motion and aspect ratio, with Reset and Export),
-**Profiles**, and **Advanced** (white balance, colour management and test cards,
-always open). The mode and input on screen head Settings and Advanced, since both
-change that mode. Advanced is left out when the TV offers neither section, and
-Profiles when there is nothing to list and changes are not allowed.
-`?tab=picture&open=profiles` or `open=advanced` opens one. The TV app has the
+**Profiles**, **Advanced** (white balance and colour management, always open) and
+**Test cards**. The mode and input on screen head Settings and Advanced, since both
+change that mode. Advanced is left out when the TV offers neither section,
+Profiles when there is nothing to list and changes are not allowed, and Test cards
+when changes are not allowed. `?tab=picture&open=profiles`, `open=advanced` or
+`open=cards` opens one. The TV app has the
 same settings in one list.
 
 Each TV shows only what its own menu offers: a setting the TV does not
