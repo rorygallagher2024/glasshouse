@@ -3058,15 +3058,22 @@ async function visitTestCard(browser, base, problems) {
  * what is measured is from its left edge to the far side of its control.
  */
 async function visitLabelGaps(browser, base, problems) {
+  // Three pages at once, each with a third of the tabs.
+  const rows = await Promise.all([0, 1, 2].map(part => measureLabelGaps(browser, base, problems, part)));
+  const all = rows.reduce((a, b) => a + b, 0);
+  if (all < 30) problems.push('Labels and controls: only ' + all + ' rows were measured');
+}
+
+async function measureLabelGaps(browser, base, problems, part) {
   const page = await browser.newPage({ viewport: { width: 1680, height: 1000 } });
+  let rows = 0;
   page.on('pageerror', e => problems.push('Labels and controls: ' + e.message));
   try {
     await page.goto(base + '/?tab=appearance');
     await page.waitForSelector('#appearancepane .prot-row');
     const tabs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[role="tab"][data-tab]')].map(b => b.dataset.tab))]);
     if (tabs.length < 15) problems.push('Labels and controls: only ' + tabs.length + ' tabs were found');
-    let rows = 0;
-    for (const tab of tabs) {
+    for (const tab of tabs.filter((name, at) => at % 3 === part)) {
       await page.evaluate(name => document.querySelector(`[role="tab"][data-tab="${name}"]`).click(), tab);
       await page.waitForTimeout(250);
       const views = await page.evaluate(() => [...document.querySelectorAll('#panels .subtab')].filter(b => b.offsetParent).length);
@@ -3075,9 +3082,9 @@ async function visitLabelGaps(browser, base, problems) {
           const view = [...document.querySelectorAll('#panels .subtab')].filter(b => b.offsetParent)[at];
           if (view) view.click();
           document.querySelectorAll('#panels details').forEach(d => { d.open = true; });
-          // The tab has loaded once the rows showing are the same for half a second.
+          // The tab has loaded once the rows showing have been the same for a moment.
           const shown = () => [...document.querySelectorAll('#panels .prot-row,#panels .pv-row')].filter(r => r.offsetParent).length;
-          for (let same = 0, was = -1, tries = 0; same < 5 && tries < 40; tries++) {
+          for (let same = 0, was = -1, tries = 0; same < 4 && tries < 40; tries++) {
             const now = shown();
             same = now === was ? same + 1 : 0;
             was = now;
@@ -3091,10 +3098,10 @@ async function visitLabelGaps(browser, base, problems) {
         found.far.forEach(what => problems.push('Labels and controls: on ' + tab + ', the control is far from its label: ' + what));
       }
     }
-    if (rows < 30) problems.push('Labels and controls: only ' + rows + ' rows were measured');
   } finally {
     await page.close();
   }
+  return rows;
 }
 
 async function visitPictureCards(browser, base, problems) {
