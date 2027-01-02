@@ -6069,6 +6069,15 @@ async function visitHomeOrder(browser, base, problems) {
     const appCards = page.locator('#home-rows .home-row[data-kind="app"] .home-tile[data-home-app]');
     const cardCount = await appCards.count();
     if (cardCount !== 3) problems.push('Home order: the Apps row showed ' + cardCount + ' cards with a grip');
+    // A card stacks its name over its buttons, so a width meant for the name must not become height.
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const spare = await appCards.first().evaluate(e => {
+        const name = e.querySelector('.prot-main');
+        return e.offsetHeight ? Math.round(name.getBoundingClientRect().bottom - Math.max(...[...name.children].map(c => c.getBoundingClientRect().bottom))) : -1;
+      });
+      if (spare < 0 || spare > 16) problems.push('Home order: a card has ' + spare + ' pixels spare under its name at ' + width + ' pixels wide');
+    }
     const dropBox = await appCards.nth(1).boundingBox();
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
     await appCards.nth(0).locator('.drag-grip').dragTo(appCards.nth(1), { targetPosition: { x: dropBox.width - 12, y: 20 } });
