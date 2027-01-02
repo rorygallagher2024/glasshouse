@@ -5659,6 +5659,7 @@
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Ler o volume de um receiver no endereço informado"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Enviar comandos de volume e mudo ao receiver pela rede local"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} solicita permissão para:\n\n{list}\n\nO acesso ao receiver continua mesmo com o complemento fechado. Instalar?"},
+  "addons.perm.inputTiles": {"from": "Add virtual input tiles to Home and the Input Bar", "text": "Adicionar blocos de entrada virtuais ao Início e à barra de entradas"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Executar em segundo plano e ver qual aplicativo ou entrada está selecionado"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Receber mensagens do Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Informe também o token ao mudar o endereço do Home Assistant."},

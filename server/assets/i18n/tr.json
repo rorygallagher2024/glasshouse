@@ -5761,6 +5761,7 @@
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Girdiğiniz adresteki alıcının ses düzeyini oku"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Yerel ağ üzerinden alıcıya ses düzeyi ve sessize alma komutları gönderme"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} şu izinleri istiyor:\n\n{list}\n\nEklenti kapalıyken bile alıcıya erişim devam eder. Eklenti yüklensin mi?"},
+  "addons.perm.inputTiles": {"from": "Add virtual input tiles to Home and the Input Bar", "text": "Ana Ekrana ve Giriş Çubuğuna sanal giriş kutucukları ekleme"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Arka planda çalışıp hangi uygulamanın veya girişin seçildiğini görme"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Home Assistant'tan mesaj alma"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Home Assistant adresini değiştirirken belirteci de girin."},

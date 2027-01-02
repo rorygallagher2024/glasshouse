@@ -5653,6 +5653,7 @@
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Đọc âm lượng của bộ thu tại địa chỉ bạn nhập"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Gửi lệnh điều chỉnh âm lượng và tắt tiếng đến bộ thu qua mạng nội bộ"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} yêu cầu quyền:\n\n{list}\n\nQuyền truy cập bộ thu vẫn có hiệu lực ngay cả khi đóng tiện ích. Cài đặt tiện ích?"},
+  "addons.perm.inputTiles": {"from": "Add virtual input tiles to Home and the Input Bar", "text": "Thêm ô đầu vào ảo vào Màn hình chính và thanh đầu vào"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Chạy trong nền và xem ứng dụng hoặc đầu vào nào đang được chọn"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Nhận tin nhắn từ Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Hãy nhập cả token khi bạn đổi địa chỉ Home Assistant."},

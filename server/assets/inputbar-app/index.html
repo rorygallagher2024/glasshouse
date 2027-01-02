@@ -293,6 +293,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
   }
   function launchInput(d, cb) {
+    if (d.kind === 'addon') {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', BASE + '/api/home/open', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = function () {
+        var r = null;
+        try { r = JSON.parse(xhr.responseText); } catch (e) {}
+        cb(r && r.ok ? { returnValue: true } : { returnValue: false });
+      };
+      xhr.onerror = function () { cb({ returnValue: false }); };
+      xhr.send(JSON.stringify({ kind: 'dev', id: d.id }));
+      return;
+    }
     if (d.kind === 'airplay') {
       return callService('luna://airplay.service/showAirplayPage', {}, function (r) {
         if (r && r.returnValue) return cb();

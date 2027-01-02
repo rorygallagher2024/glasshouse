@@ -5659,6 +5659,7 @@
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Lire le volume d’un ampli à l’adresse saisie"},
  "addons.perm.receiverControl": {"from": "Send volume and mute commands to your receiver over the local network", "text": "Envoyer des commandes de volume et de sourdine à l’ampli via le réseau local"},
  "addons.permConfirmReceiver": {"from": "{name} asks to:\n\n{list}\n\nReceiver access continues even when the add-on is closed. Install it?", "text": "{name} demande les autorisations suivantes:\n\n{list}\n\nL’accès à l’ampli continue même lorsque l’extension est fermée. L’installer ?"},
+  "addons.perm.inputTiles": {"from": "Add virtual input tiles to Home and the Input Bar", "text": "Ajouter des vignettes d’entrée virtuelles à l’accueil et à la barre d’entrées"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Fonctionner en arrière-plan et voir quelle application ou entrée est sélectionnée"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Recevoir des messages de Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Saisissez aussi le jeton lorsque vous modifiez l'adresse de Home Assistant."},

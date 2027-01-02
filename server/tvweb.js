@@ -2445,6 +2445,7 @@ function startGlasshouseHome() {
   // A feed is stopped at its size limit as it downloads, not after (lib/fetch).
   news.init({ fetchFile: function (url, file, cb) { return fetchLib.fetchLimited(url, file, news.FEED_MAX_BYTES, cb); } });
   glasshouseHome.init({
+    addons: addons,
     pageBrowser: function () { return browsers.chosen(CONFIG); },
     beforeLaunch: appVpn.beforeLaunch,
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.

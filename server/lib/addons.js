@@ -27,11 +27,12 @@ var settingfields = require('./settingfields');
 var power = require('./power');
 
 // The add-on API this Glasshouse serves (docs/development/addon-api.json).
-var API_LEVEL = 4;
+var API_LEVEL = 5;
 var APP_PREFIX = 'com.tvweb.addon.';
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var ACTION_RE = /^[a-z][a-z0-9-]{0,31}$/;
 var MAX_ACTIONS = 10;
+var MAX_INPUT_TILES = 16;
 
 /*
  * What an add-on can ask for beyond the open API. Each is named in its
@@ -45,9 +46,10 @@ var MAX_ACTIONS = 10;
  *   receiverControl  send the remote's volume and mute keys to that receiver
  *   powerChanges   run in the background on standby or wake
  *   sourceChanges  run in the background on a change of app or input
+ *   inputTiles     add virtual input tiles to Home and the Input Bar
  *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'powerChanges', 'receiverVolume', 'receiverControl'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'powerChanges', 'inputTiles', 'receiverVolume', 'receiverControl'];
 var receiverChanged = null;
 var receiverSaved = null;
 
@@ -164,6 +166,9 @@ function parseManifest(text) {
       if ((p === 'sourceChanges' || p === 'powerChanges') && api < 4) {
         return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
       }
+      if (p === 'inputTiles' && api < 5) {
+        return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
+      }
       if (PERMISSIONS.indexOf(p) === -1) {
         return { error: msg('srv.addons.newerApi', 'This add-on needs a newer version of Glasshouse.') };
       }
@@ -172,6 +177,27 @@ function parseManifest(text) {
     permissions.sort();
   }
   var manifest = { api: api, settings: settingfields.fields(raw.settings), actions: actions, permissions: permissions };
+  if (permissions.indexOf('inputTiles') !== -1) {
+    if (!Array.isArray(raw.inputTiles) || !raw.inputTiles.length || raw.inputTiles.length > MAX_INPUT_TILES) {
+      return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+    }
+    var inputTiles = [], seenTiles = {};
+    for (var t = 0; t < raw.inputTiles.length; t++) {
+      var tile = raw.inputTiles[t];
+      if (!tile || typeof tile !== 'object' || typeof tile.id !== 'string' || !ACTION_RE.test(tile.id) || seenTiles[tile.id]) {
+        return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+      }
+      var tileName = settingfields.text(tile.name, 60, true);
+      if (!tileName) return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+      var hdmi = tile.hdmi === undefined || tile.hdmi === null || tile.hdmi === 0 ? null : tile.hdmi;
+      if (hdmi !== null && (typeof hdmi !== 'number' || hdmi !== Math.floor(hdmi) || hdmi < 1 || hdmi > 4)) {
+        return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
+      }
+      seenTiles[tile.id] = true;
+      inputTiles.push({ id: tile.id, name: tileName, hdmi: hdmi });
+    }
+    manifest.inputTiles = inputTiles;
+  }
   if (permissions.indexOf('receiverVolume') !== -1) {
     if (!require('./receiverlevel').valid(raw.volumeSource)) return { error: msg('srv.addons.badManifest', "The add-on's addon.json could not be read.") };
     manifest.volumeSource = raw.volumeSource;
@@ -366,6 +392,38 @@ function sourceChanged(app, hdmi) {
 
 function powerChanged(change) {
   background('powerChanges', { powerChange: change });
+}
+
+function inputTiles() {
+  var installed = installedMap(), out = [];
+  Object.keys(installed).sort().forEach(function (id) {
+    var manifest = installed[id].manifest;
+    if (!manifest || !(manifest.api >= 5 && manifest.api <= API_LEVEL) || !Array.isArray(manifest.permissions) ||
+        manifest.permissions.indexOf('inputTiles') === -1 || !Array.isArray(manifest.inputTiles) || revokedFn(id)) return;
+    manifest.inputTiles.forEach(function (tile) {
+      out.push({
+        id: 'addon:' + id + ':' + tile.id,
+        addonId: id,
+        tileId: tile.id,
+        name: typeof tile.name === 'string' ? tile.name : (tile.name && tile.name.en) || '',
+        hdmi: tile.hdmi || null
+      });
+    });
+  });
+  return out;
+}
+
+function inputTileSelected(addonId, tileId, hdmi) {
+  if (busy || !lunaFn || !validId(addonId) || revokedFn(addonId)) return;
+  var meta = readMetaOf(addonId);
+  var manifest = meta && meta.manifest;
+  if (!manifest || !(manifest.api >= 5 && manifest.api <= API_LEVEL) || !Array.isArray(manifest.permissions) ||
+      manifest.permissions.indexOf('inputTiles') === -1) return;
+  lunaFn('com.webos.applicationManager/launch', {
+    id: appId(addonId),
+    preload: 'full',
+    params: { inputTile: { id: tileId, hdmi: hdmi || null } }
+  }, function () {});
 }
 
 // What the dashboard and the add-on API show of one installed add-on.
@@ -597,6 +655,8 @@ module.exports = {
   allowed: allowed,
   sourceChanged: sourceChanged,
   powerChanged: powerChanged,
+  inputTiles: inputTiles,
+  inputTileSelected: inputTileSelected,
   receive: receive,
   readMessages: readMessages,
   appId: appId,
