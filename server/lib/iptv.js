@@ -320,6 +320,7 @@ function loadState(tunerReady) {
   if (c && c.tuner === false) config.tuner = false;
   if (c && c.tunerHere === true) config.tunerHere = true;
   if (c && c.tunerLogos === true) config.tunerLogos = true;
+  if (c && typeof c.tunerPictureSec === 'number' && c.tunerPictureSec >= 3 && c.tunerPictureSec <= 60) config.tunerPictureSec = Math.floor(c.tunerPictureSec);
   if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
   if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
@@ -432,9 +433,19 @@ function tunerChanged() {
   changed();
 }
 
+var TUNER_PICTURE_DEFAULT_SEC = 20;
+var TUNER_PICTURE_MIN_SEC = 3;
+var TUNER_PICTURE_MAX_SEC = 60;
+
+function tunerPictureSec() {
+  var v = config && config.tunerPictureSec;
+  return (typeof v === 'number' && v >= TUNER_PICTURE_MIN_SEC && v <= TUNER_PICTURE_MAX_SEC) ? Math.floor(v) : TUNER_PICTURE_DEFAULT_SEC;
+}
+
 function tunerStatus() {
   var out = tuner.status();
   out.playsHere = config.tunerHere === true;
+  out.pictureTimeout = tunerPictureSec();
   out.logos = iptvLogos.status();
   // How many the TV has no logo for, and how many of those have none still.
   var bare = tuner.withoutLogo();
@@ -473,10 +484,27 @@ function setTunerHere(here, cb) {
   cb({ ok: true, tuner: tunerStatus() });
 }
 
+// How long Glasshouse waits for a tuner channel's picture before handing over to LG's Live TV.
+function setTunerPictureTimeout(sec, cb) {
+  var n = typeof sec === 'number' ? Math.floor(sec) : parseInt(sec, 10);
+  if (!isFinite(n) || n < TUNER_PICTURE_MIN_SEC || n > TUNER_PICTURE_MAX_SEC) {
+    return cb({ ok: false, error: 'pictureTimeout' });
+  }
+  var was = config.tunerPictureSec;
+  if (n === TUNER_PICTURE_DEFAULT_SEC) delete config.tunerPictureSec; else config.tunerPictureSec = n;
+  try { saveConfig(); } catch (e) {
+    if (typeof was === 'number') config.tunerPictureSec = was; else delete config.tunerPictureSec;
+    return cb({ ok: false, error: 'save' });
+  }
+  changed();
+  cb({ ok: true, tuner: tunerStatus() });
+}
+
 // The switch on the IPTV tab: { on }.
 function setTuner(body, cb) {
   if (body && typeof body.playsHere === 'boolean') return setTunerHere(body.playsHere, cb);
   if (body && typeof body.logos === 'boolean') return setTunerLogos(body.logos, cb);
+  if (body && body.pictureTimeout !== undefined) return setTunerPictureTimeout(body.pictureTimeout, cb);
   if (!body || typeof body.on !== 'boolean') return cb({ ok: false, error: 'on' });
   var was = config.tuner;
   if (body.on) delete config.tuner; else config.tuner = false;
@@ -528,7 +556,10 @@ function tuneHere(body, cb) {
   var key = String((body && body.key) || ''), no = tunerRefusal(key, body && body.token);
   if (no) return cb({ ok: false, error: no });
   if (body.full === true) playing = tuner.ID + ':' + key;
-  tuner.tune(key, String(body.media || ''), cb);
+  tuner.tune(key, String(body.media || ''), function (r) {
+    if (r && r.ok) r.pictureMs = tunerPictureSec() * 1000;
+    cb(r);
+  });
 }
 
 // Whether a tuner channel opens in Glasshouse's own player rather than in LG's Live TV.

@@ -1645,16 +1645,27 @@ function homeTvTunerLogosHtml(u) {
 // Where OK opens them. Left out on a TV whose channels only LG's Live TV can show (lib/iptv-tuner, lg).
 function homeTvTunerWhereHtml(u) {
   if (!u.on || !u.here) return '';
+  const timeoutSec = (typeof u.pictureTimeout === 'number' && u.pictureTimeout >= 3 && u.pictureTimeout <= 60) ? u.pictureTimeout : 20;
+  const timeoutRow = !u.playsHere ? '' : `<div class="iptv-source-opt" id="iptv-tuner-timeout-row">
+    <div class="iptv-source-main"><label class="iptv-source-name" for="iptv-tuner-timeout">${esc(t('home.tv.tunerTimeout', 'Picture timeout (seconds)'))}</label>
+      <div class="iptv-source-meta">${esc(t('home.tv.tunerTimeoutDesc', 'How long Glasshouse waits for a TV channel picture before opening LG’s Live TV (3–60 s).'))}</div></div>
+    <input type="number" id="iptv-tuner-timeout" class="pill-sel" min="3" max="60" step="1" value="${timeoutSec}" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onchange="homeTvSetTunerTimeout(this.value)">
+  </div>`;
   return `<div class="iptv-source-opt" id="iptv-tuner-where-row">
     <div class="iptv-source-main"><label class="iptv-source-name" for="iptv-tuner-where">${esc(t('home.tv.tunerWhere', 'Open TV channels in'))}</label>
       <div class="iptv-source-meta">${esc(t('home.tv.tunerWhereDesc', 'Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels.'))}</div></div>
     <select id="iptv-tuner-where" class="pill-sel" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onchange="homeTvSetTunerWhere(this.value === 'here')">
       <option value="lg"${u.playsHere ? '' : ' selected'}>${esc(t('home.tv.tunerWhereLg', 'LG’s Live TV'))}</option><option value="here"${u.playsHere ? ' selected' : ''}>Glasshouse</option>
     </select>
-  </div>`;
+  </div>${timeoutRow}`;
 }
 function homeTvSetTuner(on) { return homeTvPostTuner({ on }); }
 function homeTvSetTunerWhere(playsHere) { return homeTvPostTuner({ playsHere }); }
+function homeTvSetTunerTimeout(value) {
+  const n = Math.floor(Number(value));
+  if (!Number.isFinite(n) || n < 3 || n > 60) return;
+  return homeTvPostTuner({ pictureTimeout: n });
+}
 async function homeTvPostTuner(body) {
   if (iptvTunerBusy) return;
   iptvTunerBusy = true;

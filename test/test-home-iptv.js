@@ -920,7 +920,7 @@ setTimeout(function () {
           if (more && now - 1000 >= more.pictureAfter) answer = { ok: true, picture: true, width: 1920, height: 1080 };
           cb(answer);
         },
-        postJson: function (url, body, cb) { if (/tune$/.test(url)) cb({ ok: true, url: 'tv://7_1' }); },
+        postJson: function (url, body, cb) { if (/tune$/.test(url)) { var resp = { ok: true, url: 'tv://7_1' }; if (more && more.pictureMs) resp.pictureMs = more.pictureMs; cb(resp); } },
         isFullOpen: function () { return true; }, releaseVideo: function () {}, wallVideoYield: function () {} });
       p.play({ pl: 'p0', key: 't1', tuner: 'cable' }, false, function (s) { seen.push(s); });
       if (!more || !more.silent) v.onplaying();
@@ -955,7 +955,11 @@ setTimeout(function () {
       assert.deepEqual(quiet.seen, [], 'nor one whose stream has not said it plays');
       advance(1000);
       assert.deepEqual(quiet.seen, ['nopicture']);
-      [patient, card, pin, quiet].forEach(function (x) { x.p.stop(); });
+      var custom = run(false, 0, 7500, { pictureMs: 8000 });
+      assert.deepEqual(custom.seen, [], 'configured pictureMs is respected before timeout');
+      advance(1000);
+      assert.deepEqual(custom.seen, ['nopicture'], 'configured pictureMs expires after its duration');
+      [patient, card, pin, quiet, custom].forEach(function (x) { x.p.stop(); });
       radio.p.stop();
       late.p.stop();
       silent.p.stop();

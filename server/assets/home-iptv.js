@@ -1044,7 +1044,7 @@
       v.defaultMuted = tvStream.muted;
       lease(true);
       // The server read a station's AUDIO_ONLY state from the TV: no picture is right for it.
-      var audioOnly = false, locked = false;
+      var audioOnly = false, locked = false, pictureMs = TUNER_PICTURE_MS;
       var none = function () {
         if (!mine()) return;
         streamEvent('gave-up', { why: 'nopicture', after: Date.now() - startedAt });
@@ -1068,7 +1068,7 @@
             lease(true);
             return shown(null);
           }
-          if (waited > (locked ? TUNER_ANSWERED_MS : TUNER_PICTURE_MS)) return none();
+          if (waited > (locked ? TUNER_ANSWERED_MS : pictureMs)) return none();
           tvStream.retryTimer = setTimeout(look, TUNER_LOOK_MS);
         };
         var id = tunerMedia();
@@ -1107,11 +1107,12 @@
         var played = v.play();
         if (played && played.then) played.then(null, function () {});
         // One that never says it plays is given up as one with no picture is.
-        tvStream.retryTimer = setTimeout(function () { if (!looking) none(); }, TUNER_PICTURE_MS);
+        tvStream.retryTimer = setTimeout(function () { if (!looking) none(); }, pictureMs);
       };
       deps.postJson('/api/iptv/tune', { key: it.key, media: media, full: !!deps.isFullOpen(), token: deps.pinToken ? deps.pinToken() : '' }, function (r) {
         if (!mine()) return;
         if (!r || !r.ok) return none();
+        if (typeof r.pictureMs === 'number' && r.pictureMs >= 3000 && r.pictureMs <= 60000) pictureMs = r.pictureMs;
         startedAt = Date.now();
         if (r.tuned) return look();
         if (media) releaseVideo(true);
