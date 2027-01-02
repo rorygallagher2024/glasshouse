@@ -401,20 +401,52 @@ try {
   var seen = [];
   var xml = { port: source.port, path: source.path, volume: 'MasterVolume', mute: 'Mute', value: 'v', offset: 80 };
   receiver.configure({ id: 'amp', ip: params.receiverAddress, xml: xml, control: commands }, Sub, function () { return true; });
-  receiver.start({ onLevel: function (v) { seen.push(v.level); } });
-  initial();
-  answer(source.path, '<MasterVolume><v>--</v></MasterVolume><Mute><v>off</v></Mute>');
+  var master = function (db, power) {
+    var tag = power ? '<Power><v>' + power + '</v></Power>' : '';
+    answer(source.path, tag + '<MasterVolume><v>' + db + '</v></MasterVolume><Mute><v>off</v></Mute>');
+  };
+  var connect = function (db, power) {
+    receiver.start({ onLevel: function (v) { seen.push(v.level); } });
+    initial();
+    master(db, power);
+  };
+  connect('--', 'ON');
   assert.deepEqual(seen, [0]);
   receiver.controller()(1);
+  master('--', 'ON');
   answer(commands.volumeUp);
   settle();
-  answer(source.path, '<MasterVolume><v>-79.5</v></MasterVolume><Mute><v>off</v></Mute>');
+  master(-79.5, 'ON');
   assert.deepEqual(seen, [0, 0.5]);
   receiver.controller()(-1);
+  master(-79.5, 'ON');
   answer(commands.volumeDown);
   settle();
-  answer(source.path, '<MasterVolume><v>---</v></MasterVolume><Mute><v>off</v></Mute>');
+  master('---', 'ON');
   assert.strictEqual(receiver.controller(), null, 'other non-numeric levels still release the keys');
+  connect('--', null);
+  assert.strictEqual(receiver.controller(), null, 'the minimum needs explicit power confirmation');
+  ['--', -42].forEach(function (db) {
+    connect(db, 'OFF');
+    assert.strictEqual(receiver.controller(), null, 'standby cannot acquire control');
+    connect(db, 'ON');
+    settle(5000);
+    master(db, 'ON');
+    settle(5000);
+    master(db, 'OFF');
+    assert.strictEqual(receiver.controller(), null, 'standby releases idle keys');
+    assert.strictEqual(scheduled.length, 0);
+    [1, -1, 0].forEach(function (dir) {
+      connect(db, 'ON');
+      receiver.controller()(dir);
+      master(db, 'OFF');
+      assert.strictEqual(requests.length, 0, 'no command while off');
+      assert.strictEqual(receiver.controller(), null);
+    });
+  });
+  connect(-42, 'ON');
+  receiver.stop();
+  assert.strictEqual(scheduled.length, 0, 'stop cancels the idle check');
 } finally {
   bar.stop();
   receiver.stop();
