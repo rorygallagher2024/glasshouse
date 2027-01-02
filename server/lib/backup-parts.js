@@ -403,7 +403,18 @@ var PARTS = [
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
   },
   {
-    // The sound system's overlay look on webOS 11 (the pill or the dial), kept with the remote keys.
+    // Whether the TV's own volume is drawn in the overlay on webOS 11, kept with the remote keys.
+    id: 'tvVolumeBar',
+    valid: function (v) { return typeof v === 'boolean'; },
+    read: function (cb) {
+      remoteKeys.getVolumeSettings(function (r) {
+        cb(r && r.tvVolumeBarOffered ? !!r.tvVolumeBar : undefined);
+      });
+    },
+    write: function (v, cb) { remoteKeys.setTvVolumeBar(v, cb); }
+  },
+  {
+    // The volume overlay's look on webOS 11 (the pill or the dial), kept with the remote keys.
     id: 'overlayStyle',
     valid: function (v) { return v === 'vertical' || v === 'dial' || v === 'dial-corner'; },
     read: function (cb) {

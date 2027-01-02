@@ -26,7 +26,7 @@ Text colours, accents and wallpapers for Glasshouse Home are on the [Home tab](h
 
 | Setting | What it does |
 | :-- | :-- |
-| **Volume display** | LG's own volume bar, a **Dial**, a **Slim bar** or a **Glass pill**. Not on webOS 4. On webOS 11 it is for a [sound system's volume](audio.md#show-the-sound-systems-volume) only: an upright **Pill**, a **Dial** or a **Dial, bottom right**. |
+| **Volume display** | LG's own volume bar, a **Dial**, a **Slim bar** or a **Glass pill**. Not on webOS 4. On webOS 11: LG's own, an upright **Pill**, a **Dial** or a **Dial, bottom right**, for the TV speakers and a [sound system on HDMI ARC](audio.md#show-the-sound-systems-volume). |
 | **Dimmer in HDR** | Makes Glasshouse's volume displays darker while HDR plays |
 
 ## Notifications
