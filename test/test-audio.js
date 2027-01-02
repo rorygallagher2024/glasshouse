@@ -571,6 +571,66 @@ add('Realtek reads HDMI incoming codec and kHz sample rate from driver files', f
   assert.deepEqual(st.live.input, { codec: 'PCM', sampleRate: 48000 });
 });
 
+[['an app', 'default', false], ['HDMI', 'hdmi1', true]].forEach(function (pair) {
+  add('webOS 6 without the input service: a silent HDMI driver while ' + pair[0] + ' is on', function () {
+    c9Setup();
+    responses['com.webos.service.settings/getSystemSettings'].dimension = { input: pair[1] };
+    mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=0\nAudioData=0\nCodec=UNKNOWN\nSamplingRate=0\n';
+    mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'AdecPortNum=1\nStart=0\nConnect=HDMI_PORT0\n';
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(st.live.input, null);
+    assert.strictEqual(st.live.inputReadable, pair[2]);
+  });
+});
+
+var c1Graph = fs.readFileSync(__dirname + '/fixtures/audio-c1-ddp-atmos.txt', 'utf8');
+function c1Setup(graph) {
+  c9Setup();
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { input: 'default' };
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=0\nAudioData=0\nCodec=UNKNOWN\nSamplingRate=0\n';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = graph;
+}
+add('C1 (webOS 6) graph without codec names still identifies Dolby Digital Plus with Atmos', function () {
+  c1Setup(c1Graph);
+}, function (code, st) {
+  assert.strictEqual(st.live.inputReadable, true);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital Plus', immersive: 'Dolby Atmos', sampleRate: 48000 });
+  assert.deepEqual(st.live.signal, { bitrateKbps: 760 });
+});
+add('a second C1 read straight after, with the byte counts reset, still shows it playing', function () {
+  c1Setup(c1Graph.replace(/passed:\d+/g, 'passed:0'));
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'Dolby Digital Plus');
+});
+add('a C1 decoder nothing passes through is not reported as playing', function () {
+  c1Setup(c1Graph.replace(/passed:\d+/g, 'passed:0').replace(/02760002/g, '02760003'));
+}, function (code, st) {
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, false);
+  assert.strictEqual(st.live.inputReadable, true, 'a loaded decoder with nothing passing is silence, as in a pause');
+});
+add('a C1 app with no decoder loaded leaves the input unknown', function () {
+  c1Setup('digraph {\n rankdir="LR";\n}\n');
+}, function (code, st) {
+  assert.strictEqual(st.live.inputActive, false);
+  assert.strictEqual(st.live.inputReadable, false);
+});
+// Decoder name and byte counts from a C1 playing YouTube, in dec_ddp's port labels.
+add('C1 dec_opus is named Opus', function () {
+  c1Setup(c1Graph.replace(/dec_ddp([_:])02760002/g, 'dec_opus$102650002').replace(/passed:731136/g, 'passed:125398')
+    .replace('passed:11827260', 'passed:11059200').replace(/,\\l +atmos=\(bool\)true/g, ''));
+}, function (code, st) {
+  assert.deepEqual(st.live.input, { codec: 'Opus', sampleRate: 48000 });
+  assert.deepEqual(st.live.signal, { bitrateKbps: 139 });
+});
+add('a C1 dec_ddp stream without Atmos plays in a format not reported', function () {
+  c1Setup(c1Graph.replace(/atmos=\(bool\)true/g, 'atmos=(bool)false'));
+}, function (code, st) {
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, true);
+});
+
 add('HDMI_PORT driver fallback preserves Hz sample rate', function () {
   c9Setup();
   mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=PCM\nSamplingRate=48000\nN=6144\nCTS=148500\n';
