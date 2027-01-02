@@ -1014,7 +1014,7 @@ async function visitServerTab(browser, base, problems) {
     const names = await page.locator('#ssh-keys .ssh-k > div:first-child').allTextContents();
     if (names[0] === 'ssh-ed25519' || !/1/.test(names[0]) || names[1] !== 'laptop') fail('key names: ' + names.join());
     const groups = await page.locator('#srv-adv .pv-g').evaluateAll(gs => gs.map(g => g.getAttribute('data-t')));
-    if (groups.join() !== 'server.updates,server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
+    if (groups.join() !== 'server.autoInstall.heading,server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
     const debuggerCheck = await page.evaluate(async () => {
       const send = sendCommand, check = checkDebugger, sent = [];
       const button = q('srv-devtools'), rules = q('debug-rules');

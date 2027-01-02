@@ -4552,6 +4552,7 @@
  "server.autoInstall": {"from": "Install updates automatically", "text": "Frissítések automatikus telepítése"},
  "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "A kiadást a megjelenése után három nappal telepíti, amikor a TV ki van kapcsolva, vagy nem sokkal a bekapcsolása után."},
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "Kérdezés nélkül telepíti az új kiadásokat, amikor a TV ki van kapcsolva, vagy nem sokkal a bekapcsolása után."},
+ "server.autoInstall.heading": {"from": "Automatic updates", "text": "Automatikus frissítések"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "Várakozás telepítés előtt"},
  "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "Mennyi ideig maradjon elérhető egy kiadás, mielőtt a Glasshouse telepíti, hogy egy visszavont kiadás ne kerüljön a TV-re. Az alapértelmezett és ajánlott várakozás 3 nap."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "Azonnal"},

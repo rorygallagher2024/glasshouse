@@ -4532,6 +4532,7 @@
  "server.autoInstall": {"from": "Install updates automatically", "text": "Tự động cài đặt bản cập nhật"},
  "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Cài một bản phát hành sau khi ra mắt ba ngày, khi TV đang tắt hoặc ngay sau khi bật."},
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "Cài đặt các bản phát hành mới mà không hỏi, khi TV đang tắt hoặc ngay sau khi bật."},
+ "server.autoInstall.heading": {"from": "Automatic updates", "text": "Cập nhật tự động"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "Chờ trước khi cài đặt"},
  "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "Khoảng thời gian một bản phát hành cần ra mắt trước khi Glasshouse cài đặt, để bản bị thu hồi không bao giờ tới TV. Thời gian chờ mặc định và được khuyến nghị là 3 ngày."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "Ngay lập tức"},

@@ -12555,6 +12555,7 @@
     "text": "Instalira nova izdanja bez pitanja, dok je TV isključen ili odmah po uključivanju.",
     "from": "Installs new releases without asking, while the TV is off or just after it is switched on."
   },
+  "server.autoInstall.heading": {"from": "Automatic updates", "text": "Automatska ažuriranja"},
   "server.autoInstall.delay": {
     "text": "Sačekaj pre instalacije",
     "from": "Wait before installing"

@@ -4538,6 +4538,7 @@
  "server.autoInstall": {"from": "Install updates automatically", "text": "Instalar actualizaciones automáticamente"},
  "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Instala una versión cuando lleva tres días publicada, con el TV apagado o justo después de encenderlo."},
  "server.autoInstall.desc.own": {"from": "Installs new releases without asking, while the TV is off or just after it is switched on.", "text": "Instala nuevas versiones sin preguntar, con el TV apagado o justo después de encenderlo."},
+ "server.autoInstall.heading": {"from": "Automatic updates", "text": "Actualizaciones automáticas"},
  "server.autoInstall.delay": {"from": "Wait before installing", "text": "Esperar antes de instalar"},
  "server.autoInstall.delay.desc": {"from": "How long a release stays out before Glasshouse installs it, so one that is withdrawn never reaches the TV. The default and recommended wait is 3 days.", "text": "Cuánto tiempo permanece publicada una versión antes de que Glasshouse la instale, para que ninguna versión retirada llegue al TV. La espera predeterminada y recomendada es de 3 días."},
  "server.autoInstall.delay.immediate": {"from": "Straight away", "text": "Al instante"},
