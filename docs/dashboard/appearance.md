@@ -34,7 +34,7 @@ Text colours, accents and wallpapers for Glasshouse Home are on the [Home tab](h
 | Setting | What it does |
 | :-- | :-- |
 | **LG's notifications in Glasshouse's look** | LG's own messages, such as HDR and Dolby Vision, use the colour and transparency you chose. Off by default. Only on webOS 5 to 10. |
-| **Notification sound** | Plays a chime with [camera cards](../ha/cameras.md) and [notifications](../ha/messages.md#play-a-sound). Off by default. Left out on a TV that cannot play it, such as webOS 4. |
+| **Notification sound** | Plays a chime with [camera cards](../ha/cameras.md) and [notifications](../ha/messages.md#play-a-sound). Off by default. Left out on a TV that cannot play it. |
 
 ## Switching on and off
 

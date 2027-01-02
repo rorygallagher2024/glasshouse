@@ -17,9 +17,9 @@ chime.init({
   config: config,
   tvOn: function () { return tvOn; },
   tvSpeaker: {
-    available: function (cb) { cb(can); },
+    soundAvailable: function (cb) { cb(can); },
     isPlaying: function () { return busy; },
-    playFile: function (file, cb) { played.push(path.basename(file)); cb(''); }
+    playSound: function (file, cb) { played.push(path.basename(file)); cb(''); }
   }
 });
 function plays(sound) { played = []; chime.play(sound); return played.length; }
@@ -28,13 +28,13 @@ assert.strictEqual(plays(), 0, 'off unless switched on');
 assert.strictEqual(plays(true), 1, 'true plays it with the switch off');
 ['chime', 'doorbell', 'alert', 'ping'].forEach(function (n) {
   assert.strictEqual(plays(n), 1, n + ' plays with the switch off');
-  assert.strictEqual(played[0], n + '.mp3', n + ' plays its own sound');
+  assert.strictEqual(played[0], n + '.flac', n + ' plays its own sound');
 });
-plays(true); assert.strictEqual(played[0], 'chime.mp3', 'true is the default');
+plays(true); assert.strictEqual(played[0], 'chime.flac', 'true is the default');
 assert.strictEqual(chime.soundFor(' Doorbell '), 'doorbell', 'capitals and spaces are let through');
 config.notificationSound = true;
 assert.strictEqual(plays(), 1, 'the switch plays it');
-assert.strictEqual(played[0], 'chime.mp3', 'the switch plays the default');
+assert.strictEqual(played[0], 'chime.flac', 'the switch plays the default');
 [false, 'false', 'False', 'off', 0].forEach(function (v) { assert.strictEqual(plays(v), 0, v + ' is silent with the switch on'); });
 config.notificationSound = false;
 ['true', 'True', 'on', 1].forEach(function (v) { assert.strictEqual(plays(v), 1, v + ' plays'); });
@@ -44,9 +44,12 @@ console.log('  \u2713 a message\'s "sound" goes before the switch');
   assert.strictEqual(chime.soundFor(v), 'chime', v + ' falls back to the chime');
 });
 Object.keys(chime.SOUNDS).forEach(function (n) {
-  assert.ok(fs.statSync(path.join(chime.DIR, chime.SOUNDS[n])).size > 0, n + ' is there');
+  var head = fs.readFileSync(path.join(chime.DIR, chime.SOUNDS[n]));
+  assert.strictEqual(head.toString('binary', 0, 4), 'fLaC', n + ' is there');
+  // The bits a sample has, in the file's header. paplay plays 24 as white noise (webOS 4.4.3 and 9.2.2).
+  assert.strictEqual(((head[20] & 1) << 4 | head[21] >> 4) + 1, 16, n + ' is 16-bit');
 });
-console.log('  \u2713 an unknown name plays the chime, and every sound has its file');
+console.log('  \u2713 an unknown name plays the chime, and every sound has its file, in 16-bit');
 
 busy = true; assert.strictEqual(plays(true), 0, 'not over a voice reply'); busy = false;
 tvOn = false; assert.strictEqual(plays(true), 0, 'not with the TV off'); tvOn = true;
