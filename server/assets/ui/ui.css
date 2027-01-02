@@ -1887,7 +1887,7 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 #debug-rules>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--w10)}
 #debug-explain{margin-bottom:0}
 #debug-retry{font-size:14px;color:var(--w90)}
-#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
+#appearancepane .prot-row,#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
 #advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title,#iptvpane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
 #advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc,#iptvpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
 #advpane .prot-status,#serverpane .prot-status,#inputspane .prot-status,#remotepane .prot-status,.home-custom-table .prot-status,#iptvpane .prot-status{padding-top:2px}
@@ -2067,8 +2067,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
   background:linear-gradient(90deg,var(--w06),transparent);border-radius:var(--r-lg);padding:12px 14px}
 .ha-bar-section,.ha-voice-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
 .ha-voice-section .pv-table{margin-top:12px;max-width:980px}
-.ha-voice-section .pv-row{align-items:center}
-.ha-voice-section .pill-sel{max-width:320px}
+.ha-voice-section .pill-sel{max-width:min(200px,45vw)}
 .ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
 @media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:auto minmax(0,1fr) minmax(96px,130px) auto}}
