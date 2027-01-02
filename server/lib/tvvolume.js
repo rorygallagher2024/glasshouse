@@ -5,12 +5,15 @@
  * draws that bar in native code (starfish-system-ui.so), with nowhere for them,
  * so while the setting is on (the Audio tab, kept by lib/remotekeys.js) the
  * level is drawn by lib/volumeoverlay.js, as a sound system's is. Only while
- * the sound goes to the TV's own speakers alone and the TV sets their level:
- * for every other output LG's bar is left as it is, or is lib/speakerbar's.
+ * the sound goes to the TV's own speakers, alone or with wired headphones, and
+ * the TV sets their level: for every other output LG's bar is left as it is, or
+ * is lib/speakerbar's.
  *
  * Strict ES5: runs on node 0.12.
  */
-var OUTPUT = 'tv_speaker';
+var SPEAKERS = 'tv_speaker';
+// A C3 (webOS 11.2) says volumeSyncable false here, with adjustVolume true.
+var WITH_HEADPHONES = 'tv_speaker_headphone';
 
 var SubscriptionCtor = null; // luna.Subscription
 var enabledFn = function () { return false; };
@@ -22,8 +25,9 @@ var sub = null;
 var last = null;            // the last volumeStatus, null before the first
 
 function isOurs(status) {
-  return status.soundOutput === OUTPUT && typeof status.volume === 'number' && status.volume >= 0 && status.volume <= 100 &&
-    status.volumeSyncable !== false && status.adjustVolume !== false;
+  var synced = status.soundOutput === WITH_HEADPHONES || (status.soundOutput === SPEAKERS && status.volumeSyncable !== false);
+  return synced && typeof status.volume === 'number' && status.volume >= 0 && status.volume <= 100 &&
+    status.adjustVolume !== false;
 }
 
 function message(r) {
