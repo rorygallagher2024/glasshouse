@@ -1,6 +1,6 @@
 'use strict';
 /*
- * lib/testcards.js - full-screen test cards for setting the picture up by eye
+ * lib/testcards.js - full-screen test cards at exact video levels, for checking a calibration
  *
  * Each card is a short, still video (assets/testcards, made by
  * scripts/testcards). It has to be video: contrast, black level, colour
@@ -21,49 +21,43 @@ var msg = require('./say').msg;
 var saver = require('./saverhold').create('glasshouse-testcard');
 
 var APP = 'com.tvweb.testcard';
+var HDR_KEY = 'tv.model.supportHDR';
 var APP_ROOT = '/media/developer/apps/usr/palm/applications';
 // How long after the page last asked it counts as closed, and after a launch before it has asked at all.
 var GONE_MS = 4000;
 var OPENING_MS = 15000;
 // Renewed by each ask, so the saver is free again soon after the page has gone.
 var SAVER_MS = 30000;
-// The value beside a card follows the dashboard's slider.
-var ROWS_MS = 900;
 
-/*
- * The cards in the order they are best worked through. `settings` are
- * lgsettings.js rows, the first being the one the remote's up and down change.
- */
+
 var CARDS = [
-  { id: 'black', settings: ['brightness'],
-    title: msg('srv.lgs.brightness', 'Black level'),
-    hint: msg('srv.testcard.black.hint', 'Raise it until bar 1 shows, then lower it until bar 1 only just disappears. The other bars should stay visible.') },
-  { id: 'white', settings: ['contrast'],
-    title: msg('srv.testcard.white', 'White level'),
-    hint: msg('srv.testcard.white.hint', 'Raise it until bar 1 fades into the white, then lower it until you can just see it again.') },
-  { id: 'colour', settings: ['color', 'tint'],
-    title: msg('pic.colour', 'Colour'),
-    hint: msg('srv.testcard.colour.hint', 'The skin tones should look natural, neither sunburnt nor pale. Most TVs need little or no change here.') },
-  { id: 'grey', settings: ['colorTemperature', 'whiteBalanceColorTemperature', 'gamma'],
-    title: msg('srv.testcard.grey', 'Grey steps'),
-    hint: msg('srv.testcard.grey.hint', 'Every step should be a plain grey, with no blue, pink or green in it. Make it warmer or cooler until they are.') },
-  { id: 'sharpness', settings: ['sharpness'],
-    title: msg('srv.lgs.sharpness', 'Sharpness'),
-    hint: msg('srv.testcard.sharpness.hint', 'Lower it until the lines and rings have no pale or dark outline around them.') }
+  { id: 'black', title: msg('srv.lgs.brightness', 'Black level'), bars: [17, 18, 19, 20, 22, 24, 27, 31], ground: 16 },
+  { id: 'white', title: msg('srv.testcard.white', 'White level'), bars: [232, 229, 226, 222, 217, 211, 204, 196], ground: 235 },
+  { id: 'colour', title: msg('pic.colour', 'Colour'), holds: msg('srv.testcard.colour.holds', 'Bars at 75%, and six skin tones') },
+  { id: 'grey', title: msg('srv.testcard.grey', 'Greyscale'), holds: msg('srv.testcard.grey.holds', '0 to 100% in steps of 10%, and a smooth ramp') },
+  { id: 'sharpness', title: msg('srv.lgs.sharpness', 'Sharpness'), holds: msg('srv.testcard.sharpness.holds', 'Dark and light lines and rings on mid grey') }
 ];
+CARDS.forEach(function (c) {
+  if (c.bars) c.holds = msg('srv.testcard.bars', 'Bars at {bars} on {ground}', { bars: c.bars.join(', '), ground: c.ground });
+});
+// HDR10 at 10,000 nits, the most the format holds, so that every TV shows all it has: for reading peak brightness with a meter.
+CARDS.push({ id: 'hdr-steps', hdr: true, title: msg('srv.testcard.steps', 'Highlights'), bars: [400, 600, 800, 1000, 1500, 2000, 4000, 10000],
+  holds: msg('srv.testcard.steps.holds', 'Bars from 400 to 10,000 nits on black') });
+[1, 2, 5, 10, 25, 50, 100].forEach(function (n) {
+  CARDS.push({ id: 'hdr-' + n, hdr: true, title: msg('srv.testcard.window', '{n}% window', { n: n }),
+    holds: n === 100 ? msg('srv.testcard.window.full', '10,000 nit white over the whole screen') : msg('srv.testcard.window.holds', '10,000 nit white on black') });
+});
 
 // What the remote does while a card is up, for the line under it.
 var KEYS = [
-  { key: 'adjust', label: msg('srv.testcard.key.adjust', 'Adjust') },
   { key: 'card', label: msg('srv.testcard.key.card', 'Change card') },
-  { key: 'ok', label: msg('srv.testcard.key.ok', 'Hide this text') },
+  { key: 'ok', label: msg('srv.testcard.key.ok', 'Show or hide text') },
   { key: 'back', label: msg('home.recents.close', 'Close') }
 ];
 
 var lunaFn = null;
+var lunaCachedFn = null;
 var installFn = null;
-var collectFn = null;
-var setFn = null;
 var appRoot = APP_ROOT;
 var nowMs = Date.now;
 var session = null;       // { card, from, until, closing } while a card is up
@@ -71,9 +65,8 @@ var session = null;       // { card, from, until, closing } while a card is up
 function init(opts) {
   opts = opts || {};
   lunaFn = opts.luna || null;
+  lunaCachedFn = opts.lunaCached || function (uri, payload, ttl, cb) { cb(null); };
   installFn = opts.install || null;
-  collectFn = opts.collect || null;
-  setFn = opts.set || null;
   appRoot = opts.appRoot || APP_ROOT;
   nowMs = opts.now || require('./util').monotonicMs;
   saver.init({ luna: opts.luna, Subscription: opts.Subscription, busSubscribe: opts.busSubscribe });
@@ -91,9 +84,19 @@ function showing() {
   return session && !session.closing ? session.card : null;
 }
 
+// The HDR cards are left out on a TV that does not say it has HDR.
+function usable(cb) {
+  lunaCachedFn('com.webos.service.config/getConfigs', { configNames: [HDR_KEY] }, 3600000, function (r) {
+    var hdr = !!(r && r.configs && r.configs[HDR_KEY] === true);
+    cb(CARDS.filter(function (c) { return hdr || !c.hdr; }));
+  });
+}
+
 /** For the dashboards: the cards, and the one on the TV. */
-function list() {
-  return { cards: CARDS.map(function (c) { return { id: c.id, title: c.title, hint: c.hint, settings: c.settings }; }), showing: showing() };
+function list(cb) {
+  usable(function (cards) {
+    cb({ cards: cards.map(function (c) { return { id: c.id, title: c.title, desc: c.holds, hdr: !!c.hdr }; }), showing: showing() });
+  });
 }
 
 function installed() { return fs.existsSync(path.join(appRoot, APP, 'appinfo.json')); }
@@ -141,13 +144,6 @@ function show(id, cb) {
   });
 }
 
-// The card's own setting from the remote's up and down.
-function adjust(value, cb) {
-  var card = showing() && find(session.card);
-  if (!card || !setFn || typeof value !== 'number' || !isFinite(value)) return cb({ ok: false, error: 'nothing to adjust' });
-  setFn(card.settings[0], value, cb);
-}
-
 // Back to what was on the screen, before the page closes itself. LG's Home comes back on its own.
 function leave(cb) {
   var from = session ? session.from : '';
@@ -157,29 +153,17 @@ function leave(cb) {
   lunaFn('com.webos.applicationManager/launch', { id: from }, function () { cb(); });
 }
 
-// What the page shows: the card with its settings as they are now, or { card: null } to close.
+// What the page shows: the card, or { card: null } to close.
 function page(cb) {
   if (!showing()) return leave(function () { cb({ card: null }); });
   session.until = nowMs() + GONE_MS;
   saver.hold(SAVER_MS);
   var card = find(session.card);
-  var out = { card: card.id, title: card.title, hint: card.hint, at: CARDS.indexOf(card), of: CARDS.length,
-    next: CARDS[(CARDS.indexOf(card) + 1) % CARDS.length].id,
-    previous: CARDS[(CARDS.indexOf(card) + CARDS.length - 1) % CARDS.length].id, settings: [], keys: KEYS };
-  if (!collectFn) return cb(out);
-  collectFn('picture', function (r) {
-    var rows = (r && r.rows) || [];
-    card.settings.forEach(function (id) {
-      rows.forEach(function (row) {
-        if (row.id !== id || row.active === false) return;
-        var s = { id: id, title: row.title };
-        if (row.type === 'number') { s.value = row.value; s.min = row.min; s.max = row.max; }
-        else (row.choices || []).forEach(function (c) { if (c.value === row.value) s.label = c.label; });
-        out.settings.push(s);
-      });
-    });
-    cb(out);
-  }, ROWS_MS, 30000, card.settings);
+  usable(function (cards) {
+    var at = cards.indexOf(card), n = cards.length;
+    cb({ card: card.id, title: card.title, desc: card.holds, bars: card.bars, hdr: !!card.hdr,
+      next: cards[(at + 1) % n].id, previous: cards[(at + n - 1) % n].id, keys: KEYS });
+  });
 }
 
-module.exports = { APP: APP, CARDS: CARDS, init: init, list: list, showing: showing, show: show, page: page, adjust: adjust };
+module.exports = { APP: APP, CARDS: CARDS, init: init, list: list, showing: showing, show: show, page: page };

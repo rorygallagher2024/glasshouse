@@ -2905,11 +2905,11 @@ function pictureRows(d) {
   });
   ls.forEach(function (g) { if (g.group === 'mode' && g.id !== 'pictureMode') r.push(lgRow(g)); });
   savedPictureRows(d, r);
-  // Full-screen cards for setting the picture up by eye, left and right going between them.
+  // Full-screen cards at exact video levels, left and right going between them.
   if (d.testCards) {
     r.push({ label: t('pic.sub.cards', 'Test cards'), value: '', cls: 'act', act: 'testCard', key: d.testCards.cards[0].id,
       press: t('tv.pic.cards.press', 'Press OK to show the first card'),
-      hint: t('pic.card.intro.desc', 'Each card fills the TV and shows what one setting does. Work through them in order, with the room lit as you usually watch.') });
+      hint: t('pic.card.desc', 'Full-screen cards at exact video levels, for advanced users and calibration tools.') });
   }
   [['brightness', t('pic.brightness', 'Brightness')], ['colour', t('pic.colour', 'Colour')], ['clarity', t('pic.clarity', 'Clarity')],
    ['motion', t('pic.motion', 'Motion')], ['aspect', t('pic.aspect', 'Aspect ratio')], ['whiteBalance', t('pic.whiteBalance', 'White balance')],

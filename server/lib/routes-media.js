@@ -614,12 +614,9 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
     var cardLang = tvLang();
     if (cardLang) /** @type {any} */ (res).glasshouseLang = cardLang;
     if (req.method !== 'POST') return testCardsModule.page(function (r) { send(res, 200, JSON.stringify(r)); });
-    // The remote's keys on the page: another card, or none, or a new value for the card's setting.
+    // The remote's keys on the page: another card, or none.
     return readJsonBody(req, res, function (body) {
-      var done = function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); };
-      if ('show' in body) return testCardsModule.show(body.show === null ? null : String(body.show), done);
-      if (!config.allowControl) return done({ ok: false, error: 'control is off' });
-      testCardsModule.adjust(body.value, done);
+      testCardsModule.show(body.show ? String(body.show) : null, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
     });
   }
 
@@ -629,12 +626,15 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
       var answer = { ok: true, available: r.rows.some(function (x) { return x.section === 'picture'; }), writable: !!config.allowControl, rows: r.rows,
         muteDim: config.muteDim === true,
         dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap };
-      if (answer.available && answer.writable && testCardsModule) answer.testCards = testCardsModule.list();
-      if (!answer.available || !savedPicturesModule) return send(res, 200, JSON.stringify(answer));
-      savedPicturesModule.list(function (saved) {
-        answer.saved = saved;
-        send(res, 200, JSON.stringify(answer));
-      });
+      var finish = function () {
+        if (!answer.available || !savedPicturesModule) return send(res, 200, JSON.stringify(answer));
+        savedPicturesModule.list(function (saved) {
+          answer.saved = saved;
+          send(res, 200, JSON.stringify(answer));
+        });
+      };
+      if (!answer.available || !answer.writable || !testCardsModule) return finish();
+      testCardsModule.list(function (cards) { answer.testCards = cards; finish(); });
     }, 4000);
   }
 

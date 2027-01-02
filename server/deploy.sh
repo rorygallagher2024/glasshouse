@@ -85,7 +85,7 @@ assets/settingsbar-app/appinfo.json assets/settingsbar-app/index.html assets/set
 assets/saver-preview-qml-app/appinfo.json assets/saver-preview-qml-app/main.qml assets/saver-preview-qml-app/packageinfo.json \
 assets/saver-preview-web-app/appinfo.json assets/saver-preview-web-app/index.html assets/saver-preview-web-app/packageinfo.json \
 assets/testcard-app/appinfo.json assets/testcard-app/index.html assets/testcard-app/packageinfo.json assets/testcard.html \
-assets/testcards/black.mp4 assets/testcards/white.mp4 assets/testcards/colour.mp4 assets/testcards/grey.mp4 assets/testcards/sharpness.mp4 \
+assets/testcards/black.mp4 assets/testcards/white.mp4 assets/testcards/colour.mp4 assets/testcards/grey.mp4 assets/testcards/sharpness.mp4 assets/testcards/hdr-steps.mp4 assets/testcards/hdr-1.mp4 assets/testcards/hdr-2.mp4 assets/testcards/hdr-5.mp4 assets/testcards/hdr-10.mp4 assets/testcards/hdr-25.mp4 assets/testcards/hdr-50.mp4 assets/testcards/hdr-100.mp4 \
 assets/wakefocus-app/appinfo.json assets/wakefocus-app/index.html assets/wakefocus-app/packageinfo.json \
 assets/nowplaying/GlasshouseNowPlaying.qml assets/nowplaying/nowplaying-web.js lib/nowplaying.js \
 assets/habar-app/assets/icon80.png assets/habar-app/assets/icon130.png \

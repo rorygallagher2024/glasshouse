@@ -113,11 +113,11 @@
       title: () => t('pic.sub.cards', 'Test cards'),
       tab: 'picture',
       kind: 'section',
-      aliases: ['test card', 'test pattern', 'calibration', 'calibrate', 'black level', 'white level', 'colour bars', 'color bars', 'greyscale'],
-      searchText: 'Test cards Full-screen pictures for setting up black level, contrast, colour, grey and sharpness',
-      selector: '#pic-cards .tc-stage',
+      aliases: ['test card', 'test pattern', 'calibration', 'calibrate', 'black level', 'white level', 'colour bars', 'color bars', 'greyscale', 'peak brightness', 'nits', 'HDR window'],
+      searchText: 'Test cards Full-screen cards at exact video levels: black level, white level, colour bars, greyscale, sharpness and HDR peak brightness windows',
+      selector: '#pic-cards .pic-sec',
       fallbackId: 'pic-cards',
-      when: () => !document.querySelector('#pic-subnav [data-pic-view="cards"]').hidden
+      when: () => !!document.querySelector('#pic-cards .tc-card')
     },
     // Its rows are drawn only once the Apps tab has loaded, so the section is
     // found from anywhere by what it holds. Its heading's own entry shares the key.
