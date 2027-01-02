@@ -52,10 +52,12 @@ assert.strictEqual(p.hdr, false);
 var before = calls.length;
 assert.deepEqual(show('grey'), { ok: true, card: 'grey' });
 assert.ok(!calls.slice(before).some(function (c) { return c[0] === 'launch'; }), 'no second launch');
-// With the screen saver over the card, choosing one opens the page again to end it.
+// With the screen saver over the card, choosing one ends it.
+function ended() { return calls.some(function (c) { return c[0] === 'turnOnScreen'; }); }
+assert.strictEqual(ended(), false);
 state = 'Screen Saver';
 assert.deepEqual(show('grey'), { ok: true, card: 'grey' });
-assert.deepEqual(calls[calls.length - 1], ['launch', cards.APP]);
+assert.strictEqual(ended(), true);
 state = 'Active';
 assert.strictEqual(page().bars, undefined);
 

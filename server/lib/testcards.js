@@ -123,8 +123,9 @@ function show(id, cb) {
   if (up) session.card = card.id;
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
     var state = power.mapState(pw && pw.state);
-    // The screen saver comes on over a card as over anything else; opening the page again ends it.
-    if (up && showing()) return power.isScreenSaver(state) ? launch(cb) : cb({ ok: true, card: card.id });
+    // The screen saver comes on over a card as over anything else. A card chosen then ends it, which opening an app does not.
+    if (power.isScreenSaver(state)) lunaFn('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
+    if (up && showing()) return cb({ ok: true, card: card.id });
     if (!state.screenOn && !power.isScreenSaver(state)) {
       return fail(cb, msg('srv.testcard.off', 'Turn the TV on first, then show the test card.'));
     }
