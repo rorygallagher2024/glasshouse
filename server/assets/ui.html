@@ -3637,7 +3637,7 @@
     </div>
   </div>
 
-  <div class="ha-api-section" id="ha-api-section">
+  <div class="ha-api-section" id="ha-api-section" hidden>
     <div class="pv-h" data-t="ha.connect.title">Connect to Home Assistant</div>
     <div class="pv-sub" data-t="ha.connect.desc">Glasshouse reads your Home Assistant over your network for the control bar, the screen savers and Glasshouse Home. Changes here take effect at once.</div>
 
@@ -3841,7 +3841,7 @@
     </div>
   </div>
 
-  <div class="mqtt-see" id="mqtt-section">
+  <div class="mqtt-see" id="mqtt-section" hidden>
   <div class="pv-h" data-t="mqtt.see.title">Let Home Assistant see this TV</div>
   <div class="pv-sub" data-t="mqtt.see.desc">Home Assistant talks to devices like this TV through MQTT, a small messaging service called a broker. Glasshouse sends the TV's state to the broker and takes commands from it, and Home Assistant adds the TV by itself.</div>
 
@@ -3978,9 +3978,11 @@
     </li>
   </ol>
 
-  <div class="pv-h ha-sub-h" data-t="mqtt.gets">What Home Assistant gets</div>
-  <div class="pv-sub" data-t="mqtt.gets.desc">Turning a group off removes its entities from Home Assistant cleanly.</div>
-  <div class="pv-table" id="cfg-ents"></div>
+  <div id="mqtt-gets" hidden>
+    <div class="pv-h ha-sub-h" data-t="mqtt.gets">What Home Assistant gets</div>
+    <div class="pv-sub" data-t="mqtt.gets.desc">Turning a group off removes its entities from Home Assistant cleanly.</div>
+    <div class="pv-table" id="cfg-ents"></div>
+  </div>
 
   <details class="pv-d ha-adv" id="cfg-adv">
     <summary>
