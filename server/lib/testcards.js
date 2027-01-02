@@ -30,6 +30,7 @@ var OPENING_MS = 15000;
 var SAVER_MS = 30000;
 
 
+/** @type {any[]} */
 var CARDS = [
   { id: 'black', title: msg('srv.lgs.brightness', 'Black level'), bars: [17, 18, 19, 20, 22, 24, 27, 31], ground: 16 },
   { id: 'white', title: msg('srv.testcard.white', 'White level'), bars: [232, 229, 226, 222, 217, 211, 204, 196], ground: 235 },
