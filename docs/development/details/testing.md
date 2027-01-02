@@ -222,7 +222,8 @@ much has been written to the flash beside **Storage**, the daily average only
 with a date, and neither on a TV with no count.
 `test-refresh-rate-ui.js` checks the refresh rate's drawing on Node 16 and
 later: a screen for every 10 Hz over the same depth at any rate, and the
-explanation on hover rather than written out.
+explanation on hover rather than written out. It also checks that the lamp beside
+**Room light** brightens with the reading.
 
 `test-audio-output-preference.js` advances a fake clock to check that a brief output change is ignored and that a stable mismatch restores the preference after two seconds. Unknown output and standby are ignored. The suite checks default Bluetooth behaviour, wired and mixed routes, a route change just before the write, restoring after a pause, manual switching and backup of the opt-in setting. The restore event carries the previous output and fires only when the audio service confirms the preferred route.
 

@@ -21,9 +21,9 @@ A mostly full swap is normal on these TVs.
 
 ## Room light
 
-How bright the room is, from the TV's own sensor. Treat it as a rough guide.
+How bright the room is, from the TV's own sensor. Treat it as a rough guide. The lamp in the drawing shines brighter as the room does.
 
-![Room light: the level in lux, a bar and a word for it](../screenshots/metrics-room-light.png){ width="380" }
+![Room light: the level in lux, a bar, a word for it and a drawing of a lamp](../screenshots/metrics-room-light.png){ width="380" }
 
 It shows only while **Energy saving** is on **Auto**, and some TVs never report it.
 

@@ -37,4 +37,11 @@ var box = html.slice(html.indexOf('id="refreshblock"'), html.indexOf('id="remote
 assert.ok(/id="refresh-frames"/.test(box) && /id="refresh-hz"/.test(box), 'the drawing is beside the rate');
 assert.ok(/\btitle="[^"]+"\s+data-t-title="metrics\.refresh\.sub"/.test(box), 'what the rate means shows on hover');
 assert.ok(!/data-t="metrics\.refresh\.sub"/.test(box), 'and is not written out as well');
+
+// The lamp over Room light brightens with the reading, and is never quite out or past full.
+var light = html.slice(html.indexOf('id="luxblock"'), html.indexOf('id="refreshblock"'));
+assert.ok(/id="lux-glow"/.test(light) && /id="lux"/.test(light), 'the lamp is beside the reading');
+var shares = [0, 3, 30, 300, 3000].map(function (lux) { return context.lightShare(lux); });
+assert.ok(shares.every(function (s, i) { return !i || s > shares[i - 1]; }), 'more light is a stronger lamp: ' + shares);
+assert.ok(shares[0] === 0 && shares[4] === 1, 'from none to full: ' + shares);
 console.log('test-refresh-rate-ui.js passed');
