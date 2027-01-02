@@ -75,6 +75,12 @@ You don't need to change anything here for everyday use.
 
 ![Advanced: the dashboard port and time server under Network, Pointer input under Touchpad, Prometheus metrics, the web app debugger and SSH keys under Developer, then the experimental features](../screenshots/server-advanced.png)
 
+### Automatic updates
+
+Shown only while **Install updates automatically** is on.
+
+* **Wait before installing:** how long a version must be out before it is installed: **Straight away**, 1, 2, 3, 5 or 7 days. Three days is recommended.
+
 ### Network
 
 * **Dashboard port:** change it from 8080 if another app needs that port, as Stremio does.

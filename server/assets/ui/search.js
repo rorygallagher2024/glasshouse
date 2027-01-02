@@ -595,6 +595,10 @@
     if (picSub && typeof setPicSubView === 'function') setPicSubView(picSub.getAttribute('data-pic-sub'));
     const toolsSub = item.target && item.target.closest ? item.target.closest('[data-tools-sub]') : null;
     if (toolsSub && typeof setToolsSubView === 'function') setToolsSubView(toolsSub.getAttribute('data-tools-sub'));
+    // The Home Assistant tab's forms, folded until they are asked for.
+    ['ha-api-section', 'mqtt-section', 'mqtt-gets'].forEach(id => {
+      if (item.target && item.target.closest && item.target.closest('#' + id)) haReveal(id);
+    });
     if (item.target && item.target !== document.body) {
       if (!item.target.hasAttribute('tabindex') && !/^(BUTTON|INPUT|SELECT|SUMMARY|A)$/.test(item.target.tagName)) {
         item.target.setAttribute('tabindex', '-1');
