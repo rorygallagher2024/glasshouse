@@ -143,7 +143,8 @@ var PARTS = [
     // While Glasshouse Home holds it off, the owner's choice is what the switch shows.
     read: function (cb) {
       lgValue('general', 'homeAutoLaunch', function (v) {
-        if (v === undefined) return cb(undefined);
+        // webOS 3 has no such setting of LG's: the choice is Glasshouse Home's own.
+        if (v === undefined) return cb(home && home.ownPowerOnChoice ? home.ownPowerOnChoice() : undefined);
         cb(!!(home && home.autoLaunchHeld()) || isOn(v));
       });
     },

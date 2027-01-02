@@ -4858,6 +4858,22 @@ function setHideLgHome(body, cb) {
  * the Home it opens is LG's. Where the owner has Home open at power-on, the
  * boot hook and the wake path open Glasshouse Home, as with Quick Start+ off.
  */
+/*
+ * Some webOS 3 TVs have no Home auto launch of LG's (#2287), while others do (a
+ * B7, 3.5). Without it Open Home at power-on is Glasshouse's own choice, kept
+ * in lgAutoLaunch for the boot hook and the wake to read, as where LG's is held
+ * off. cb(true) where the TV says it has none, which a failed read does not.
+ */
+function ownsPowerOnChoice(cb) {
+  if (!/^3\./.test(String(webosVersion || ''))) return cb(false);
+  luna(SETTINGS + 'getSystemSettings', { category: 'general', keys: ['homeAutoLaunch'] }, function (r) {
+    if (!r) return cb(false);
+    if (r.settings && r.settings.homeAutoLaunch !== undefined) return cb(false);
+    cb(r.returnValue !== false && !!r.settings || [].concat(r.errorKey || []).indexOf('homeAutoLaunch') !== -1 ||
+      /no matched result/i.test(String(r.errorText || '')));
+  });
+}
+
 function alwaysHoldsLgAutoLaunch() {
   return startsOnIptv() || lgHomeHidden();
 }
@@ -4883,6 +4899,13 @@ function syncLgAutoLaunch(cb) {
     var waiting = autoLaunchWaiting.splice(0, autoLaunchWaiting.length);
     waiting.forEach(function (fn) { fn(ok); });
   }
+  ownsPowerOnChoice(function (own) {
+    if (own) return done(true);   // nothing of LG's to hold or put back
+    followLgAutoLaunch(done);
+  });
+}
+
+function followLgAutoLaunch(done) {
   // A disable waits for an in-flight hold before restoring the saved value.
   if (!readConfig().enabled || (!escaped && !isHomeInPlace())) return restoreLgAutoLaunch(done);
   if (alwaysHoldsLgAutoLaunch()) return holdLgAutoLaunch(done);
@@ -5039,6 +5062,12 @@ function autoLaunchHeld() {
   return readConfig().lgAutoLaunch === 'on';
 }
 
+// The choice kept here on webOS 3, for the backup; undefined where none was made.
+function ownPowerOnChoice() {
+  var choice = readConfig().lgAutoLaunch;
+  return /^3\./.test(String(webosVersion || '')) && choice !== null ? choice === 'on' : undefined;
+}
+
 /*
  * Changes the owner's Open Home at power-on choice. While Glasshouse Home is in
  * place with Quick Start+ off, LG's setting stays held at off and the choice is
@@ -5064,6 +5093,16 @@ function setAutoLaunch(on, cb) {
     if (again) return syncLgAutoLaunch();
     waiting.forEach(function (fn) { fn(ok); });
   }
+  ownsPowerOnChoice(function (own) {
+    if (!own) return setLgAutoLaunch(want, finish);
+    var c = readConfig();
+    c.lgAutoLaunch = want ? 'on' : 'off';
+    c.lgAutoLaunchCheck = null;
+    finish(saveConfig());
+  });
+}
+
+function setLgAutoLaunch(want, finish) {
   var c = readConfig();
   if (!c.enabled || (!escaped && !isHomeInPlace())) {
     if (c.lgAutoLaunch !== null || c.lgAutoLaunchCheck !== null) {
@@ -6177,8 +6216,11 @@ function homeAtPowerOn(cb) {
   if (readConfig().lgAutoLaunch === 'on') return cb(true);
   readSettings(['homeAutoLaunch'], function (s) {
     var value = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
-    if (!value) console.error('home: could not read LG\'s Home auto launch after the wake');
-    cb(value === 'on', !value);
+    if (value) return cb(value === 'on', false);
+    ownsPowerOnChoice(function (own) {
+      if (!own) console.error('home: could not read LG\'s Home auto launch after the wake');
+      cb(false, !own);   // the choice kept here was on above, or is off
+    });
   });
 }
 
@@ -6656,6 +6698,7 @@ function status(cb) {
 function statusNow(cb) {
   var sup = supported();
   takeover.samType(function (type) {
+    ownsPowerOnChoice(function (ownPowerOn) {
     readSettings(['homeAutoLaunch'], function (s) {
     luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (qs) {
       var hal = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
@@ -6695,10 +6738,14 @@ function statusNow(cb) {
         layoutPresets: layoutPresetsInfo(),
         layout: layoutOf(c)
       };
-      if (c.lgAutoLaunch === 'on' || c.lgAutoLaunch === 'off' || hal === 'on' || hal === 'off') {
+      if (ownPowerOn) {
+        // Without LG's setting only Glasshouse Home can open, so it is offered with that on.
+        if (c.enabled) out.homeAutoLaunch = c.lgAutoLaunch === 'on';
+      } else if (c.lgAutoLaunch === 'on' || c.lgAutoLaunch === 'off' || hal === 'on' || hal === 'off') {
         out.homeAutoLaunch = c.lgAutoLaunch === 'on' || (c.lgAutoLaunch !== 'off' && hal === 'on');
       }
       cb(out);
+    });
     });
     });
   });
@@ -7567,6 +7614,7 @@ module.exports = {
   refreshApp: refreshApp,
   appSizeChanged: appSizeChanged,
   autoLaunchHeld: autoLaunchHeld,
+  ownPowerOnChoice: ownPowerOnChoice,
   setAutoLaunch: setAutoLaunch,
   syncAutoLaunch: syncLgAutoLaunch,
   setStartOnHome: setStartOnHome,

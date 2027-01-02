@@ -167,6 +167,15 @@ window over the input. A 48C11LB (6.5.3) showed the same (#1231).
 - Switched off with HDMI 1 in front, the wake named HDMI 1 and Glasshouse Home opened over it 4.5 s later. The screen saver mattered only because it runs while Home is in front.
 - Where Home is an app of its own (webOS 2 to 4), a wake that starts with Home named in front now waits for the input the TV puts back, and opens Home over it.
 
+## No Home auto launch on some webOS 3 TVs
+
+Reported on a webOS 3 TV (#2287):
+
+- `com.webos.service.settings` does not exist. `com.webos.settingsservice` answers in its place, and names `homeAutoLaunch`, `checkHomeAutoLaunchValue` and `defaultApps` as missing keys while returning `lastInputApp` and `physicalLastInputApp`. `quickStartMode` in category `option` reads normally.
+- bootd logs the input it starts on as `Controller) '<id>' is foreground`, where later versions say `BootSequencer)`.
+- At a cold start, Glasshouse was ready at about 48 s and Glasshouse Home, opened then, was in front at about 52 s.
+- Not every webOS 3 TV is the same: on an OLED55B7V-Z (3.5) the setting reads as on, and Glasshouse Home opens after a wake because of it.
+
 ## LG's Home at a wake from Quick Start+ (webOS 6.4.0)
 
 On a 50NANO776PA (webOS 6.4.0, firmware 03.40.82) with Quick Start+ and Open

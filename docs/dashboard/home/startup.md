@@ -30,6 +30,7 @@ That short list lets you open something before Home is ready. It is also there o
     * With Quick Start+ off, Glasshouse switches off LG's own version of this setting, as LG's Home would otherwise show for about 25 seconds first. LG's menu then says **Recent Input**. Use the switch here to change it.
     * Your setting is put back in LG's menu when you switch Glasshouse Home off.
     * With [Start on Glasshouse IPTV](../iptv/index.md) on, the TV starts on Glasshouse IPTV instead, whatever is set here and under **Let LG's Home open at power-on**.
+    * Some webOS 3 TVs have no such setting of LG's. The switch is then there while Glasshouse Home is on, and starts off.
     * On webOS 5 and 6, LG's Home sometimes shows for about two seconds after a wake.
     * Some TVs, such as the C4, start from cold now and then even with Quick Start+ on.
 

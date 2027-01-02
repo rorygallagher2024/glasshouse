@@ -41,6 +41,8 @@ setTimeout(function () {
       ownApp();
       opensAfterLgHome(false);
       opensAfterLgHome(true);
+      opensOnWebos3(3, 'com.tvweb.home');
+      opensOnWebos3(4, 'none');
       console.log('  \u2713 waits for the boot hook, and not for ever');
       console.log('ALL test-boothook.js assertions passed!\n');
     }, 200);
@@ -92,6 +94,32 @@ function opensAfterLgHome(stubborn) {
       assert.strictEqual(launches, 'after\n', 'Glasshouse Home opened once, after LG\'s Home had gone: ' + stdout);
       console.log('  \u2713 Glasshouse Home opens once LG\'s Home has gone' + (stubborn ? ', ended where it does not close' : ''));
     });
+  });
+}
+
+// webOS 3's bootd names the input it starts on as Controller; no other version's hook looks for that (#2287).
+function opensOnWebos3(major, want) {
+  var sh = fs.readFileSync(path.join(__dirname, '..', 'server', '50-tvweb.sh'), 'utf8');
+  var from = sh.indexOf('app_in_front() {'), to = sh.indexOf('# Detach fully so upstart');
+  var dir = path.join(os.tmpdir(), 'boothook-3-' + process.pid + '-' + major);
+  fs.mkdirSync(dir);
+  fs.writeFileSync(dir + '/home.json', '{"lgAutoLaunch": "on"}');
+  fs.writeFileSync(dir + '/bootd.log', "Controller) 'com.webos.app.hdmi1' is foreground\nController) 'com.webos.app.livetv' is foreground\n");
+  var script = 'home_own=1\nwebos_major=' + major + '\nusleep() { :; }\nluna_send() {\n  case "$*" in\n' +
+    '    *getPowerOnReason*) echo \'"reason": "remoteKey"\' ;;\n' +
+    '    *getForegroundAppInfo*) echo \'"appId": "com.webos.app.hdmi1"\' ;;\n' +
+    '    */launch*) echo "$*" >> "' + dir + '/launches"; echo \'"returnValue": true\' ;;\n  esac\n}\n' +
+    sh.slice(from, to).split('/var/lib/tvweb/home.json').join(dir + '/home.json')
+      .split('/var/log/bootd.log').join(dir + '/bootd.log').split('/tmp/glasshouse-home-opened-at-boot').join(dir + '/opened')
+      .split('luna-send').join('luna_send') + '\nhome_open_at_boot\n';
+  fs.writeFileSync(dir + '/hook.sh', script);
+  require('child_process').execFile('/bin/sh', [dir + '/hook.sh'], { timeout: 20000 }, function (err, stdout) {
+    var launches = fs.existsSync(dir + '/launches') ? fs.readFileSync(dir + '/launches', 'utf8') : 'none';
+    fs.readdirSync(dir).forEach(function (f) { fs.unlinkSync(dir + '/' + f); });
+    fs.rmdirSync(dir);
+    assert.ifError(err);
+    assert.ok(launches.indexOf(want) !== -1, 'webOS ' + major + ': ' + launches + stdout);
+    console.log('  \u2713 a start logged as Controller ' + (want === 'none' ? 'is left alone on webOS ' : 'opens Glasshouse Home on webOS ') + major);
   });
 }
 

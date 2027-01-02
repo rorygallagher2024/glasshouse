@@ -393,6 +393,9 @@ home_open_at_boot() {
     *) echo "$(date): Glasshouse Home not opened: power-on reason ${reason:-unknown}"; return 0 ;;
   esac
   boot_app=$(sed -n "s/.*BootSequencer) '\([^']*\)' is foreground.*/\1/p" /var/log/bootd.log 2>/dev/null | head -n 1)
+  # webOS 3's bootd logs the same line as Controller (#2287).
+  [ -n "$boot_app" ] || [ "${webos_major:-0}" != 3 ] ||
+    boot_app=$(sed -n "s/.*Controller) '\([^']*\)' is foreground.*/\1/p" /var/log/bootd.log 2>/dev/null | head -n 1)
   front=$(app_in_front)
   front=${front:-$home_front}
   case "$boot_app" in

@@ -4451,6 +4451,80 @@ step('on webOS 3, a short Home press opens Glasshouse Home and a held one leaves
   });
 });
 
+// Some webOS 3 TVs have no Home auto launch of LG's (#2287).
+step('on webOS 3 without LG\'s Home auto launch, Open Home at power-on is kept by Glasshouse and followed at a wake', function (done) {
+  function begin(missing) {
+    start(null, {
+      webosVersion: '3.9.3', wakeSettleMs: 20,
+      allowExperimental: function () { return true; },
+      readsHomeKey: function () { return true; },
+      installApp: function (action, cb) { tv.oldAppInstalled = action === 'install'; cb({ ok: true }); }
+    });
+    tv.missingSettings = missing;
+    tv.settings.quickStartMode = 'on';
+    tv.powerOnReason = 'remoteKey';
+  }
+  function wake(launched, why, then) {
+    foreground('com.webos.app.hdmi1');
+    powerState('Active');
+    powerState('Active Standby');
+    tv.launched = [];
+    powerState('Active');
+    wait(200, function () { assert.deepEqual(tv.launched, launched, why); then(); });
+  }
+  function choose(on, then) {
+    tv.events = [];
+    home.setAutoLaunch(on, function (r) {
+      assert.ok(r.ok, r.error);
+      assert.ok(tv.events.indexOf('settings homeAutoLaunch') === -1, 'nothing written to LG\'s settings');
+      home.status(function (st) { assert.strictEqual(st.homeAutoLaunch, on); then(); });
+    });
+  }
+  begin(['homeAutoLaunch']);
+  delete tv.settings.homeAutoLaunch;
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    home.status(function (st) {
+      assert.strictEqual(st.homeAutoLaunch, false, 'offered, and off until chosen');
+      assert.strictEqual(home.ownPowerOnChoice(), undefined, 'nothing to back up yet');
+      wake([], 'the last input is left', function () {
+        choose(true, function () {
+          assert.strictEqual(home.ownPowerOnChoice(), true);
+          wake([OLD_APP], 'Glasshouse Home opens over the last input', function () {
+            choose(false, function () {
+              wake([], 'off again', function () {
+                choose(true, function () {
+                  home.disable(function () {
+                    home.status(function (off) {
+                      assert.strictEqual(off.homeAutoLaunch, undefined, 'not offered with Glasshouse Home off: LG has none');
+                      // A TV on webOS 3 that has LG's setting (a B7) goes on using it, also after a failed read.
+                      begin([]);
+                      tv.settings.homeAutoLaunch = 'off';
+                      home.enable(function () {
+                        home.setAutoLaunch(true, function (b7) {
+                          assert.ok(b7.ok, b7.error);
+                          assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'written to LG\'s setting');
+                          assert.strictEqual(home.ownPowerOnChoice(), undefined);
+                          tv.settingsReadFails = true;
+                          home.status(function (st2) {
+                            assert.strictEqual(st2.homeAutoLaunch, undefined, 'not read, so not shown as off');
+                            tv.settingsReadFails = false;
+                            home.disable(function () { tv.missingSettings = []; done(); });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 // The Magic Remote's Home taken by lib/homerelay (#1522): LG's ribbon never opened for it.
 step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home is on, and a held press it took opens LG\'s ribbon', function (done) {
   var injected = [], wants = [];
