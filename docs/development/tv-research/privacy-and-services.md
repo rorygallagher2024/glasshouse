@@ -133,6 +133,23 @@ A 50NANO753PR on firmware 03.53.45 (webOS 6.5.3, kernel 4.4.84) has no
 43.22.74 (webOS 11.2.0, #3048) also lacks `ip_tables` in its kernel, leaving
 port 9998 open to the network.
 
+## What a long hosts file costs (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Each `getaddrinfo` or `gethostbyname` reads `/etc/hosts` from the top, so its
+length is paid on every lookup, for blocked names and all others. Measured with
+Python's `gethostbyname` for the last name in the file, median of 12, in a
+private mount namespace (`unshare`), which left the TV's own file alone:
+
+| Names | Size | C2 | B8 |
+| ----: | ---: | ---: | ---: |
+| 500 | 17 KB | 0.2 ms | 0.8 ms |
+| 10,000 | 350 KB | 4.2 ms | 14.4 ms |
+| 50,000 | 1.8 MB | 21.4 ms | 72.8 ms |
+| 150,000 | 5.3 MB | 64.4 ms | 218.4 ms |
+
+Chromium may keep its own copy of the file; that was not measured. The custom
+ad blocking limit of 10,000 names keeps the cost near 15 ms on the B8.
+
 ## LG's device scans (webOS 9.2.2, C2; #244)
 
 On 13 November 2026, an OLED65C43LA owner (webOS 10.3.1, firmware 33.31.61)
