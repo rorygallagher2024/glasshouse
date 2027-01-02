@@ -7255,8 +7255,8 @@
     "from": "Waiting to be read"
   },
   "home.tv.radioBrowserNote": {
-    "text": "Besplatni direktorijum zajednice sa servisa Radio Browser. Učitava 200 najboljih aktivnih stanica poređanih po popularnosti, grupisanih po žanru.",
-    "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."
+    "text": "Besplatni direktorijum zajednice sa servisa Radio Browser. Učitava najslušanije aktivne stanice, grupisane po žanru.",
+    "from": "Free community directory from Radio Browser. Loads the most played working stations, grouped by genre."
   },
   "home.tv.radioCountry": {
     "text": "Država",
@@ -7308,8 +7308,8 @@
   "home.tv.radioNoRoom": {"from": "The stations are saved, but your lineup is full.", "text": "Stanice su sačuvane, ali je vaša lista kanala puna."},
   "home.tv.bad.stations": {"from": "Add at least one station first.", "text": "Prvo dodajte bar jednu stanicu."},
   "home.tv.radioWorldwide": {
-    "text": "Ceo svet (najboljih 200)",
-    "from": "Worldwide (top 200)"
+    "text": "Ceo svet",
+    "from": "Worldwide"
   },
   "home.tv.readAt": {
     "text": "očitano {when}",

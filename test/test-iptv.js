@@ -58,6 +58,7 @@ function guideOf(channels) {
   }).join('') + '</tv>';
 }
 
+var popular = [], radioAsked = [], byIdDown = false;
 var provider = http.createServer(function (req, res) {
   var u = req.url;
   hits[u.split('?')[0]] = (hits[u.split('?')[0]] || 0) + 1;
@@ -81,8 +82,18 @@ var provider = http.createServer(function (req, res) {
       { stationuuid: '00000000-0000-0000-0000-000000000001', name: 'Bad URL', url_resolved: 'rtsp://radio.test/bad', favicon: '', tags: 'rock' }
     ]));
   }
+  // A country's most played stations, which change (popular), and Radio Browser's search by name.
+  if (/^\/json\/stations\/(bycountrycodeexact\/gb|search)\?/.test(u)) {
+    radioAsked.push(u);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify((/search/.test(u) ? ['5', '4'] : popular).map(function (n) {
+      return { stationuuid: n + '0000000-aaaa-4aaa-8aaa-111111111111', name: 'Station ' + n, url_resolved: 'http://radio.test/' + n + '.mp3', favicon: '', tags: 'jazz', bitrate: 128, codec: 'MP3' };
+    })));
+  }
+  if (byIdDown && /^\/json\/stations\/byuuid/.test(u)) { res.writeHead(502); return res.end(); }
   if (/^\/json\/stations\/byuuid\?uuids=/.test(u)) {
-    var picks = { 1: 'Alpha', 2: 'Beta', 3: 'Gamma' };
+    radioAsked.push(u);
+    var picks = { 1: 'Alpha', 2: 'Beta', 3: 'Gamma', 4: 'Delta' };
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(u.split('uuids=')[1].split(',').map(function (id) {
       return { stationuuid: id, name: picks[id.charAt(0)] + ' FM', url_resolved: 'http://radio.test/' + picks[id.charAt(0)].toLowerCase() + '.mp3', favicon: '', tags: 'jazz', bitrate: 128, codec: 'MP3' };
@@ -2378,6 +2389,51 @@ step('stations picked one by one go into the lineup, and one taken out of the so
                   assert.deepEqual(inLineup(pl).map(function (c) { return c[1]; }), ['Gamma FM']);
                   iptv.playlistsAction({ action: 'remove', id: pl }, end);
                 });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('a station in the lineup stays when it is no longer among its country\'s most played', function (done) {
+  var stations = require('../server/lib/iptv-stations');
+  function id(n) { return n + '0000000-aaaa-4aaa-8aaa-111111111111'; }
+  function asked(what) { return radioAsked.filter(function (u) { return u.indexOf(what) !== -1; }); }
+  popular = ['1', '2', '3'];
+  radioAsked = [];
+  iptv.playlistsAction({ action: 'add', kind: 'radiobrowser', label: 'Radio (GB)', url: base + '/json/stations/bycountrycodeexact/gb?limit=3' }, function (r) {
+    var pl = r.id;
+    function channel(n) { return iptv.lineup().channels.filter(function (c) { return c.id === pl + ':' + stations.key(id(n)); })[0]; }
+    function reread(then) {
+      radioAsked = [];
+      iptv.playlistsAction({ action: 'refresh', id: pl }, function () { wait(function () { return radioAsked.length && idle(); }, then); });
+    }
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      // 4 is as one lost before this was kept: in the lineup, but never in a list read here.
+      iptv.setLineup({ action: 'add', channels: ['1', '4'].map(function (n) { return { pl: pl, key: stations.key(id(n)), name: 'Station ' + n }; }) }, function (added) {
+        assert.equal(added.ok, true);
+        wait(idle, function () {
+          assert.deepEqual([!!channel('1').missing, !!channel('4').missing], [false, true]);
+          assert.equal(asked('byuuid').length + asked('search').length, 0, 'nothing more is asked while none is lost');
+          popular = ['2', '3', '6'];
+          reread(function () {
+            assert.deepEqual(asked('byuuid').map(function (u) { return u.split('=')[1]; }), [id('1')], 'asked for by its id');
+            assert.equal(asked('search').length, 1);
+            assert.ok(/name=Station%204&countrycode=GB&/.test(asked('search')[0]), asked('search')[0]);
+            assert.deepEqual([!!channel('1').missing, !!channel('4').missing], [false, false], 'both there');
+            assert.equal(playlistOf(pl).channels, 5, 'and no other station the search found');
+            assert.equal(iptv.streamUrl(pl, stations.key(id('1'))).url, 'http://radio.test/alpha.mp3', 'at the link it has now');
+            reread(function () {
+              assert.equal(asked('search').length, 0, 'one found by name is asked for by its id from then on');
+              assert.equal(asked('byuuid')[0].split('=')[1].split(',').length, 2);
+              byIdDown = true;
+              reread(function () {
+                byIdDown = false;
+                assert.ok(!channel('1').missing, 'a read that could not ask for them leaves the last one in place');
+                iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
               });
             });
           });
