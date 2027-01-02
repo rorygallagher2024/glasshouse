@@ -2984,7 +2984,7 @@ async function visitTestCard(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => fail(e.message));
   await page.addInitScript(() => { window.close = () => { window.__closed = true; }; });
-  let card = 'black';
+  let card = 'black', left = false;
   const sent = [];
   await page.route('**/api/testcard*', route => {
     if (route.request().method() === 'POST') {
@@ -2993,7 +2993,7 @@ async function visitTestCard(browser, base, problems) {
       card = body.show;
       return route.fulfill({ json: { ok: true } });
     }
-    route.fulfill({ json: card === null ? { card: null } : { card, title: 'Black level', desc: 'Bars on 16', bars: [17, 18, 19, 20, 22, 24, 27, 31], next: 'white', previous: 'hdr-100',
+    route.fulfill({ json: card === null ? { card: null } : { card, hdr: left, title: 'Black level', desc: 'Bars on 16', bars: [17, 18, 19, 20, 22, 24, 27, 31], next: 'white', previous: 'hdr-100',
       keys: [{ key: 'card', label: 'Change card' }, { key: 'back', label: 'Close' }] } });
   });
   const press = keyCode => page.evaluate(k => document.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { keyCode: k })), keyCode);
@@ -3014,6 +3014,18 @@ async function visitTestCard(browser, base, problems) {
     await press(461);
     await page.waitForFunction(() => window.__closed);
     if (JSON.stringify(sent) !== JSON.stringify(['white', null])) fail('sent ' + JSON.stringify(sent));
+    // Left alone: an HDR card closes after five minutes, and any other stays then.
+    for (const hdr of [false, true]) {
+      card = 'black';
+      left = hdr;
+      sent.length = 0;
+      await page.goto(base + '/assets/testcard.html');
+      await page.waitForFunction(() => document.querySelectorAll('#nums span').length === 8);
+      await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 5.1 * 60 * 1000; });
+      if (hdr) await page.waitForFunction(() => window.__closed, null, { timeout: 5000 }).catch(() => fail('an HDR card left alone stays open'));
+      else await page.waitForTimeout(1500);
+      if (sent.length !== (hdr ? 1 : 0)) fail((hdr ? 'HDR' : 'SDR') + ' card left alone sent ' + JSON.stringify(sent));
+    }
   } finally {
     await page.close();
   }

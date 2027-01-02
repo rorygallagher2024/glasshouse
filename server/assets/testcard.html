@@ -91,7 +91,11 @@ video{position:absolute;left:0;top:0;width:1920px;height:1080px}
   function poll() {
     clearTimeout(timer);
     // Left on by mistake, a still card is not good for the panel, and one at full brightness least of all.
-    if (Date.now() - touchedAt > (now && now.hdr ? HDR_CLOSE_MS : CLOSE_MS)) return show(null);
+    if (Date.now() - touchedAt > (now && now.hdr ? HDR_CLOSE_MS : CLOSE_MS)) {
+      // Asked once; the next answer is the one that closes the page.
+      touchedAt = Date.now();
+      return show(null);
+    }
     call(null, function (j) {
       if (j && j.card) {
         misses = 0;
