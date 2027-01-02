@@ -690,12 +690,40 @@ function mediaPicture(entityId, cb) {
 
 // Text-to-speech audio Home Assistant made (an /api/tts_proxy/ address), as { ok, body, type }.
 var TTS_MAX_BYTES = 4 * 1024 * 1024;
+// A long reply from a slow voice is made while it is waited for.
+var TTS_WAIT_MS = 20000;
 function ttsAudio(rel, cb) {
   if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
   var full = resolveUrl(rel);
   if (!/^https?:\/\//i.test(full)) return cb({ ok: false, error: 'not an address' });
   // Home Assistant may name another address for it, which gets no token.
-  requestHaJson(full, sameOrigin(full, cfg.url) ? cfg.token : '', { raw: true, maxBytes: TTS_MAX_BYTES, label: 'the spoken reply' }, cb);
+  requestHaJson(full, sameOrigin(full, cfg.url) ? cfg.token : '', { raw: true, maxBytes: TTS_MAX_BYTES, timeoutMs: TTS_WAIT_MS, label: 'the spoken reply' }, cb);
+}
+
+/*
+ * Words spoken by an Assist pipeline's own voice, as a 16-bit mono WAV at
+ * 24 kHz: cb as ttsAudio's. For a TV that cannot play the MP3 a pipeline
+ * makes. pipeline is its id, or '' for Home Assistant's preferred one.
+ */
+function ttsWav(text, pipeline, cb) {
+  if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
+  wsCommand({ type: 'assist_pipeline/pipeline/list' }, function (err, result) {
+    if (err) return cb({ ok: false, error: err });
+    var id = pipeline || result && result.preferred_pipeline;
+    var pl = (result && Array.isArray(result.pipelines) ? result.pipelines : []).filter(function (p) { return p && p.id === id; })[0];
+    if (!pl || typeof pl.tts_engine !== 'string' || !pl.tts_engine) return cb({ ok: false, error: 'the assistant has no voice set' });
+    /** @type {any} */
+    var body = { engine_id: pl.tts_engine, message: text, options: {
+      preferred_format: 'wav', preferred_sample_rate: 24000, preferred_sample_channels: 1, preferred_sample_bytes: 2 } };
+    if (pl.tts_language) body.language = pl.tts_language;
+    if (pl.tts_voice) body.options.voice = pl.tts_voice;
+    requestHaJson(cfg.url + '/api/tts_get_url', cfg.token, { method: 'POST', body: body, timeoutMs: TTS_WAIT_MS, label: 'the spoken reply' }, function (r) {
+      if (!r.ok) return cb(r);
+      var at = r.body && (r.body.path || r.body.url);
+      if (typeof at !== 'string' || !at) return cb({ ok: false, error: 'no address for the spoken reply' });
+      ttsAudio(at, cb);
+    });
+  });
 }
 
 function sameOrigin(a, b) {
@@ -1718,6 +1746,7 @@ module.exports = {
   assistPipelines: assistPipelines,
   resolveUrl: resolveUrl,
   ttsAudio: ttsAudio,
+  ttsWav: ttsWav,
   mediaPicture: mediaPicture,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,

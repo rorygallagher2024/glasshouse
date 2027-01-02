@@ -995,6 +995,11 @@ async function visitServerTab(browser, base, problems) {
       if (await page.locator('#upd-autoinst').isVisible() !== daily) fail('Install updates automatically does not follow the daily check (' + daily + ')');
       if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while automatic install is off');
     }
+    // What is out says when it installs by itself, and nothing without that or while it is being installed.
+    const when = async (next, over) => { await page.evaluate(d => renderUpdate(d), Object.assign({ ok: true, version: '1.0.0', state: 'available', available: true, latest: '1.2.0', writable: true, autoCheck: true, askOnTv: false, autoInstall: true, autoInstallDays: 3, autoInstallNext: next }, over)); return page.locator('#upd-when').innerText(); };
+    if (await when({ version: '1.2.0', at: new Date(2027, 0, 5, 12).getTime() }) !== 'v1.2.0 installs by itself from ' + await page.evaluate(() => new Date(2027, 0, 5, 12).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })) + ', while the TV is off or just after it is switched on.') fail('when it installs: ' + await page.locator('#upd-when').innerText());
+    if (!/^v1\.2\.0 installs by itself the next time/.test(await when({ version: '1.2.0', at: 0 }))) fail('a release whose wait is over does not say so');
+    if (await when(null) || await when({ version: '1.2.0', at: 0 }, { state: 'installing' })) fail('it says when it installs with nothing waiting, or while installing');
     // The wait is on Advanced, and only while updates install themselves.
     const auto = (days, daily = true) => page.evaluate(d => renderUpdate(Object.assign({ ok: true, version: '1.0.0', state: 'current', writable: true, askOnTv: false, autoInstall: true }, d)), { autoInstallDays: days, autoCheck: daily });
     await auto(3);
@@ -3067,7 +3072,7 @@ async function visitTestCard(browser, base, problems) {
   }
 }
 
-// Test cards on the Picture tab's Advanced view: what it sends, the card on the TV marked, and a refusal shown there.
+// Picture's Test cards tab: there without Advanced, what it sends, the card on the TV marked, and a refusal shown there.
 async function visitPictureCards(browser, base, problems) {
   const fail = what => problems.push('Picture test cards: ' + what);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -3086,8 +3091,10 @@ async function visitPictureCards(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=picture');
-    // This TV has neither white balance nor colour management, and Advanced is there for the cards alone.
-    await page.click('#pic-subnav [data-pic-view="advanced"]');
+    await page.click('#pic-subnav [data-pic-view="cards"]');
+    // This TV has neither white balance nor colour management.
+    if (await page.locator('#pic-subnav [data-pic-view="advanced"]').isVisible()) fail('Advanced is offered with nothing on it');
+    if (await page.locator('#pic-now').isVisible()) fail('the mode on screen heads the cards, which do not use it');
     if (await page.locator('.tc-close').count()) fail('Close is offered with no card on the TV');
     await page.locator('.tc-card').nth(2).click();
     await page.waitForSelector('.tc-card[aria-current][data-pic-card="hdr-5"]');
@@ -3097,6 +3104,16 @@ async function visitPictureCards(browser, base, problems) {
     await page.waitForFunction(() => !document.querySelector('.tc-close'));
     if (JSON.stringify(sent) !== JSON.stringify(['hdr-5', 'white', null])) fail('sent ' + JSON.stringify(sent));
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('the page scrolls sideways on a phone');
+    // Opened by its address in a language whose tabs are wider than the phone.
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(base + '/?tab=picture&open=cards&lang=ru');
+    await page.waitForSelector('.tc-card');
+    const inSight = await page.evaluate(() => {
+      const row = document.getElementById('pic-subnav');
+      const on = row.querySelector('.on');
+      return on.getAttribute('data-pic-view') === 'cards' && row.scrollWidth > row.clientWidth && on.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1;
+    });
+    if (!inSight) fail('the tab opened by its address is off the side of a phone');
   } finally {
     await page.close();
   }
@@ -10045,13 +10062,14 @@ async function visitRadioCountry(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=iptv');
-    for (const [id, country, link] of [['p1', 'PL', '/bycountrycodeexact/PL?'], ['p2', '', '/topclick/200?']]) {
+    for (const [id, country] of [['p1', 'PL'], ['p2', '']]) {
       await page.locator(`#iptvpane button[onclick*="'radiobrowser', '${id}'"]`).click();
       const shown = await page.locator('#home-tv-radio-country').inputValue();
       if (shown !== country) fail('editing ' + id + ' showed "' + shown + '", not "' + country + '"');
       await page.evaluate(() => homeTvSave());
       const sent = posts.pop() || {};
-      if (sent.action !== 'edit' || sent.id !== id || !(sent.url || '').includes(link)) fail('saving ' + id + ' unchanged sent ' + JSON.stringify(sent));
+      // No link: one from before the limit went up keeps its 200 stations.
+      if (sent.action !== 'edit' || sent.id !== id || sent.url !== undefined) fail('saving ' + id + ' unchanged sent ' + JSON.stringify(sent));
       // Blank, the server keeps the name there is.
       if (sent.label !== (id === 'p1' ? 'Radio (PL)' : '')) fail('saving ' + id + ' unchanged named it "' + sent.label + '"');
     }
@@ -10059,7 +10077,104 @@ async function visitRadioCountry(browser, base, problems) {
     await page.selectOption('#home-tv-radio-country', 'DE');
     await page.evaluate(() => homeTvSave());
     const moved = posts.pop() || {};
-    if (moved.label !== 'Radio (DE)' || !(moved.url || '').includes('/bycountrycodeexact/DE?')) fail('a new country sent ' + JSON.stringify(moved));
+    if (moved.label !== 'Radio (DE)' || !(moved.url || '').includes('/bycountrycodeexact/DE?limit=1000&')) fail('a new country sent ' + JSON.stringify(moved));
+    await page.evaluate(() => homeTvOpenForm('radiobrowser'));
+    await page.selectOption('#home-tv-radio-country', '');
+    await page.evaluate(() => homeTvSave());
+    const world = posts.pop() || {};
+    if (world.action !== 'add' || !(world.url || '').includes('/topclick/1000?')) fail('a new worldwide source sent ' + JSON.stringify(world));
+  } catch (e) {
+    fail(e.message.split('\n')[0]);
+  } finally { await page.close(); }
+}
+
+/*
+ * Internet radio stations picked one by one: found by name, added, taken out and saved, with the name
+ * typed kept throughout, and a source of them opened again with the same ones.
+ */
+async function visitRadioStations(browser, base, problems) {
+  const fail = m => problems.push('choosing radio stations: ' + m);
+  const posts = [], asked = [];
+  const id = n => String(n).padStart(8, '0') + '-aaaa-4aaa-8aaa-111111111111';
+  const found = [{ id: id(1), name: 'Harbour <b>Jazz</b>', country: 'BR', place: 'Bahia', codec: 'mp3', bitrate: 128 },
+    { id: id(2), name: 'Hill Jazz', country: 'DE', place: '', codec: 'aac', bitrate: 64 }, { id: id(3), name: 'River Jazz', country: '', place: '', codec: '', bitrate: 0 }];
+  const playlists = [{ id: 'p1', kind: 'radiobrowser', label: 'Mine', country: null, stations: 2, ready: true, channels: 2, groups: 1 }];
+  let kept = [{ id: id(2), name: 'Hill Jazz' }, { id: id(9), name: 'Lake FM' }], offline = false;
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(4000);
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/iptv/**', r => {
+    const url = new URL(r.request().url()), at = url.pathname.split('/').pop();
+    const reply = body => r.fulfill({ json: body });
+    if (r.request().method() === 'POST' && at === 'playlists') {
+      posts.push(JSON.parse(r.request().postData() || '{}'));
+      return reply({ ok: true });
+    }
+    if (at === 'playlists') return reply({ ok: true, writable: true, canOpen: true, lineup: 0, playlists });
+    if (at === 'radio' && url.searchParams.get('pl')) return reply({ ok: true, stations: kept });
+    if (at === 'radio') {
+      asked.push(url.searchParams.get('q') + '/' + url.searchParams.get('cc'));
+      return reply(offline ? { ok: false, error: 'no network' } : { ok: true, more: true, stations: found });
+    }
+    if (at === 'lineup') return reply({ ok: true, channels: [], sections: [], favourites: [], lists: [] });
+    if (at === 'reminders') return reply({ ok: true, reminders: [] });
+    if (at === 'recordings') return reply({ ok: true, recordings: [] });
+    return reply({ ok: true });
+  });
+  const names = () => page.locator('#home-tv-stations .prot-title:not(.home-tv-stations-n)').allTextContents();
+  const count = async (want, when) => {
+    const got = await page.locator('.home-tv-stations-n').textContent();
+    if (!got.includes(want)) fail(when + ' counted "' + got + '", not ' + want);
+  };
+  try {
+    await page.goto(base + '/?tab=iptv');
+    await page.waitForFunction(() => document.querySelector('#iptvpane button[onclick*="\'radiobrowser\'"]'));
+    await page.evaluate(() => homeTvOpenForm('radiobrowser'));
+    await page.fill('#home-tv-label', 'Evening');
+    await page.locator('.home-tv-radio-which .chip').nth(1).click();
+    if (await page.inputValue('#home-tv-label') !== 'Evening') fail('the name typed was lost on choosing stations');
+    await page.selectOption('#home-tv-station-cc', 'BR');
+    await page.fill('#home-tv-station-q', 'jazz');
+    await page.press('#home-tv-station-q', 'Enter');
+    const rows = page.locator('#home-tv-stations-found .prot-row');
+    await rows.nth(2).waitFor();
+    if (asked.join() !== 'jazz/BR') fail('searched for ' + asked.join());
+    const first = await rows.nth(0).locator('.prot-main').textContent();
+    if (!first.startsWith('Harbour <b>Jazz</b>') || !/Bahia.*Brazil.*MP3.*128 kbps/.test(first)) fail('the first station read "' + first + '"');
+    await rows.nth(0).locator('button').click();
+    await rows.nth(2).locator('button').click();
+    if (!await rows.nth(0).locator('button').isDisabled()) fail('a station already chosen could be added again');
+    await count('2 of 200', 'two added');
+    await page.locator('#home-tv-stations button').nth(0).click();
+    if ((await names()).join() !== 'River Jazz') fail('after one was taken out the list read ' + (await names()).join());
+    if (await rows.nth(0).locator('button').isDisabled()) fail('a station taken out could not be added again');
+    if (await page.inputValue('#home-tv-station-q') !== 'jazz') fail('the search typed was lost');
+    offline = true;
+    await page.press('#home-tv-station-q', 'Enter');
+    await page.locator('#home-tv-stations-found .err-note').waitFor();
+    if ((await names()).join() !== 'River Jazz') fail('a failed search lost the stations chosen');
+    await page.evaluate(() => homeTvSave());
+    const sent = posts.pop() || {};
+    if (sent.action !== 'add' || sent.label !== 'Evening' || sent.url || JSON.stringify(sent.stations) !== JSON.stringify([{ id: id(3), name: 'River Jazz' }])) fail('saving sent ' + JSON.stringify(sent));
+    // Edited: the same stations, with no way over to a country's list.
+    await page.locator(`#iptvpane button[onclick*="'radiobrowser', 'p1'"]`).click();
+    await page.waitForFunction(() => document.querySelectorAll('#home-tv-stations .prot-row').length === 2);
+    if (await page.locator('.home-tv-radio-which').count()) fail('editing offered a country list');
+    await page.evaluate(() => homeTvSave());
+    const edited = posts.pop() || {};
+    if (edited.action !== 'edit' || edited.id !== 'p1' || JSON.stringify(edited.stations) !== JSON.stringify(kept)) fail('saving unchanged sent ' + JSON.stringify(edited));
+    // Full, nothing more can be added.
+    kept = Array.from({ length: 200 }, (_, i) => ({ id: id(100 + i), name: 'Station ' + i }));
+    offline = false;
+    await page.locator(`#iptvpane button[onclick*="'radiobrowser', 'p1'"]`).click();
+    await page.waitForFunction(() => document.querySelectorAll('#home-tv-stations .prot-row').length === 200);
+    await page.fill('#home-tv-station-q', 'jazz');
+    await page.press('#home-tv-station-q', 'Enter');
+    await rows.nth(2).waitFor();
+    if (await page.locator('#home-tv-stations-found button:not([disabled])').count()) fail('a full list took another station');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) fail('on a phone the page is ' + wide + 'px too wide');
   } catch (e) {
     fail(e.message.split('\n')[0]);
   } finally { await page.close(); }
@@ -12582,7 +12697,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitAppFade, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitRadioStations, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

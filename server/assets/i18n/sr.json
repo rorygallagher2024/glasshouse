@@ -7255,8 +7255,8 @@
     "from": "Waiting to be read"
   },
   "home.tv.radioBrowserNote": {
-    "text": "Besplatni direktorijum zajednice sa servisa Radio Browser. Učitava 200 najboljih aktivnih stanica poređanih po popularnosti, grupisanih po žanru.",
-    "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."
+    "text": "Besplatni direktorijum zajednice sa servisa Radio Browser. Učitava najslušanije aktivne stanice, grupisane po žanru.",
+    "from": "Free community directory from Radio Browser. Loads the most played working stations, grouped by genre."
   },
   "home.tv.radioCountry": {
     "text": "Država",
@@ -7294,9 +7294,22 @@
     "text": "Internet radio",
     "from": "Internet radio"
   },
+  "home.tv.radioWhich": {"from": "Which stations?", "text": "Koje stanice?"},
+  "home.tv.radioTop": {"from": "Most popular", "text": "Najpopularnije"},
+  "home.tv.radioOwn": {"from": "Choose your own", "text": "Izaberite sami"},
+  "home.tv.radioAnywhere": {"from": "Any country", "text": "Bilo koja država"},
+  "home.tv.radioFind": {"from": "Find a station by name", "text": "Pronađite stanicu po nazivu"},
+  "home.tv.radioOwnNote": {"from": "They go straight into your lineup. Stations come from Radio Browser, a free community directory.", "text": "Idu pravo u vašu listu kanala. Stanice dolaze sa servisa Radio Browser, besplatnog direktorijuma zajednice."},
+  "home.tv.radioNone": {"from": "No stations found by that name.", "text": "Nije pronađena nijedna stanica sa tim nazivom."},
+  "home.tv.radioMore": {"from": "There are more. Type more of the name to find the rest.", "text": "Ima ih još. Upišite duži deo naziva da biste našli ostale."},
+  "home.tv.radioYours": {"from": "Your stations: {n} of {max}", "text": "Vaše stanice: {n} od {max}"},
+  "home.tv.radioEmpty": {"from": "None yet. Search for one, then press Add.", "text": "Još nema nijedne. Potražite stanicu, pa pritisnite Dodaj."},
+  "home.tv.radioMine": {"from": "My stations", "text": "Moje stanice"},
+  "home.tv.radioNoRoom": {"from": "The stations are saved, but your lineup is full.", "text": "Stanice su sačuvane, ali je vaša lista kanala puna."},
+  "home.tv.bad.stations": {"from": "Add at least one station first.", "text": "Prvo dodajte bar jednu stanicu."},
   "home.tv.radioWorldwide": {
-    "text": "Ceo svet (najboljih 200)",
-    "from": "Worldwide (top 200)"
+    "text": "Ceo svet",
+    "from": "Worldwide"
   },
   "home.tv.readAt": {
     "text": "očitano {when}",
@@ -10692,6 +10705,18 @@
     "text": "Kamera sa ulaznih vrata",
     "from": "A doorbell camera"
   },
+  "ha.ready": {"from": "Ready-made automations", "text": "Gotove automatizacije"},
+  "ha.ready.desc": {"from": "Each opens in Home Assistant as a form to fill in, with no code to write.", "text": "Svaka se otvara u Home Assistantu kao obrazac za popunjavanje, bez pisanja koda."},
+  "ha.ready.ask": {"from": "Ask a question", "text": "Postavi pitanje"},
+  "ha.ready.light": {"from": "Picture profile by room light", "text": "Profil slike prema svetlu u sobi"},
+  "ha.ready.light.desc": {"from": "Changes between your saved picture profiles as the room gets darker or brighter. Needs a light sensor.", "text": "Menja sačuvane profile slike kako soba postaje tamnija ili svetlija. Potreban je senzor svetla."},
+  "ha.ready.camera": {"from": "Show a camera", "text": "Prikaži kameru"},
+  "ha.ready.camera.desc": {"from": "When the doorbell rings or something moves, with a button such as Unlock. Needs the API connection too.", "text": "Kada neko pozvoni ili se nešto pomeri, sa dugmetom kao što je Otključaj. Potrebna je i API veza."},
+  "ha.ready.appliance": {"from": "Say when the washing is done", "text": "Javi kada je veš gotov"},
+  "ha.ready.appliance.desc": {"from": "A message on the TV when an appliance on a smart plug has finished.", "text": "Poruka na televizoru kada uređaj na pametnoj utičnici završi."},
+  "ha.ready.ask.desc": {"from": "Yes or no, answered with the remote or on a phone.", "text": "Da ili ne, uz odgovor daljinskim ili na telefonu."},
+  "ha.ready.button": {"from": "Use a remote button for lights", "text": "Upravljaj svetlima dugmetom daljinskog"},
+  "ha.ready.button.desc": {"from": "Switches lights, fans or blinds with a button on the TV’s remote.", "text": "Uključuje svetla, ventilatore ili roletne dugmetom na daljinskom upravljaču televizora."},
   "mqtt.try.camera.desc": {
     "text": "Slika kamere uživo preko sadržaja koji se reprodukuje, sa tasterima kao što je Otključaj.",
     "from": "The camera's live picture over what's playing, with buttons such as Unlock."
@@ -12602,6 +12627,8 @@
     "text": "Kašnjenje automatskog ažuriranja prihvata ceo broj dana od 0 do {max}",
     "from": "Automatic update delay takes a whole number of days from 0 to {max}"
   },
+  "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} se instalira sama od {date}, dok je TV isključen ili odmah posle uključivanja."},
+  "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} se instalira sama kada TV sledeći put bude isključen, ili odmah posle sledećeg uključivanja."},
   "server.available": {
     "text": "Objavljena je v{version}. Instaliranjem se zamenjuje server i ponovo se pokreće.",
     "from": "v{version} is out. Installing it replaces the server and restarts it."

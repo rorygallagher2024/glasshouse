@@ -824,6 +824,7 @@
     <button type="button" class="subtab on" role="tab" data-pic-view="settings" aria-selected="true" onclick="setPicSubView('settings')" data-t="ctl.settings">Settings</button>
     <button type="button" class="subtab" role="tab" data-pic-view="profiles" aria-selected="false" tabindex="-1" onclick="setPicSubView('profiles')" data-t="pic.sub.profiles">Profiles</button>
     <button type="button" class="subtab" role="tab" data-pic-view="advanced" aria-selected="false" tabindex="-1" onclick="setPicSubView('advanced')" data-t="tab.advanced">Advanced</button>
+    <button type="button" class="subtab" role="tab" data-pic-view="cards" aria-selected="false" tabindex="-1" onclick="setPicSubView('cards')" data-t="pic.sub.cards">Test cards</button>
   </div>
   <div class="err-note" id="pic-error" role="alert" hidden></div>
   <div class="pic-now" id="pic-now" data-pic-sub="settings" hidden>
@@ -870,7 +871,7 @@
     <div id="pic-saved"></div>
   </div>
   <div id="pic-advanced" data-pic-sub="advanced" data-reload="loadPicture"></div>
-  <div id="pic-cards" data-pic-sub="advanced" data-reload="loadPicture"></div>
+  <div id="pic-cards" data-pic-sub="cards" data-reload="loadPicture"></div>
   <div id="pic-export-table" data-pic-sub="settings" hidden>
     <div id="pic-reset-row" hidden>
       <div class="pv-sec pic-sec" data-t="pic.group.reset">Reset</div>
@@ -3931,6 +3932,47 @@
     </div>
     <div class="cfg-msg ha-try-msg" id="mqtt-try-msg" role="status" aria-live="polite"></div>
     <pre class="ha-yaml" id="mqtt-try-yaml" translate="no" hidden></pre>
+
+    <!-- The blueprints in blueprints/automation/glasshouse, each opened by the owner's own Home Assistant -->
+    <div class="pv-h ha-sub-h" data-t="ha.ready">Ready-made automations</div>
+    <div class="pv-sub" data-t="ha.ready.desc">Each opens in Home Assistant as a form to fill in, with no code to write.</div>
+    <div class="pv-table" id="ha-ready">
+      <div class="pv-row">
+        <div>
+          <div class="n" data-t="ha.ready.light">Picture profile by room light</div>
+          <div class="d" data-t="ha.ready.light.desc">Changes between your saved picture profiles as the room gets darker or brighter. Needs a light sensor.</div>
+        </div>
+        <a class="pill idle" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fpicture-by-light.yaml" target="_blank" rel="noopener noreferrer"><span data-t="svc.open">Open</span><span aria-hidden="true">&#8599;</span></a>
+      </div>
+      <div class="pv-row">
+        <div>
+          <div class="n" data-t="ha.ready.camera">Show a camera</div>
+          <div class="d" data-t="ha.ready.camera.desc">When the doorbell rings or something moves, with a button such as Unlock. Needs the API connection too.</div>
+        </div>
+        <a class="pill idle" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fcamera-on-tv.yaml" target="_blank" rel="noopener noreferrer"><span data-t="svc.open">Open</span><span aria-hidden="true">&#8599;</span></a>
+      </div>
+      <div class="pv-row">
+        <div>
+          <div class="n" data-t="ha.ready.appliance">Say when the washing is done</div>
+          <div class="d" data-t="ha.ready.appliance.desc">A message on the TV when an appliance on a smart plug has finished.</div>
+        </div>
+        <a class="pill idle" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fappliance-finished.yaml" target="_blank" rel="noopener noreferrer"><span data-t="svc.open">Open</span><span aria-hidden="true">&#8599;</span></a>
+      </div>
+      <div class="pv-row">
+        <div>
+          <div class="n" data-t="ha.ready.ask">Ask a question</div>
+          <div class="d" data-t="ha.ready.ask.desc">Yes or no, answered with the remote or on a phone.</div>
+        </div>
+        <a class="pill idle" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fask-on-tv.yaml" target="_blank" rel="noopener noreferrer"><span data-t="svc.open">Open</span><span aria-hidden="true">&#8599;</span></a>
+      </div>
+      <div class="pv-row">
+        <div>
+          <div class="n" data-t="ha.ready.button">Use a remote button for lights</div>
+          <div class="d" data-t="ha.ready.button.desc">Switches lights, fans or blinds with a button on the TV’s remote.</div>
+        </div>
+        <a class="pill idle" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fremote-button-toggle.yaml" target="_blank" rel="noopener noreferrer"><span data-t="svc.open">Open</span><span aria-hidden="true">&#8599;</span></a>
+      </div>
+    </div>
   </div>
 
   <ol class="ha-steps" id="mqtt-form">
@@ -4120,6 +4162,7 @@
         </div>
       </div>
       <div class="prot-desc" id="upd-desc" hidden></div>
+      <div class="prot-desc" id="upd-when" hidden></div>
       <div class="upd-prog" id="upd-prog" hidden>
         <div class="upd-step" id="upd-step"></div>
         <div class="track"><b id="upd-bar"></b></div>

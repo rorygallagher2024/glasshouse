@@ -15,10 +15,10 @@ var path = require('path');
 
 var DEFAULT = 'chime';
 var SOUNDS = {
-  chime: 'chime.mp3',
-  doorbell: 'doorbell.mp3',
-  alert: 'alert.mp3',
-  ping: 'ping.mp3'
+  chime: 'chime.flac',
+  doorbell: 'doorbell.flac',
+  alert: 'alert.flac',
+  ping: 'ping.flac'
 };
 var DIR = path.join(__dirname, '..', 'assets', 'sounds');
 
@@ -54,7 +54,7 @@ function soundFor(sound) {
 // cb(true) where the TV can play one.
 function available(cb) {
   if (!tvSpeaker) return cb(false);
-  tvSpeaker.available(cb);
+  tvSpeaker.soundAvailable(cb);
 }
 
 // Plays what a message's "sound" asks for. Nothing while the TV is off, or
@@ -63,10 +63,10 @@ function play(sound) {
   var name = soundFor(sound);
   if (!name || !tvSpeaker || !tvOnFn()) return;
   var speaker = tvSpeaker;
-  speaker.available(function (yes) {
+  speaker.soundAvailable(function (yes) {
     if (!yes) return console.log('chime: this TV cannot play one');
     if (speaker.isPlaying()) return;
-    speaker.playFile(path.join(DIR, SOUNDS[name]), function (err) {
+    speaker.playSound(path.join(DIR, SOUNDS[name]), function (err) {
       if (err) console.error('chime: ' + err);
     });
   });

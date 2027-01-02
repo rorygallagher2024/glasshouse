@@ -1,0 +1,178 @@
+blueprint:
+  name: Picture profile by room light (Glasshouse)
+  description: >-
+    Changes the picture profile of an LG TV running Glasshouse as the room gets
+    darker or brighter, by a light sensor in Home Assistant.
+
+
+    Save the profiles on Glasshouse's Picture tab first. Needs Glasshouse's
+    MQTT connection to Home Assistant, which gives the TV's Picture Profile
+    entity once a profile is saved.
+
+
+    A profile chosen by hand stays until the light next crosses one of the two
+    levels, or the TV is switched on again. Profiles are for SDR or for HDR: for
+    both, make one automation for each.
+  domain: automation
+  source_url: https://github.com/rorygallagher2024/glasshouse/blob/main/blueprints/automation/glasshouse/picture-by-light.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    profile_entity:
+      name: TV
+      description: The TV's Picture Profile entity, such as select.lg_tv_picture_profile.
+      selector:
+        entity:
+          filter:
+            - integration: mqtt
+              domain: select
+    light_sensor:
+      name: Light sensor
+      description: >-
+        A sensor in the room that measures light in lux. Look at its history
+        before setting the levels below, as sensors differ: one may read 10 lx
+        in daylight where another reads 300.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: illuminance
+    levels:
+      name: Profiles
+      icon: mdi:brightness-6
+      input:
+        dark_profile:
+          name: In a dark room
+          description: The profile's name, as on Glasshouse's Picture tab.
+          selector:
+            text: {}
+        dark_below:
+          name: Dark is below
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 2000
+              unit_of_measurement: lx
+              mode: box
+        bright_profile:
+          name: In a bright room
+          selector:
+            text: {}
+        bright_above:
+          name: Bright is above
+          default: 100
+          selector:
+            number:
+              min: 1
+              max: 100000
+              unit_of_measurement: lx
+              mode: box
+        middle_profile:
+          name: In between
+          description: Leave empty to keep the profile that is on.
+          default: ""
+          selector:
+            text: {}
+    more:
+      name: More options
+      icon: mdi:tune
+      collapsed: true
+      input:
+        settle:
+          name: Wait for the light to settle
+          description: A cloud or a lamp switched on for a moment changes nothing.
+          default: 2
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: minutes
+              mode: box
+        range_sensor:
+          name: Dynamic Range
+          description: >-
+            The TV's Dynamic Range entity, to check again when the picture
+            changes between SDR and HDR.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: mqtt
+                  domain: sensor
+        only_if:
+          name: Only if
+          description: Conditions that must hold for the profile to be changed.
+          default: []
+          selector:
+            condition: {}
+
+mode: restart
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input light_sensor
+    below: !input dark_below
+    for:
+      minutes: !input settle
+  - trigger: numeric_state
+    entity_id: !input light_sensor
+    above: !input bright_above
+    for:
+      minutes: !input settle
+  - trigger: numeric_state
+    entity_id: !input light_sensor
+    above: !input dark_below
+    below: !input bright_above
+    for:
+      minutes: !input settle
+  # The TV switched on: its entities are unavailable while it is off.
+  - trigger: state
+    entity_id: !input profile_entity
+    from: unavailable
+    id: changed
+  - trigger: state
+    entity_id: !input range_sensor
+    not_from:
+      - unknown
+      - unavailable
+    not_to:
+      - unknown
+      - unavailable
+    id: changed
+
+conditions: !input only_if
+
+variables:
+  profile_entity: !input profile_entity
+  light_sensor: !input light_sensor
+  dark_profile: !input dark_profile
+  dark_below: !input dark_below
+  bright_profile: !input bright_profile
+  bright_above: !input bright_above
+  middle_profile: !input middle_profile
+
+actions:
+  # The TV sends which profile is on a moment after it comes on or changes range.
+  - if:
+      - condition: trigger
+        id: changed
+    then:
+      - delay:
+          seconds: 10
+  - variables:
+      wanted: >-
+        {% set lux = states(light_sensor) | float(-1) %}
+        {% if lux < 0 %}{{ '' }}
+        {% elif lux < dark_below | float %}{{ dark_profile | trim }}
+        {% elif lux > bright_above | float %}{{ bright_profile | trim }}
+        {% else %}{{ middle_profile | trim }}{% endif %}
+  - condition: template
+    value_template: >-
+      {{ wanted | string | length > 0 and states(profile_entity) not in ['unavailable', wanted | string] }}
+  - action: select.select_option
+    target:
+      entity_id: !input profile_entity
+    data:
+      option: "{{ wanted }}"

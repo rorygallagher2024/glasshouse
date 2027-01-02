@@ -2040,7 +2040,7 @@ html:has(.cfg-save.stick){scroll-padding-bottom:130px}
 .ha-step-d a{color:var(--w80)}
 .ha-step-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 .ha-step .cfg-grid,.ha-step .cfg-save{margin-top:6px}
-.ha-step-row a.pill{text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.ha-step-row a.pill,#ha-ready a.pill{text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .hint.ha-from{color:var(--w80)}
 @media (prefers-reduced-motion:reduce){.ha-step-num{transition:none}}
@@ -2056,6 +2056,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-yaml{margin:10px 0 0;padding:14px 16px;border:1px solid var(--w12);border-radius:var(--r-sm);background:rgba(var(--fg),.03);
   font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--w90);white-space:pre;overflow-x:auto;user-select:all}
 .ha-yaml[hidden]{display:none}
+#ha-ready .d{color:var(--w80)}
 /* The groups Home Assistant gets line up with the rows above and below them. */
 #cfg-ents{max-width:980px}
 .ha-adv{margin-top:26px;max-width:980px;border-top:1px solid var(--w10)}
@@ -3450,7 +3451,8 @@ button.log-row:focus-visible{outline-offset:-2px}
 #pic-diffs:not([hidden])+#pic-groups{margin-top:32px}
 #picpane[data-pic-view="settings"] [data-pic-sub]:not([data-pic-sub="settings"]),
 #picpane[data-pic-view="profiles"] [data-pic-sub]:not([data-pic-sub="profiles"]),
-#picpane[data-pic-view="advanced"] [data-pic-sub]:not([data-pic-sub="advanced"],#pic-now){display:none !important}
+#picpane[data-pic-view="advanced"] [data-pic-sub]:not([data-pic-sub="advanced"],#pic-now),
+#picpane[data-pic-view="cards"] [data-pic-sub]:not([data-pic-sub="cards"]){display:none !important}
 #pic-advanced>.pic-sec:first-child{margin-top:0}
 @media(max-width:1040px){
   .pic-now{flex-wrap:wrap;gap:16px 24px}
@@ -4714,6 +4716,14 @@ button.iptv-ch-card:hover:not(:disabled) .iptv-ch-play{color:var(--w100)}
 .home-tv-field input:focus{border-color:var(--w100)}
 .home-tv-field input::placeholder{color:var(--w60)}
 .home-tv-field .tvm-check{margin-top:8px}
+/* Internet radio stations picked one by one: both lists scroll in the form, so Save stays near. */
+.home-tv-radio-which{margin:16px 0 0}
+.home-tv-station-find{display:flex;align-items:center;gap:10px;margin:0}
+.home-tv-station-find input:not([type=checkbox]){flex:1;min-width:0}
+.home-tv-station-list{max-height:300px;overflow-y:auto;margin-top:10px;padding-inline-end:10px}
+#iptvpane .home-tv-station-list .prot-row{align-items:center;padding:10px 0}
+.home-tv-station-list .prot-title,.home-tv-station-list .prot-desc{overflow-wrap:anywhere}
+.home-tv-stations-n{margin-top:20px}
 @media(max-width:860px){
   .iptv-add-cards{grid-template-columns:1fr}
   .iptv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}

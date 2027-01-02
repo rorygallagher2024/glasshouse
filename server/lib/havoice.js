@@ -51,6 +51,12 @@ var monotonicMs = require('./util').monotonicMs;
 var VOICE_KEY = 'glasshouse.voice';
 var VOICE_INPUT = 'com.webos.service.voiceinput';
 var VOICE_INPUT_BIN = '/usr/sbin/voiceinput';
+// The stream's owner is the sender's luna service name, and only it may stop
+// the stream (a webOS 5.6 CX answers stopStreaming from another name with 4000
+// permission fail). luna-send names each process com.webos.lunasend-<pid>, so
+// both the start subscription and every stop call use this fixed name instead.
+// A name under com.webos.lunasend-* is allowed to call voiceinput's private API.
+var VOICE_SERVICE = 'com.webos.lunasend-havoice';
 var MRCU = 'com.webos.service.mrcu';
 var MRCU_BIN = '/usr/sbin/lginput2';
 var SHM_DIR = '/dev/shm';
@@ -540,6 +546,8 @@ function press(n, cb) {
     pipeline: st.pipeline,
     mediaPlayer: st.mediaPlayer,
     briefCard: !!(st.mediaPlayer && st.briefCard),
+    // The pipeline's own speech is an MP3: a TV that plays only a WAV asks for one once it has the words.
+    wav: st.mediaPlayer === THIS_TV && !!tvSpeaker && tvSpeaker.wants() === 'wav',
     source: micSource(),
     sub: null,
     sock: null,
@@ -556,7 +564,7 @@ function press(n, cb) {
   };
   show({ state: 'listening', session: s.no, level: 0 });
   /** @type {any} */
-  var opts = { sampleRate: SAMPLE_RATE, pipeline: st.pipeline, tts: !!st.mediaPlayer };
+  var opts = { sampleRate: SAMPLE_RATE, pipeline: st.pipeline, tts: !!st.mediaPlayer && !s.wav };
   if (conversation && conversation.pipeline === st.pipeline && monotonicMs() - conversation.at < followUpMs) opts.conversationId = conversation.id;
   s.run = ha.assistRun(opts, function (ev) { pipelineEvent(s, ev); });
   if (!SubscriptionCtor) {
@@ -636,10 +644,10 @@ function openMic(s) {
         if (list[i] && list[i].deviceType === 'remote' && typeof list[i].id === 'string') { remoteId = list[i].id; break; }
       }
       if (!remoteId) { s.opening = false; return micRetry(s, 'no remote among the voice devices'); }
-      lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); });
+      lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); }, null, VOICE_SERVICE);
     });
   }
-  lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); });
+  lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); }, null, VOICE_SERVICE);
 }
 
 // The remote, as LG's voice input takes it: by its id on webOS 11, by its type before.
@@ -655,7 +663,7 @@ function startMic(s) {
   var sub = s.sub = new SubscriptionCtor(VOICE_INPUT + '/startStreaming', params, null, {
     message: function (r) { if (s.sub === sub) micMessage(s, r); },
     close: function () { if (s.sub === sub && session === s && s.listening && !s.sock) micRetry(s, 'closed'); }
-  });
+  }, VOICE_SERVICE);
   sub.start();
 }
 
@@ -798,7 +806,21 @@ function closeMic(s) {
     if (lunaFn) lunaFn(MRCU + '/voice/sendCommand', { command: 1 }, function () {});
     return;
   }
-  if (lunaFn) lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () {});
+  if (!lunaFn) return;
+  var target = micTarget();
+  function stop(tries) {
+    lunaFn(VOICE_INPUT + '/stopStreaming', target, function (r) {
+      // 2004 is already stopped. Retry briefly: luna-send releases the shared
+      // service name as the subscription child stops, and the stop needs it.
+      var done = r && (r.returnValue === true || r.errorCode === '2004');
+      if (done || tries >= 4) return;
+      setTimeout(function () {
+        // Pressed again meanwhile: that press stops what is left, and this one would be in its way.
+        if (!session || !session.listening) stop(tries + 1);
+      }, 100);
+    }, null, VOICE_SERVICE);
+  }
+  stop(1);
 }
 
 function stopListening(s) {
@@ -815,16 +837,21 @@ function stopListening(s) {
 }
 
 // The answer Home Assistant gives, as its own Assist would say it.
+// The answer's words, as Home Assistant gives them to its text-to-speech.
+function rawSpeechOf(data) {
+  var r = data && data.intent_output && data.intent_output.response;
+  var speech = r && r.speech;
+  var text = speech && ((speech.plain && speech.plain.speech) || (speech.ssml && speech.ssml.speech));
+  return typeof text === 'string' ? text.trim() : '';
+}
+
 /*
  * The reply for the card, less the directions some voices read from it, such
  * as ElevenLabs' [laughs] or [speaks softly]: one to three lower-case words in
  * square brackets. The speech is made by Home Assistant and keeps them.
  */
 function speechOf(data) {
-  var r = data && data.intent_output && data.intent_output.response;
-  var speech = r && r.speech;
-  var text = speech && ((speech.plain && speech.plain.speech) || (speech.ssml && speech.ssml.speech));
-  return typeof text === 'string' ? text.replace(/\[[a-z]+(?: [a-z]+){0,2}\]\s*/g, '').trim() : '';
+  return rawSpeechOf(data).replace(/\[[a-z]+(?: [a-z]+){0,2}\]\s*/g, '').trim();
 }
 
 function pipelineEvent(s, ev) {
@@ -841,7 +868,8 @@ function pipelineEvent(s, ev) {
     var card = { state: 'done', session: s.no, heard: s.heard, reply: reply };
     if (s.briefCard) card.brief = true;
     show(card);
-    if (!s.mediaPlayer) endSession(s);
+    if (!s.mediaPlayer || s.wav) endSession(s);
+    if (s.wav) speakWav(rawSpeechOf(data), s.pipeline);
   } else if (ev.type === 'tts-end') {
     var ttsOut = data.tts_output || {};
     var mediaId = typeof ttsOut.media_id === 'string' ? ttsOut.media_id : '';
@@ -893,13 +921,22 @@ function pipelineEvent(s, ev) {
 // The reply's audio, fetched from Home Assistant and played on the TV.
 function speakOnTv(rel) {
   if (!tvSpeaker || !rel || !ha || !ha.ttsAudio) return console.log('havoice: no reply to speak on the TV');
-  ha.ttsAudio(rel, function (r) {
-    if (!r || !r.ok) return console.log('havoice: could not fetch the reply\'s audio: ' + (r && r.error || 'no answer'));
-    // A press since then has asked something else.
-    if (session) return;
-    tvSpeaker.play(r.body, function (err) {
-      if (err) console.log('havoice: could not speak the reply on the TV: ' + err);
-    });
+  ha.ttsAudio(rel, playReply);
+}
+
+// The same where the TV plays only a WAV, which Home Assistant is asked to make of the reply's words.
+function speakWav(text, pipeline) {
+  if (!text || !ha || !ha.ttsWav) return console.log('havoice: no reply to speak on the TV');
+  var no = sessionNo;
+  ha.ttsWav(text, pipeline, function (r) { if (no === sessionNo) playReply(r); });
+}
+
+function playReply(r) {
+  if (!r || !r.ok) return console.log('havoice: could not fetch the reply\'s audio: ' + (r && r.error || 'no answer'));
+  // A press since then has asked something else.
+  if (session) return;
+  tvSpeaker.play(r.body, function (err) {
+    if (err) console.log('havoice: could not speak the reply on the TV: ' + err);
   });
 }
 

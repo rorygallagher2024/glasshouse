@@ -1,6 +1,6 @@
 # Picture
 
-LG's picture settings in one place. **Settings** has brightness, colour, clarity and motion, **Profiles** has the ones you have saved, and **Advanced** has white balance, colour management and test cards.
+LG's picture settings in one place. **Settings** has brightness, colour, clarity and motion, **Profiles** has the ones you have saved, **Advanced** has white balance and colour management, and **Test cards** has full-screen cards for advanced users.
 
 ![Picture mode, input and SDR format with four changes from LG’s defaults](../screenshots/picture-overview.png)
 
@@ -64,6 +64,8 @@ For sunrise and sunset, Glasshouse uses the town of your [weather](home/clock.md
     * Aspect ratio, Just Scan, TruMotion and Video Range aren't part of a profile.
     * You can have 20. They stay on this TV and aren't in a [backup](server.md#backup).
 
+With [Home Assistant](../HOME-ASSISTANT.md) and a light sensor, the profile can [follow the light in the room](../ha/automations.md#ready-made).
+
 ??? example "Switch to Night when the lights go off with Home Assistant"
 
     This needs [Home Assistant over MQTT](../HOME-ASSISTANT.md).
@@ -94,7 +96,7 @@ These are on **Advanced**, which appears only if your TV has them. They belong t
 
 ## Test cards
 
-For advanced users. **Advanced** has full-screen cards at exact video levels, to check dark and bright detail, greyscale and sharpness, or to measure HDR peak brightness with a meter.
+For advanced users. The **Test cards** tab has full-screen cards at exact video levels, to check dark and bright detail, greyscale and sharpness, or to measure HDR peak brightness with a meter.
 
 ![The test cards, five in SDR and eight in HDR10](../screenshots/picture-test-cards.png)
 

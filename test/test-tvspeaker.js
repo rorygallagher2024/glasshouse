@@ -1,6 +1,7 @@
 'use strict';
 // The TV's own sound (lib/tvspeaker): offered where mpg123 and PulseAudio's
 // ptts sink are there, a reply played with mpg123 on that sink, and stopped.
+// Glasshouse's own sounds play with paplay, and replies too where mpg123 is missing (webOS 4).
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -13,6 +14,7 @@ var dir = path.join(os.tmpdir(), 'tvweb-tvspeaker-' + process.pid);
 fs.mkdirSync(dir);
 var mpg123 = path.join(dir, 'mpg123');
 var pactl = path.join(dir, 'pactl');
+var paplay = path.join(dir, 'paplay');
 var clip = path.join(dir, 'reply.mp3');
 fs.writeFileSync(mpg123, '');
 fs.writeFileSync(pactl, '');
@@ -30,7 +32,7 @@ function execFile(file, args, opts, cb) {
 }
 function init() {
   calls = []; pending = [];
-  tvSpeaker.init({ mpg123Bin: mpg123, pactlBin: pactl, clipFile: clip, execFile: execFile });
+  tvSpeaker.init({ mpg123Bin: mpg123, paplayBin: paplay, pactlBin: pactl, clipFile: clip, execFile: execFile });
 }
 
 var steps = [];
@@ -111,12 +113,12 @@ step(function (done) {
 
 step(function (done) {
   // lib/chime's sounds are kept, and a reply stops one.
-  var own = path.join(dir, 'chime.mp3');
+  var own = path.join(dir, 'chime.flac');
   fs.writeFileSync(own, 'chime');
-  tvSpeaker.playFile(own, function (err) {
+  tvSpeaker.playSound(own, function (err) {
     assert.strictEqual(err, '');
     assert.ok(fs.existsSync(own), 'a file played is not deleted');
-    tvSpeaker.playFile(own, function (err2) {
+    tvSpeaker.playSound(own, function (err2) {
       assert.strictEqual(err2, '', 'stopped for a reply is not an error');
       console.log('  \u2713 a file plays without being deleted, and gives way to a reply');
     });
@@ -126,8 +128,64 @@ step(function (done) {
     fs.unlinkSync(own);
     done();
   });
-  assert.strictEqual(calls[0].args[5], own);
+  assert.deepEqual(calls[0], { file: paplay, args: ['--device=ptts', own] }, 'paplay plays it on the ptts sink');
   pending[0].cb(null, '', '');
+});
+
+// A WAV as Home Assistant streams it, its sizes left at their most.
+function wav(format, bits) {
+  var b = new Buffer(60);
+  b.fill(0);
+  b.write('RIFF', 0, 'ascii');
+  b.writeUInt32LE(0xFFFFFFFF, 4);
+  b.write('WAVEfmt ', 8, 'ascii');
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(format, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(24000, 24);
+  b.writeUInt16LE(bits, 34);
+  b.write('data', 36, 'ascii');
+  b.writeUInt32LE(0xFFFFFFFF, 40);
+  return b;
+}
+
+step(function (done) {
+  assert.strictEqual(tvSpeaker.wants(), 'mp3', 'an MP3 where the TV has mpg123');
+  fs.unlinkSync(mpg123);
+  assert.strictEqual(tvSpeaker.wants(), 'wav', 'a WAV where it has not');
+  var refused = [];
+  [wav(1, 24), wav(3, 32), new Buffer('ID3 an MP3'), new Buffer(0)].forEach(function (b) { tvSpeaker.play(b, function (err) { refused.push(err); }); });
+  assert.deepEqual(refused, [1, 2, 3, 4].map(function () { return 'not a 16-bit WAV'; }), 'paplay would make white noise of a 24-bit one');
+  assert.strictEqual(calls.length, 0);
+  tvSpeaker.play(wav(1, 16), function (err) {
+    assert.strictEqual(err, '');
+    assert.ok(!fs.existsSync(clip), 'and its file deleted');
+    fs.writeFileSync(mpg123, '');
+    console.log('  \u2713 without mpg123 a reply is a 16-bit WAV, played with paplay');
+    done();
+  });
+  assert.deepEqual(calls[0], { file: paplay, args: ['--device=ptts', clip] });
+  pending[0].cb(null, '', '');
+});
+
+step(function (done) {
+  // webOS 4 has no mpg123: paplay plays both there.
+  sinks = '9\tptts\tmodule-alsa-sink.c\ts16le 2ch 44100Hz\tSUSPENDED\n';
+  fs.unlinkSync(mpg123);
+  tvSpeaker.soundAvailable(function (neither) {
+    assert.strictEqual(neither, false, 'nothing plays without either');
+    fs.writeFileSync(paplay, '');
+    tvSpeaker.soundAvailable(function (sound) {
+      tvSpeaker.available(function (reply) {
+        assert.deepEqual([sound, reply], [true, true], 'sounds and replies');
+        assert.strictEqual(calls.length, 1, 'PulseAudio is asked once for both');
+        fs.unlinkSync(paplay);
+        fs.writeFileSync(mpg123, '');
+        console.log('  \u2713 without mpg123, Glasshouse\'s own sounds and replies play with paplay');
+        done();
+      });
+    });
+  });
 });
 
 next();

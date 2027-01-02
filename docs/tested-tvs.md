@@ -1,6 +1,6 @@
 # Tested TVs
 
-Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
+Glasshouse has been tried on more than 150 TV models, from 2015 to 2026. Any rooted LG TV on webOS 2.2 to 11 should work, even if it is not listed here.
 
 ## Find your TV
 
@@ -138,6 +138,7 @@ Glasshouse has been tried on more than 140 TV models, from 2015 to 2026. Any roo
     | OLED65C14LB | 6.5.3 | 03.53.45 | Rooted with SlopBro. |
     | OLED65C15LA | 6.5.3 | 03.53.45 |  |
     | OLED65C1PTB | 6.5.3 | 03.53.45 | Rooted with SlopBro. Only installing has been checked. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3127) |
+    | OLED77C1PUB | 6.5.3 | 03.53.45 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3223) |
     | OLED77G16LA | 6.5.3 | 03.53.45 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3095) |
     | OLED55G19LA | 6.5.3 | 03.53.45 | The advertising ID stays the same when reset. |
     | 48LX1Q6LA | 10.2.2 | 33.22.80 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3092) |
