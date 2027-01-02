@@ -1,6 +1,6 @@
 /**
  * test/test-tvvolume.js - the TV's own volume for webOS 11's overlay: followed
- * only on the TV speakers, with no display for a repeated status
+ * only on the TV speakers, alone or with wired headphones, with no display for a repeated status
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -73,7 +73,28 @@ says({ adjustVolume: false });
 assert.strictEqual(following(), false);
 says({ volume: -1 });
 assert.strictEqual(following(), false);
-console.log('  ✓ only the TV\'s own speakers alone are followed, and only where the TV sets their level');
+says({ volumeSyncable: false });
+assert.strictEqual(following(), false);
+console.log('  ✓ only the TV\'s own speakers are followed, and only where the TV sets their level');
+
+// As an OLED48C3 (webOS 11.2.0) answers with the speakers and wired headphones together.
+function saysBoth(volume, changes) {
+  var status = { soundOutput: 'tv_speaker_headphone', volumeSyncable: false, volume: volume };
+  Object.keys(changes || {}).forEach(function (k) { status[k] = changes[k]; });
+  says(status);
+}
+shown = [];
+saysBoth(7);
+assert.strictEqual(following(), true, 'TV speakers and wired headphones');
+assert.deepEqual(shown, [], 'the level as it was is not a key');
+saysBoth(8);
+saysBoth(8);
+saysBoth(8, { muteStatus: true });
+assert.deepEqual(shown, [[8, false], [8, true]]);
+saysBoth(8, { adjustVolume: false });
+assert.strictEqual(following(), false);
+console.log('  ✓ the speakers with wired headphones are followed too');
+shown = [];
 
 says({ volume: 7 });
 subs[0].handlers.close();
