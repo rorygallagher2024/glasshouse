@@ -1,7 +1,7 @@
 'use strict';
 // The TV's own sound (lib/tvspeaker): offered where mpg123 and PulseAudio's
 // ptts sink are there, a reply played with mpg123 on that sink, and stopped.
-// Glasshouse's own sounds also play where there is only paplay (webOS 4).
+// Glasshouse's own sounds play with paplay, also where mpg123 is missing (webOS 4).
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -113,12 +113,12 @@ step(function (done) {
 
 step(function (done) {
   // lib/chime's sounds are kept, and a reply stops one.
-  var base = path.join(dir, 'chime'), own = base + '.mp3';
+  var own = path.join(dir, 'chime.flac');
   fs.writeFileSync(own, 'chime');
-  tvSpeaker.playSound(base, function (err) {
+  tvSpeaker.playSound(own, function (err) {
     assert.strictEqual(err, '');
     assert.ok(fs.existsSync(own), 'a file played is not deleted');
-    tvSpeaker.playSound(base, function (err2) {
+    tvSpeaker.playSound(own, function (err2) {
       assert.strictEqual(err2, '', 'stopped for a reply is not an error');
       console.log('  \u2713 a file plays without being deleted, and gives way to a reply');
     });
@@ -128,28 +128,24 @@ step(function (done) {
     fs.unlinkSync(own);
     done();
   });
-  assert.strictEqual(calls[0].args[5], own);
+  assert.deepEqual(calls[0], { file: paplay, args: ['--device=ptts', own] }, 'paplay plays it on the ptts sink');
   pending[0].cb(null, '', '');
 });
 
 step(function (done) {
-  // webOS 4 has no mpg123: a sound plays there from its FLAC, a reply does not.
+  // webOS 4 has no mpg123: Glasshouse's sounds play there, a reply does not.
   sinks = '9\tptts\tmodule-alsa-sink.c\ts16le 2ch 44100Hz\tSUSPENDED\n';
   fs.unlinkSync(mpg123);
   tvSpeaker.soundAvailable(function (neither) {
-    assert.strictEqual(neither, false, 'nothing plays with neither player');
+    assert.strictEqual(neither, false, 'nothing plays without paplay');
     fs.writeFileSync(paplay, '');
     tvSpeaker.soundAvailable(function (sound) {
       tvSpeaker.available(function (reply) {
         assert.deepEqual([sound, reply], [true, false], 'sounds, but no replies');
-        calls = [];
-        tvSpeaker.playSound('/sounds/ping', function (err) { assert.strictEqual(err, ''); });
-        assert.deepEqual(calls, [{ file: paplay, args: ['--device=ptts', '/sounds/ping.flac'] }]);
-        pending[0].cb(null, '', '');
-        assert.ok(!tvSpeaker.isPlaying());
+        assert.strictEqual(calls.length, 1, 'PulseAudio is asked once for both');
         fs.unlinkSync(paplay);
         fs.writeFileSync(mpg123, '');
-        console.log('  \u2713 without mpg123, Glasshouse\'s own sounds play with paplay');
+        console.log('  \u2713 without mpg123, Glasshouse\'s own sounds still play');
         done();
       });
     });

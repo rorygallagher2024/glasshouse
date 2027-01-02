@@ -101,7 +101,7 @@ assets/fonts/Outfit-Light.ttf assets/fonts/Outfit-Regular.ttf \
 assets/fonts/Manrope-Regular.ttf assets/fonts/Manrope-SemiBold.ttf \
 assets/fonts/OFL-Outfit.txt assets/fonts/OFL-Onest.txt assets/fonts/OFL-Manrope.txt \
 lib/addon-events.js \
-assets/sounds/chime.mp3 assets/sounds/chime.flac assets/sounds/doorbell.mp3 assets/sounds/doorbell.flac assets/sounds/alert.mp3 assets/sounds/alert.flac assets/sounds/ping.mp3 assets/sounds/ping.flac assets/sounds/click.wav assets/sounds/rollover.wav assets/sounds/LICENSE-Kenney.txt assets/THIRD-PARTY.txt \
+assets/sounds/chime.flac assets/sounds/doorbell.flac assets/sounds/alert.flac assets/sounds/ping.flac assets/sounds/click.wav assets/sounds/rollover.wav assets/sounds/LICENSE-Kenney.txt assets/THIRD-PARTY.txt \
 assets/screensaver-previews/ambient.webp assets/screensaver-previews/art.webp assets/screensaver-previews/bokeh.webp \
 assets/screensaver-previews/clock.webp assets/screensaver-previews/currents.webp assets/screensaver-previews/filament.webp \
 assets/screensaver-previews/fireworks.webp assets/screensaver-previews/ha-display.webp assets/screensaver-previews/harmonograph.webp \

@@ -14,8 +14,12 @@
 var path = require('path');
 
 var DEFAULT = 'chime';
-// Each is there as an MP3 and as a FLAC (lib/tvspeaker playSound).
-var SOUNDS = ['chime', 'doorbell', 'alert', 'ping'];
+var SOUNDS = {
+  chime: 'chime.flac',
+  doorbell: 'doorbell.flac',
+  alert: 'alert.flac',
+  ping: 'ping.flac'
+};
 var DIR = path.join(__dirname, '..', 'assets', 'sounds');
 
 var config = null;
@@ -41,7 +45,7 @@ function soundFor(sound) {
   if (!said) return enabled() ? DEFAULT : '';
   if (/^(false|off|no|0)$/.test(said)) return '';
   if (/^(true|on|yes|1)$/.test(said)) return DEFAULT;
-  if (SOUNDS.indexOf(said) !== -1) return said;
+  if (Object.prototype.hasOwnProperty.call(SOUNDS, said)) return said;
   // A misspelt name must not silence a doorbell.
   console.log('chime: no sound named ' + JSON.stringify(said.substring(0, 40)) + ', playing ' + DEFAULT);
   return DEFAULT;
@@ -62,7 +66,7 @@ function play(sound) {
   speaker.soundAvailable(function (yes) {
     if (!yes) return console.log('chime: this TV cannot play one');
     if (speaker.isPlaying()) return;
-    speaker.playSound(path.join(DIR, name), function (err) {
+    speaker.playSound(path.join(DIR, SOUNDS[name]), function (err) {
       if (err) console.error('chime: ' + err);
     });
   });

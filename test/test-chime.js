@@ -28,13 +28,13 @@ assert.strictEqual(plays(), 0, 'off unless switched on');
 assert.strictEqual(plays(true), 1, 'true plays it with the switch off');
 ['chime', 'doorbell', 'alert', 'ping'].forEach(function (n) {
   assert.strictEqual(plays(n), 1, n + ' plays with the switch off');
-  assert.strictEqual(played[0], n, n + ' plays its own sound');
+  assert.strictEqual(played[0], n + '.flac', n + ' plays its own sound');
 });
-plays(true); assert.strictEqual(played[0], 'chime', 'true is the default');
+plays(true); assert.strictEqual(played[0], 'chime.flac', 'true is the default');
 assert.strictEqual(chime.soundFor(' Doorbell '), 'doorbell', 'capitals and spaces are let through');
 config.notificationSound = true;
 assert.strictEqual(plays(), 1, 'the switch plays it');
-assert.strictEqual(played[0], 'chime', 'the switch plays the default');
+assert.strictEqual(played[0], 'chime.flac', 'the switch plays the default');
 [false, 'false', 'False', 'off', 0].forEach(function (v) { assert.strictEqual(plays(v), 0, v + ' is silent with the switch on'); });
 config.notificationSound = false;
 ['true', 'True', 'on', 1].forEach(function (v) { assert.strictEqual(plays(v), 1, v + ' plays'); });
@@ -43,10 +43,8 @@ console.log('  \u2713 a message\'s "sound" goes before the switch');
 ['dorbell', 'constructor', '../../etc/passwd'].forEach(function (v) {
   assert.strictEqual(chime.soundFor(v), 'chime', v + ' falls back to the chime');
 });
-chime.SOUNDS.forEach(function (n) {
-  ['.mp3', '.flac'].forEach(function (kind) {
-    assert.ok(fs.statSync(path.join(chime.DIR, n + kind)).size > 0, n + kind + ' is there');
-  });
+Object.keys(chime.SOUNDS).forEach(function (n) {
+  assert.ok(fs.statSync(path.join(chime.DIR, chime.SOUNDS[n])).size > 0, n + ' is there');
 });
 console.log('  \u2713 an unknown name plays the chime, and every sound has its file');
 
