@@ -133,6 +133,23 @@ function due() {
 }
 
 /*
+ * What installs by itself next, for the dashboard: { version, at }, at being when its wait is over, or 0
+ * where it already is. Null with nothing waiting, or only releases tried three times.
+ */
+function next() {
+  if (!enabled()) return null;
+  var wait = delayDays() * DAY_MS, now = nowFn();
+  var ready = updater.settledRelease(wait, now);
+  if (ready && triesOf(ready) < MAX_TRIES) return { version: ready, at: 0 };
+  var first = null;
+  updater.newerReleases().forEach(function (r) {
+    var at = r.published + wait;
+    if (r.published && at > now && triesOf(r.version) < MAX_TRIES && (!first || at < first.at)) first = { version: r.version, at: at };
+  });
+  return first;
+}
+
+/*
  * cb('installing' | 'busy' | 'offline' | 'no'). stillRight is asked again once
  * GitHub has answered, as the TV may have been switched on or off meanwhile.
  */
@@ -232,6 +249,7 @@ module.exports = {
   delayDays: delayDays,
   init: init,
   due: due,
+  next: next,
   onOff: onOff,
   onWake: onWake,
   setEnabled: setEnabled,

@@ -1988,6 +1988,8 @@
  "server.allReleases": {"from": "All releases", "text": "Toutes les versions"},
  "server.arrived.rolledBack": {"from": "Rolled back to v{version}.", "text": "Rétabli en v{version}."},
  "server.arrived.updated": {"from": "Updated to v{version}.", "text": "Mis à jour en v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} s’installera toute seule à partir du {date}, TV éteinte ou juste après son allumage."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} s’installera toute seule la prochaine fois que la TV sera éteinte, ou juste après son prochain allumage."},
  "server.available": {"from": "v{version} is out. Installing it replaces the server and restarts it.", "text": "La v{version} est sortie. L'installer remplace le serveur et le redémarre."},
  "server.backup.acrLeftOff": {"from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does.", "text": "La reconnaissance du contenu en direct reste désactivée : l'activer revient à accepter les conditions de LG, donc une sauvegarde ne le fait jamais."},
  "server.backup.appsManual": {"from": "Not in the Homebrew Channel catalog, to install by hand: {names}.", "text": "Pas dans le catalogue de la Homebrew Channel, à installer à la main : {names}."},

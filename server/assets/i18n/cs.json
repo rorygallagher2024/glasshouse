@@ -3013,6 +3013,8 @@
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 den"},
  "server.autoInstall.delay.days": {"from": "{n} days", "one": "{n} den", "few": "{n} dny", "text": "{n} dní"},
  "srv.autoUpdate.badDelay": {"from": "Automatic update delay takes a whole number of days from 0 to {max}", "text": "Zpoždění automatické aktualizace musí být celé číslo dní od 0 do {max}"},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "Verze v{version} se nainstaluje sama od {date}, když je televizor vypnutý, nebo krátce po jeho zapnutí."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "Verze v{version} se nainstaluje sama, až bude televizor příště vypnutý, nebo krátce po jeho příštím zapnutí."},
  "server.available": {"from": "v{version} is out. Installing it replaces the server and restarts it.", "text": "Vyšla verze v{version}. Instalace nahradí server a restartuje ho."},
  "server.backup.acrLeftOff": {"from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does.", "text": "Rozpoznávání obsahu naživo zůstává vypnuté: jeho zapnutí znamená souhlas s podmínkami LG, a proto ho záloha nikdy nezapíná."},
  "server.backup.appsManual": {"from": "Not in the Homebrew Channel catalog, to install by hand: {names}.", "text": "Nejsou v katalogu Homebrew Channel, nainstalujte je ručně: {names}."},

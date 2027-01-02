@@ -1231,6 +1231,8 @@
  "server.allReleases": {"from": "All releases", "text": "Wszystkie wydania"},
  "server.arrived.rolledBack": {"text": "Przywrócono v{version}.", "from": "Rolled back to v{version}."},
  "server.arrived.updated": {"text": "Zaktualizowano do v{version}.", "from": "Updated to v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} zainstaluje się sama od {date}, gdy telewizor jest wyłączony lub tuż po włączeniu."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} zainstaluje się sama, gdy telewizor będzie następnym razem wyłączony, lub tuż po następnym włączeniu."},
  "server.available": {"text": "Dostępna jest wersja v{version}. Instalacja zastępuje serwer i uruchamia go ponownie.", "from": "v{version} is out. Installing it replaces the server and restarts it."},
  "server.backup.appsManual": {"text": "Brak w katalogu Homebrew Channel (do ręcznej instalacji): {names}.", "from": "Not in the Homebrew Channel catalog, to install by hand: {names}."},
  "server.backup.appsToInstall": {"text": "Aplikacje z kopii zapasowej do zainstalowania w zakładce Aplikacje: {count}.", "from": "{count} apps from the backup can be installed from the Apps tab."},

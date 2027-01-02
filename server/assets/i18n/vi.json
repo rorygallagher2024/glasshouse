@@ -2441,6 +2441,8 @@
  "server.allReleases": {"from": "All releases", "text": "Tất cả bản phát hành"},
  "server.arrived.rolledBack": {"text": "Đã quay về v{version}.", "from": "Rolled back to v{version}."},
  "server.arrived.updated": {"text": "Đã cập nhật lên v{version}.", "from": "Updated to v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} sẽ tự cài đặt từ {date}, khi TV đang tắt hoặc ngay sau khi bật."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} sẽ tự cài đặt vào lần tới khi TV tắt, hoặc ngay sau lần bật tiếp theo."},
  "server.available": {"text": "Đã có v{version}. Cài đặt sẽ thay thế máy chủ và khởi động lại.", "from": "v{version} is out. Installing it replaces the server and restarts it."},
  "server.backup.acrLeftOff": {"text": "Tính năng nhận diện nội dung trực tiếp vẫn được giữ ở trạng thái tắt: bật tính năng này đồng nghĩa với việc chấp nhận điều khoản của LG, nên bản sao lưu sẽ không bao giờ tự bật.", "from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does."},
  "server.backup.appsManual": {"text": "Không có trong danh mục Homebrew Channel, cần cài đặt thủ công: {names}.", "from": "Not in the Homebrew Channel catalog, to install by hand: {names}."},

@@ -277,6 +277,11 @@ function settledRelease(minAgeMs, now) {
   return null;
 }
 
+// The releases newer than the installed one: { version, published }, newest first.
+function newerReleases() {
+  return UPDATE.releases.filter(function (r) { return verNewer(r.version, currentVersion); });
+}
+
 /*
  * Checks unless there is an answer from the last day, by the clock on the
  * wall. The daily check's timer stands still while a TV sleeps and starts
@@ -696,6 +701,7 @@ module.exports = {
   UPDATE: UPDATE,
   setPublishHandler: setPublishHandler,
   updateSummary: updateSummary,
+  newerReleases: newerReleases,
   checkForUpdate: checkForUpdate,
   installUpdate: installUpdate,
   isBusy: isBusy,
