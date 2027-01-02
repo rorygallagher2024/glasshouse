@@ -29,6 +29,8 @@ var onTime = null;
 var onTimeReadAt = 0;
 // The raw power state last seen, null until the first.
 var lastState = null;
+var startDone = false;
+var readyWaiters = [];
 
 /*
  * How many times the TV has powered on for each reason, kept across restarts
@@ -217,7 +219,12 @@ function flush() {
 
 // Reads once at start and logs why the TV is on.
 function start() {
+  startDone = false;
   refresh(function () {
+    startDone = true;
+    var waiters = readyWaiters.splice(0);
+    var cur = current();
+    for (var i = 0; i < waiters.length; i++) waiters[i](cur);
     if (!onReason) {
       log('power: the TV gives no power-on reason');
       return;
@@ -225,6 +232,15 @@ function start() {
     var up = onTime && onTime.uptime !== null ? ', up ' + Math.round(onTime.uptime) + ' s' : '';
     log('power: on by ' + onReason + up);
   }, 'start');
+}
+
+/**
+ * Calls cb with current() once start() has finished its initial read.
+ * @param {function({onReason: ?string, onTime: ?{uptime: ?number, ontime: ?number}}): void} cb
+ */
+function whenReady(cb) {
+  if (startDone) return cb(current());
+  readyWaiters.push(cb);
 }
 
 /**
@@ -295,6 +311,8 @@ function init(opts) {
   onReason = null;
   onTime = null;
   lastState = null;
+  startDone = false;
+  readyWaiters = [];
   historyFile = opts.historyFile || null;
   seedFiles = opts.seedFrom || [];
   bootIdFn = opts.bootId || util.tvStartId;
@@ -308,6 +326,7 @@ module.exports = {
   start: start,
   refresh: refresh,
   current: current,
+  whenReady: whenReady,
   powerOns: powerOns,
   seedFromLog: seedFromLog,
   stateChanged: stateChanged,

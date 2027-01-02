@@ -5797,6 +5797,7 @@
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Co telewizor wyświetla podczas słuchania radia. Obraz powoli przesuwa się na czysto czarnym tle, aby chronić matrycę OLED, z informacją o utworze, gdy stacja ją wysyła; opcja „Czarny ekran” pozostawia ekran całkowicie wygaszony."},
  "home.tv.radioWaveform": {"text": "Przewijana fala dźwiękowa", "from": "Scrolling waveform"},
  "home.tv.radioWireframe": {"text": "Siatkowa szklarnia", "from": "Wireframe glasshouse"},
+  "addons.perm.powerStartup": {"from": "Run in the background when the TV starts up", "text": "Działanie w tle podczas uruchamiania telewizora"},
  "addons.perm.powerChanges": {"from": "Run in the background when the TV wakes or enters standby", "text": "Działanie w tle, gdy telewizor wybudza się lub przechodzi w tryb czuwania"},
  "addons.permConfirmBg": {"from": "{name} requests these permissions:\n\n{list}\n\nInstall this add-on?", "text": "Dodatek {name} prosi o następujące uprawnienia:\n\n{list}\n\nZainstalować dodatek?"},
  "addons.perm.receiverVolume": {"from": "Read the volume from a receiver at an address you enter", "text": "Odczyt głośności amplitunera pod podanym adresem"},

@@ -27,7 +27,7 @@ var settingfields = require('./settingfields');
 var power = require('./power');
 
 // The add-on API this Glasshouse serves (docs/development/addon-api.json).
-var API_LEVEL = 4;
+var API_LEVEL = 5;
 var APP_PREFIX = 'com.tvweb.addon.';
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var ACTION_RE = /^[a-z][a-z0-9-]{0,31}$/;
@@ -44,10 +44,11 @@ var MAX_ACTIONS = 10;
  *   receiverVolume   read a receiver's level at an owner-supplied address
  *   receiverControl  send the remote's volume and mute keys to that receiver
  *   powerChanges   run in the background on standby or wake
+ *   powerStartup   run in the background when the TV starts up
  *   sourceChanges  run in the background on a change of app or input
  *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'powerChanges', 'receiverVolume', 'receiverControl'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges', 'powerChanges', 'powerStartup', 'receiverVolume', 'receiverControl'];
 var receiverChanged = null;
 var receiverSaved = null;
 
@@ -162,6 +163,9 @@ function parseManifest(text) {
     for (var i = 0; i < raw.permissions.length; i++) {
       var p = raw.permissions[i];
       if ((p === 'sourceChanges' || p === 'powerChanges') && api < 4) {
+        return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
+      }
+      if (p === 'powerStartup' && api < 5) {
         return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
       }
       if (PERMISSIONS.indexOf(p) === -1) {
@@ -366,6 +370,10 @@ function sourceChanged(app, hdmi) {
 
 function powerChanged(change) {
   background('powerChanges', { powerChange: change });
+}
+
+function powerStarted(reason) {
+  background('powerStartup', { powerChange: 'startup', reason: reason || null });
 }
 
 // What the dashboard and the add-on API show of one installed add-on.
@@ -597,6 +605,7 @@ module.exports = {
   allowed: allowed,
   sourceChanged: sourceChanged,
   powerChanged: powerChanged,
+  powerStarted: powerStarted,
   receive: receive,
   readMessages: readMessages,
   appId: appId,

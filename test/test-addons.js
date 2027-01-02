@@ -598,6 +598,31 @@ test('power events need their own grant and carry no source details', function (
   }, metaWith(['sourceChanges']));
 });
 
+test('powerStartup requires api 5 and launches with startup and reason', function (done) {
+  var ctx = setup();
+  assert.ok(addons.parseManifest('{"api":4,"permissions":["powerStartup"]}').error);
+  var pkg = makeAddon({ manifest: { api: 5, permissions: ['powerStartup'] } });
+  ctx.install(pkg, 'weather', function (refused) {
+    assert.deepEqual(refused.permissions, ['powerStartup']);
+    addons.powerStarted('remoteKey');
+    assert.strictEqual(ctx.calls.length, 0);
+    ctx.install(pkg, 'weather', function (installed) {
+      assert.ok(installed.ok);
+      addons.powerStarted('remoteKey');
+      assert.deepEqual(ctx.calls.shift(), {
+        uri: 'com.webos.applicationManager/launch',
+        payload: { id: 'com.tvweb.addon.weather', preload: 'full', params: { powerChange: 'startup', reason: 'remoteKey' } }
+      });
+      addons.powerStarted(null);
+      assert.deepEqual(ctx.calls.shift(), {
+        uri: 'com.webos.applicationManager/launch',
+        payload: { id: 'com.tvweb.addon.weather', preload: 'full', params: { powerChange: 'startup', reason: null } }
+      });
+      done();
+    }, metaWith(['powerStartup']));
+  }, metaWith([]));
+});
+
 test('an add-on with a permission is installed only once the owner agrees', function (done) {
   var ctx = setup();
   ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {

@@ -5,12 +5,20 @@
  */
 'use strict';
 
+var fs = require('fs');
+var util = require('./util');
+
+var DEFAULT_STARTUP_FILE = '/var/lib/tvweb/addon-startup';
+
 function watch(opts) {
   var groups = opts.liveState.groups;
   var delay = typeof opts.delay === 'number' ? opts.delay : 500;
+  var bootIdFn = opts.bootId || util.tvStartId;
+  var startupFile = opts.startupFile !== undefined ? opts.startupFile : DEFAULT_STARTUP_FILE;
   var timer = null;
   var active = false;
   var awake = null;
+  var bootChecked = false;
   var current = '';
   var settled = '';
 
@@ -45,6 +53,24 @@ function watch(opts) {
     opts.addons.sourceChanged(current, port ? Number(port[1]) : null);
   }
 
+  function maybeNotifyStartup() {
+    if (bootChecked) return;
+    bootChecked = true;
+    var bootId = bootIdFn();
+    var kept = startupFile ? util.readTrimmed(startupFile) : null;
+    if (kept && bootId && util.sameTvStart(kept, bootId)) return;
+    if (startupFile && bootId) {
+      try { fs.writeFileSync(startupFile, bootId + '\n', 'utf8'); } catch (e) {}
+    }
+    if (!active || !opts.config.allowControl || typeof opts.addons.powerStarted !== 'function') return;
+    var send = function (cur) {
+      if (!active || !opts.config.allowControl) return;
+      opts.addons.powerStarted(cur && cur.onReason ? cur.onReason : null);
+    };
+    if (opts.power && typeof opts.power.whenReady === 'function') opts.power.whenReady(send);
+    else send(null);
+  }
+
   groups.power.onState(function (event) {
     if (event.key !== 'state') return;
     active = /^(active|on)$/i.test(event.value);
@@ -61,6 +87,7 @@ function watch(opts) {
       if (event.snapshot && /^(screenoff|screensaver)$/.test(state)) awake = true;
       return;
     }
+    if (event.snapshot) maybeNotifyStartup();
     if (before !== null && before !== awake && opts.config.allowControl) {
       opts.addons.powerChanged(awake ? 'wake' : 'standby');
     }
