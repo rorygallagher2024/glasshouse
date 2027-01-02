@@ -2973,7 +2973,7 @@
   "srv.testcard.key.card": {"from": "Change card", "text": "Ander testbeeld"},
   "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Tekst tonen of verbergen"},
   "pic.sub.cards": {"from": "Test cards", "text": "Testbeelden"},
-  "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Schermvullende testbeelden met exacte videoniveaus, voor snelle controles door gevorderde gebruikers. Ze vervangen geen kalibratiegereedschap."},
+  "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Schermvullende testbeelden met exacte videoniveaus, waarmee gevorderde gebruikers details in donkere en lichte delen, grijstinten en scherpte kunnen controleren."},
   "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Ze spelen als een app, en de tv bewaart aparte beeldinstellingen voor apps en voor elke ingang."},
   "pic.card.on": {"from": "On the TV now", "text": "Nu op de tv"},
   "pic.card.close": {"from": "Close on the TV", "text": "Sluiten op de tv"},

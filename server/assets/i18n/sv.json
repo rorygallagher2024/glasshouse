@@ -5224,7 +5224,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Byt testbild"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Visa eller dölj text"},
  "pic.sub.cards": {"from": "Test cards", "text": "Testbilder"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Testbilder i helskärm med exakta videonivåer, för snabba kontroller av avancerade användare. De ersätter inte kalibreringsverktyg."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Testbilder i helskärm med exakta videonivåer, där avancerade användare kan kontrollera detaljer i mörka och ljusa partier, gråskala och skärpa."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "De spelas som en app, och TV:n har separata bildinställningar för appar och för varje ingång."},
  "pic.card.on": {"from": "On the TV now", "text": "På TV:n nu"},
  "pic.card.close": {"from": "Close on the TV", "text": "Stäng på TV:n"},

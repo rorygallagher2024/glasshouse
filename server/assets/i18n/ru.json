@@ -5237,7 +5237,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Сменить таблицу"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Показать или скрыть текст"},
  "pic.sub.cards": {"from": "Test cards", "text": "Тестовые таблицы"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Полноэкранные таблицы с точными уровнями видеосигнала для быстрой проверки опытными пользователями. Они не заменяют инструменты калибровки."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Полноэкранные таблицы с точными уровнями видеосигнала, по которым опытные пользователи могут проверить детали в тёмных и светлых областях, градации серого и резкость."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Их показывает приложение, а телевизор хранит отдельные настройки изображения для приложений и для каждого входа."},
  "pic.card.on": {"from": "On the TV now", "text": "Сейчас на телевизоре"},
  "pic.card.close": {"from": "Close on the TV", "text": "Закрыть на телевизоре"},

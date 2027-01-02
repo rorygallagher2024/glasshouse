@@ -94,7 +94,7 @@ These are on **Advanced**, which appears only if your TV has them. They belong t
 
 ## Test cards
 
-For advanced users. **Advanced** has full-screen cards at exact video levels, for a quick check of clipping, greyscale and sharpening, or to measure peak brightness with a meter. They do not replace calibration tools.
+For advanced users. **Advanced** has full-screen cards at exact video levels, to check dark and bright detail, greyscale and sharpness, or to measure HDR peak brightness with a meter.
 
 ![The test cards, five in SDR and eight in HDR10](../screenshots/picture-test-cards.png)
 

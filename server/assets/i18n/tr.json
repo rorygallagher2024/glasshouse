@@ -2690,7 +2690,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Kartı değiştir"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Metni göster veya gizle"},
  "pic.sub.cards": {"from": "Test cards", "text": "Test kartları"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "İleri düzey kullanıcıların hızlı kontrolleri için, tam video seviyelerinde tam ekran kartlar. Kalibrasyon araçlarının yerini tutmazlar."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "İleri düzey kullanıcıların karanlık ve parlak bölgelerdeki ayrıntıyı, gri tonlarını ve keskinliği denetlemesi için, tam video seviyelerinde tam ekran kartlar."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Bir uygulama olarak oynatılırlar ve TV, uygulamalar ile her giriş için ayrı görüntü ayarları tutar."},
  "pic.card.on": {"from": "On the TV now", "text": "Şimdi TV’de"},
  "pic.card.close": {"from": "Close on the TV", "text": "TV’de kapat"},

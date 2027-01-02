@@ -2938,7 +2938,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Keisti vaizdą"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Rodyti arba slėpti tekstą"},
  "pic.sub.cards": {"from": "Test cards", "text": "Bandomieji vaizdai"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Viso ekrano vaizdai su tiksliais vaizdo signalo lygiais greitiems pažengusių naudotojų patikrinimams. Kalibravimo įrankių jie nepakeičia."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Viso ekrano vaizdai su tiksliais vaizdo signalo lygiais, kuriais pažengę naudotojai gali patikrinti tamsių ir šviesių vietų detales, pilkos tonus ir ryškumą."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Jie rodomi kaip programėlė, o televizorius laiko atskirus vaizdo nustatymus programėlėms ir kiekvienai įvesčiai."},
  "pic.card.on": {"from": "On the TV now", "text": "Dabar televizoriuje"},
  "pic.card.close": {"from": "Close on the TV", "text": "Uždaryti televizoriuje"},

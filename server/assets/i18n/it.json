@@ -5116,7 +5116,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Cambia scheda"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Mostra o nascondi il testo"},
  "pic.sub.cards": {"from": "Test cards", "text": "Schede di prova"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Schede a schermo intero con livelli video esatti, per controlli rapidi da parte di utenti esperti. Non sostituiscono gli strumenti di calibrazione."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Schede a schermo intero con livelli video esatti, con cui gli utenti esperti possono controllare i dettagli scuri e chiari, la scala di grigi e la nitidezza."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Vengono riprodotte come un’app, e il TV conserva impostazioni immagine separate per le app e per ogni ingresso."},
  "pic.card.on": {"from": "On the TV now", "text": "Ora sul TV"},
  "pic.card.close": {"from": "Close on the TV", "text": "Chiudi sul TV"},

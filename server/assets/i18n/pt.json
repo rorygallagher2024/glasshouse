@@ -5102,7 +5102,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Mudar de mira"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Mostrar ou ocultar o texto"},
  "pic.sub.cards": {"from": "Test cards", "text": "Miras técnicas"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Miras em ecrã inteiro com níveis de vídeo exatos, para verificações rápidas por utilizadores avançados. Não substituem as ferramentas de calibração."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Miras em ecrã inteiro com níveis de vídeo exatos, para os utilizadores avançados verificarem o detalhe nas zonas escuras e claras, a escala de cinzentos e a nitidez."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "São reproduzidas como uma app, e a TV mantém definições de imagem separadas para as apps e para cada entrada."},
  "pic.card.on": {"from": "On the TV now", "text": "Agora na TV"},
  "pic.card.close": {"from": "Close on the TV", "text": "Fechar na TV"},

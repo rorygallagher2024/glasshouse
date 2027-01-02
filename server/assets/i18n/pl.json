@@ -5108,7 +5108,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Zmień obraz"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Pokaż lub ukryj tekst"},
  "pic.sub.cards": {"from": "Test cards", "text": "Obrazy testowe"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Pełnoekranowe obrazy o dokładnych poziomach wideo, do szybkiego sprawdzania przez zaawansowanych użytkowników. Nie zastępują narzędzi do kalibracji."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Pełnoekranowe obrazy o dokładnych poziomach wideo, na których zaawansowani użytkownicy sprawdzą szczegóły w ciemnych i jasnych partiach, skalę szarości i ostrość."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Są odtwarzane jako aplikacja, a telewizor ma osobne ustawienia obrazu dla aplikacji i dla każdego wejścia."},
  "pic.card.on": {"from": "On the TV now", "text": "Teraz na telewizorze"},
  "pic.card.close": {"from": "Close on the TV", "text": "Zamknij na telewizorze"},

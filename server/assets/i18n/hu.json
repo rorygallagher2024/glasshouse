@@ -5058,7 +5058,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Másik tesztkép"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Szöveg megjelenítése vagy elrejtése"},
  "pic.sub.cards": {"from": "Test cards", "text": "Tesztképek"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Teljes képernyős tesztképek pontos videószintekkel, haladó felhasználók gyors ellenőrzéseihez. Nem helyettesítik a kalibráló eszközöket."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Teljes képernyős tesztképek pontos videószintekkel, amelyeken a haladó felhasználók ellenőrizhetik a sötét és világos részleteket, a szürkeskálát és az élességet."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Alkalmazásként futnak, a tévé pedig külön képbeállításokat tart az alkalmazásokhoz és minden bemenethez."},
  "pic.card.on": {"from": "On the TV now", "text": "Most a tévén"},
  "pic.card.close": {"from": "Close on the TV", "text": "Bezárás a tévén"},

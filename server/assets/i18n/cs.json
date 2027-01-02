@@ -2694,7 +2694,7 @@
  "srv.testcard.key.card": {"from": "Change card", "text": "Změnit obrazec"},
  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Zobrazit nebo skrýt text"},
  "pic.sub.cards": {"from": "Test cards", "text": "Testovací obrazce"},
- "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Obrazce na celou obrazovku s přesnými úrovněmi videa, pro rychlou kontrolu pokročilými uživateli. Kalibrační nástroje nenahrazují."},
+ "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Obrazce na celou obrazovku s přesnými úrovněmi videa, na kterých pokročilí uživatelé zkontrolují detaily ve tmavých a světlých místech, stupně šedi a ostrost."},
  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Přehrávají se jako aplikace a televizor má samostatné nastavení obrazu pro aplikace a pro každý vstup."},
  "pic.card.on": {"from": "On the TV now", "text": "Nyní na televizoru"},
  "pic.card.close": {"from": "Close on the TV", "text": "Zavřít na televizoru"},

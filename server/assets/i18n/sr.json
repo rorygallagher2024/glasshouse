@@ -11352,7 +11352,7 @@
   "srv.testcard.key.card": {"from": "Change card", "text": "Promeni sliku"},
   "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Prikaži ili sakrij tekst"},
   "pic.sub.cards": {"from": "Test cards", "text": "Probne slike"},
-  "pic.card.desc": {"from": "Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.", "text": "Slike preko celog ekrana sa tačnim nivoima video signala, za brze provere naprednih korisnika. Ne zamenjuju alate za kalibraciju."},
+  "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Slike preko celog ekrana sa tačnim nivoima video signala, na kojima napredni korisnici mogu da provere detalje u tamnim i svetlim delovima, nijanse sive i oštrinu."},
   "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Prikazuju se kao aplikacija, a televizor čuva odvojena podešavanja slike za aplikacije i za svaki ulaz."},
   "pic.card.on": {"from": "On the TV now", "text": "Sada na televizoru"},
   "pic.card.close": {"from": "Close on the TV", "text": "Zatvori na televizoru"},

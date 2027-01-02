@@ -690,7 +690,7 @@ function testCards(d) {
   const tile = c => `<button type="button" class="tc-card" data-pic-card="${esc(c.id)}"${c.id === tc.showing ? ' aria-current="true"' : ''}>${cardPicture(c.id)}<b>${esc(c.title)}</b><span>${esc(c.desc)}</span>${c.id === tc.showing ? `<em>${esc(t('pic.card.on', 'On the TV now'))}</em>` : ''}</button>`;
   const group = (name, cards) => cards.length ? `<div class="lbl tc-kind">${name}</div><div class="tc-list">${cards.map(tile).join('')}</div>` : '';
   return `<div class="pv-sec pic-sec">${esc(t('pic.sub.cards', 'Test cards'))}</div>
-    <p class="tc-about">${esc(t('pic.card.desc', 'Full-screen cards at exact video levels, for quick checks by advanced users. They do not replace calibration tools.'))} ${esc(t('pic.card.apart', 'They play as an app, and the TV keeps separate picture settings for apps and for each input.'))}</p>
+    <p class="tc-about">${esc(t('pic.card.desc', 'Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.'))} ${esc(t('pic.card.apart', 'They play as an app, and the TV keeps separate picture settings for apps and for each input.'))}</p>
     ${group('SDR', tc.cards.filter(c => !c.hdr))}${group('HDR10', tc.cards.filter(c => c.hdr))}
     ${tc.showing ? `<button type="button" class="pill idle tc-close" data-pic-card="">${esc(t('pic.card.close', 'Close on the TV'))}</button>` : ''}
     <div class="err-note" id="pic-card-err" role="alert"></div>`;
