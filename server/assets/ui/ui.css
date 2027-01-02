@@ -1871,8 +1871,9 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
    column's width, so the control stays beside a short text; its rule still
    crosses the page. Two columns start at 680px plus the gap: below that the
    padding works out at nothing. */
-#panels .prot-table>.row-alone:has(>.prot-status),#mqttpane .pv-table>.row-alone,#iptv-guide-tabs-fold>.prot-row{--col-gap:clamp(30px,4vw,52px);
+#panels .prot-table>.row-alone:has(>.prot-status),#mqttpane .pv-table>.row-alone,#panels #iptv-guide-tabs-fold>.prot-row{--col-gap:clamp(30px,4vw,52px);
   padding-inline-end:min(max(0px,(100% - 680px - var(--col-gap)) * 999),calc((100% + var(--col-gap)) / 2))}
+#serverpane .prot-table{container-type:inline-size}
 #debug-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px}
 #debug-row .prot-main{display:contents}
 #debug-row .prot-status{grid-area:1/2}
