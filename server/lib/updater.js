@@ -12,6 +12,7 @@ var parseDf = require('./installer').parseDf;
 var fetch = require('./fetch');
 var hashFile = require('./installer').hashFile;
 var probeFetch = fetch.probeFetch;
+var autoUpdate = require('./autoupdate');
 
 var UPDATE_REPO = 'rorygallagher2024/glasshouse';
 // The recent releases rather than only the latest, for what each one since
@@ -140,6 +141,7 @@ function updateSummary() {
     autoCheck: !!(config.update && config.update.check),
     askOnTv: !!(config.update && config.update.askOnTv),
     autoInstall: !!(config.update && config.update.auto),
+    autoInstallDays: autoUpdate.delayDaysFor(config.update),
     rollbackTo: viaHomebrewChannel() ? null : rollbackVersion(),
     writable: config.allowControl,
     viaHomebrewChannel: viaHomebrewChannel(),
@@ -262,12 +264,15 @@ function readReleases(list, installed) {
 /*
  * The newest release that has been out for minAgeMs, or null: the one to
  * install without asking (lib/autoupdate). One withdrawn, or made a
- * pre-release, is no longer among them.
+ * pre-release, is no longer among them. When minAgeMs is 0 or less, returns
+ * the newest stable release immediately without requiring a published timestamp
+ * or TV clock alignment.
  */
 function settledRelease(minAgeMs, now) {
   for (var i = 0; i < UPDATE.releases.length; i++) {
     var r = UPDATE.releases[i];
-    if (r.published && now - r.published >= minAgeMs && verNewer(r.version, currentVersion)) return r.version;
+    if (!verNewer(r.version, currentVersion)) continue;
+    if (minAgeMs <= 0 || (r.published && now - r.published >= minAgeMs)) return r.version;
   }
   return null;
 }

@@ -3637,7 +3637,7 @@
     </div>
   </div>
 
-  <div class="ha-api-section" id="ha-api-section">
+  <div class="ha-api-section" id="ha-api-section" hidden>
     <div class="pv-h" data-t="ha.connect.title">Connect to Home Assistant</div>
     <div class="pv-sub" data-t="ha.connect.desc">Glasshouse reads your Home Assistant over your network for the control bar, the screen savers and Glasshouse Home. Changes here take effect at once.</div>
 
@@ -3841,7 +3841,7 @@
     </div>
   </div>
 
-  <div class="mqtt-see" id="mqtt-section">
+  <div class="mqtt-see" id="mqtt-section" hidden>
   <div class="pv-h" data-t="mqtt.see.title">Let Home Assistant see this TV</div>
   <div class="pv-sub" data-t="mqtt.see.desc">Home Assistant talks to devices like this TV through MQTT, a small messaging service called a broker. Glasshouse sends the TV's state to the broker and takes commands from it, and Home Assistant adds the TV by itself.</div>
 
@@ -3978,9 +3978,11 @@
     </li>
   </ol>
 
-  <div class="pv-h ha-sub-h" data-t="mqtt.gets">What Home Assistant gets</div>
-  <div class="pv-sub" data-t="mqtt.gets.desc">Turning a group off removes its entities from Home Assistant cleanly.</div>
-  <div class="pv-table" id="cfg-ents"></div>
+  <div id="mqtt-gets" hidden>
+    <div class="pv-h ha-sub-h" data-t="mqtt.gets">What Home Assistant gets</div>
+    <div class="pv-sub" data-t="mqtt.gets.desc">Turning a group off removes its entities from Home Assistant cleanly.</div>
+    <div class="pv-table" id="cfg-ents"></div>
+  </div>
 
   <details class="pv-d ha-adv" id="cfg-adv">
     <summary>
@@ -4147,7 +4149,8 @@
           <div class="prot-row" id="upd-autoinst-row" hidden>
             <div class="prot-main">
               <div class="prot-title" data-t="server.autoInstall">Install updates automatically</div>
-              <div class="prot-desc" data-t="server.autoInstall.desc">Installs a release once it has been out for three days, while the TV is off or just after it is switched on.</div>
+              <div class="prot-desc" id="upd-autoinst-3" data-t="server.autoInstall.desc">Installs a release once it has been out for three days, while the TV is off or just after it is switched on.</div>
+              <div class="prot-desc" id="upd-autoinst-own" data-t="server.autoInstall.desc.own" hidden>Installs new releases without asking, while the TV is off or just after it is switched on.</div>
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-autoinst" onclick="toggleAutoInstall()">&mdash;</button></div>
           </div>
@@ -4280,6 +4283,18 @@
   </div>
 
   <div class="srv-adv" id="srv-adv" data-server-sub="advanced">
+    <div id="upd-autodelay-box" hidden>
+      <div class="pv-g" data-t="server.autoInstall.heading">Automatic updates</div>
+      <div class="prot-table">
+        <div class="prot-row">
+          <div class="prot-main">
+            <div class="prot-title" id="upd-autodelay-lbl" data-t="server.autoInstall.delay">Wait before installing</div>
+            <div class="prot-desc" data-t="server.autoInstall.delay.desc">How long a release must be out before it is installed. 3 days is recommended.</div>
+          </div>
+          <div class="prot-status"><select class="pill-sel" id="upd-autodelay" aria-labelledby="upd-autodelay-lbl" onchange="setAutoInstallDelay(this.value)"></select></div>
+        </div>
+      </div>
+    </div>
     <div class="pv-g" data-t="server.network">Network</div>
     <div class="prot-table">
       <div class="prot-row">

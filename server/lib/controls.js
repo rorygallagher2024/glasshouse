@@ -158,7 +158,7 @@ var savedPictures = null;
 var updater = null;
 /** @type {typeof import('./updateask')} */
 var updateAsk = null;
-/** @type {any} */
+/** @type {typeof import('./autoupdate')} */
 var autoUpdate = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
@@ -1727,6 +1727,13 @@ function doControlNow(action, value, cb, verifyRouting) {
     case 'updateAutoInstall':
       if (!autoUpdate) return cb({ ok: false, error: 'not available' });
       return autoUpdate.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        if (r && !r.ok) return cb(r);
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
+      });
+
+    case 'updateAutoInstallDelay':
+      if (!autoUpdate) return cb({ ok: false, error: 'not available' });
+      return autoUpdate.setDelayDays(value, function (r) {
         if (r && !r.ok) return cb(r);
         cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
       });
