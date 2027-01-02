@@ -3637,13 +3637,7 @@
   <div class="ha-goals">
     <div class="ha-goal">
       <div class="ha-goal-h" id="ha-title" data-t="ha.goal.show">Show Home Assistant on the TV</div>
-      <ul class="ha-goal-what">
-        <li data-t="ha.goal.show.bar">A control bar for lights, heating and blinds over whatever is playing</li>
-        <li data-t="ha.goal.show.home">A Home Assistant row and values beside the clock on Glasshouse Home</li>
-        <li data-t="ha.goal.show.savers">Your readings in the screen savers</li>
-        <li id="ha-goal-voice" data-t="ha.goal.show.voice" hidden>Voice control: hold the remote's microphone button and ask Home Assistant</li>
-      </ul>
-      <div class="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
+      <div class="ha-goal-needs" id="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
       <div class="ha-goal-st">
         <span class="mqtt-dot idle" id="ha-goal-dot"></span><b translate="no">API</b>
         <span class="ha-goal-txt" id="ha-goal-txt">&mdash;</span>
@@ -3652,17 +3646,50 @@
     </div>
     <div class="ha-goal">
       <div class="ha-goal-h" id="mqtt-title" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
-      <ul class="ha-goal-what">
-        <li data-t="ha.goal.mqtt.device">The TV as a device: power, volume, inputs, apps and its readings</li>
-        <li data-t="ha.goal.mqtt.send">Notifications and questions. Doorbell cameras also need the API.</li>
-        <li data-t="ha.goal.mqtt.home">Your own lines, the weather and a board on Glasshouse Home</li>
-      </ul>
-      <div class="ha-goal-needs" data-t="ha.goal.mqtt.needs">Needs an MQTT broker, such as Home Assistant's Mosquitto add-on.</div>
+      <div class="ha-goal-needs" id="mqtt-goal-needs" data-t="ha.goal.mqtt.needs">Needs an MQTT broker, such as Home Assistant's Mosquitto add-on.</div>
       <div class="ha-goal-st">
         <span class="mqtt-dot idle" id="mqtt-goal-dot"></span><b translate="no">MQTT</b>
         <span class="ha-goal-txt" id="mqtt-goal-txt">&mdash;</span>
         <button type="button" class="pill idle" id="mqtt-goal-btn" onclick="haGoTo('mqtt-section')">&mdash;</button>
       </div>
+    </div>
+  </div>
+
+  <div id="ha-actions">
+    <div class="pv-h" data-t="ha.actions.title">What you can do</div>
+    <div class="ha-actions-grid">
+      <button type="button" data-needs="api" data-dest="ha-bar-section" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M9 15C9 12 5 12 5 8a7 7 0 0 1 14 0c0 4-4 4-4 7Z"/></svg>
+        <span data-t="ha.actions.bar">Control lights, heating and blinds</span><span class="ha-action-next"></span>
+      </button>
+      <button type="button" data-needs="mqtt" data-dest="mqtt-gets" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM8 21h8M12 17v4"/></svg>
+        <span data-t="ha.actions.device">TV controls and sensors</span><span class="ha-action-next"></span>
+      </button>
+      <button type="button" data-needs="api" data-dest="home" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/></svg>
+        <span data-t="ha.actions.home">Show devices on Glasshouse Home</span><span class="ha-action-next"></span>
+      </button>
+      <button type="button" data-needs="mqtt" data-dest="mqtt-try" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg>
+        <span data-t="ha.actions.send">Send notifications and ask questions</span><span class="ha-action-next"></span>
+      </button>
+      <button type="button" data-needs="api" data-dest="screensaver" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+        <span data-t="ha.actions.savers">Show readings in screen savers</span><span class="ha-action-next"></span>
+      </button>
+      <button type="button" data-needs="both" data-dest="ha-camera-example" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h13v12H2zM15 10l7-4v12l-7-4"/></svg>
+        <span data-t="ha.actions.camera">Show a doorbell camera</span><span class="ha-action-next"></span>
+      </button>
+      <button type="button" id="ha-goal-voice" hidden data-needs="api" data-dest="ha-voice-section" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v5M9 22h6"/></svg>
+        <span data-t="ha.actions.voice">Talk to Home Assistant Assist</span><span class="ha-action-next"></span>
+      </button>
+      <button type="button" data-needs="mqtt" data-dest="remoteGuide" onclick="haOpenAction(this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20H6zM10 6h.1M14 6h.1M10 10h.1M14 10h.1M10 15h4"/></svg>
+        <span data-t="ha.actions.remote">Run automations from the remote</span><span class="ha-action-next"></span>
+      </button>
     </div>
   </div>
 
@@ -3961,7 +3988,7 @@
           <button type="button" class="pill idle" onclick="mqttCopyAutomation('ask')" data-t="mqtt.try.copy">Copy automation</button>
         </div>
       </div>
-      <div class="ha-try-card">
+      <div id="ha-camera-example" class="ha-try-card">
         <div class="ha-try-n" data-t="mqtt.try.camera">A doorbell camera</div>
         <div class="ha-try-d" data-t="mqtt.try.camera.desc">The camera's live picture over what's playing, with buttons such as Unlock.</div>
         <div class="ha-try-d ha-try-note" id="mqtt-try-cam-note" hidden></div>

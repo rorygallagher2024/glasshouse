@@ -2023,11 +2023,17 @@ html:has(.cfg-save.stick){scroll-padding-bottom:130px}
 .ha-goal{display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px 22px 16px;border:1px solid var(--w12);
   border-radius:var(--r-lg);background:linear-gradient(180deg,var(--w06),transparent 70%)}
 .ha-goal-h{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:20px;line-height:1.25;color:var(--w100)}
-.ha-goal-what{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
-.ha-goal-what li{display:flex;gap:10px;align-items:baseline;font-size:14px;color:var(--w80);line-height:1.45}
-.ha-goal-what li::before{content:'';flex:none;width:4px;height:4px;border-radius:50%;background:var(--w40);transform:translateY(-3px)}
-.ha-goal-needs{font-size:14px;color:var(--w80);margin-top:auto}
-.ha-goal-st{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--w06)}
+#ha-actions{max-width:980px;margin:32px 0}
+.ha-actions-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));column-gap:28px}
+.ha-actions-grid button{display:flex;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid var(--w10);min-height:56px;padding:10px 4px;font:inherit;font-size:15px;text-transform:none;letter-spacing:normal;color:var(--w100);text-align:start;cursor:pointer;overflow-wrap:anywhere}
+.ha-actions-grid button[hidden]{display:none}
+.ha-actions-grid button:is(:hover,:focus-visible){background:var(--w06)}
+.ha-actions-grid .nav-ico,.ha-action-next{color:var(--w80)}
+.ha-action-next{margin-inline-start:auto;font-size:14px;text-align:end;flex-shrink:0;max-width:40%}
+.ha-actions-grid button::after{content:'';width:6px;height:6px;flex:none;border:solid var(--w80);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-inline-end:4px}
+.ha-actions-grid button:dir(rtl)::after{transform:rotate(-135deg)}
+.ha-goal-needs{font-size:14px;color:var(--w80)}
+.ha-goal-st{margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--w06)}
 .ha-goal-st .mqtt-dot{flex:none}
 .ha-goal-st b{font-weight:500;font-size:14px;color:var(--w100)}
 .ha-goal-txt{flex:1;min-width:0;font-size:14px;color:var(--w80)}

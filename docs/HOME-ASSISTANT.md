@@ -2,7 +2,9 @@
 
 Connect the TV to [Home Assistant](https://www.home-assistant.io/), to control one from the other. The connection stays on your own network.
 
-![The Home Assistant tab with the TV and server connected over the API and MQTT](screenshots/mqtt.png)
+Under **What you can do**, choose a task to open its controls or instructions. If a connection is missing, the shortcut opens its setup first. For example, notifications need MQTT, while a doorbell camera notification also needs the API.
+
+![Home Assistant connections and shortcuts for TV controls, notifications, cameras and more](screenshots/mqtt.png)
 
 Select **API** to show Home Assistant on the TV, or **MQTT** to let Home Assistant control the TV. Each line opens its own settings. A solid green line means that connection is working. The MQTT line shows the TV’s connection to the broker.
 

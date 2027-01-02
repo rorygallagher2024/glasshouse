@@ -291,9 +291,45 @@ function haShowForm(which) {
   if (first && first.focus) first.focus();
 }
 
+function haActionSetup(need) {
+  const api = need !== 'mqtt' && !(cfgHaEnabled && cfgHaUrl && cfgHaTokenSet && haLastStatus && haLastStatus.state === 'connected');
+  const mqtt = need !== 'api' && !(cfgMqttSaved.enabled && cfgMqttSaved.host && cfgLastStatus && cfgLastStatus.state === 'connected');
+  if (api && mqtt && !cfgHaUrl && !cfgMqttSaved.host) {
+    return { id: 'ha-api-section', label: t('ha.actions.both', 'Needs API + MQTT') };
+  }
+  if (api) return { id: 'ha-api-section', label: cfgHaUrl ? t('ha.actions.apiCheck', 'Check API') : t('ha.actions.api', 'Set up API') };
+  if (mqtt) return { id: 'mqtt-section', label: cfgMqttSaved.host ? t('ha.actions.mqttCheck', 'Check MQTT') : t('ha.actions.mqtt', 'Set up MQTT') };
+  return null;
+}
+
+function haUpdateActions() {
+  const list = q('ha-actions');
+  if (!list || !list.querySelectorAll) return;
+  list.querySelectorAll('button[data-needs]').forEach(button => {
+    const setup = haActionSetup(button.dataset.needs);
+    const label = button.querySelector('.ha-action-next');
+    const text = setup ? setup.label : '';
+    if (label.textContent !== text) label.textContent = text;
+  });
+}
+
+function haOpenAction(button) {
+  const setup = haActionSetup(button.dataset.needs);
+  if (setup) return haGoTo(setup.id);
+  const dest = button.dataset.dest;
+  if (dest === 'home' || dest === 'screensaver') return showTab(dest);
+  if (dest === 'remoteGuide') return window.open('https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT-REMOTE-BUTTONS/', '_blank', 'noopener');
+  const target = q(dest);
+  if (!target || target.closest('[hidden]')) return haGoTo(button.dataset.needs === 'api' ? 'ha-api-section' : 'mqtt-section');
+  target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+}
+
 function setGoal(prefix, dot, text, configured) {
   const path = q(prefix + '-path');
   if (path && path.className !== dot) path.className = dot;
+  const needs = q(prefix + '-goal-needs');
+  if (needs) needs.hidden = configured;
+  haUpdateActions();
   const d = q(prefix + '-goal-dot');
   if (d) d.className = 'mqtt-dot ' + dot;
   const tx = q(prefix + '-goal-txt');

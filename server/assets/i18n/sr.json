@@ -3460,19 +3460,10 @@
     "text": "Omogućite Home Assistant-u da vidi i kontroliše ovaj TV",
     "from": "Let Home Assistant see and control this TV"
   },
-  "ha.goal.mqtt.device": {
-    "text": "TV kao uređaj: napajanje, jačina zvuka, ulazi, aplikacije i njegova očitavanja",
-    "from": "The TV as a device: power, volume, inputs, apps and its readings"
-  },
-  "ha.goal.mqtt.home": {
-    "text": "Vaši sopstveni redovi, vremenska prognoza i tabla na početnom ekranu Glasshouse-a",
-    "from": "Your own lines, the weather and a board on Glasshouse Home"
-  },
   "ha.goal.mqtt.needs": {
     "text": "Zahteva MQTT broker, kao što je Home Assistant-ov Mosquitto dodatak.",
     "from": "Needs an MQTT broker, such as Home Assistant's Mosquitto add-on."
   },
-  "ha.goal.mqtt.send": {"text": "Obaveštenja i pitanja. Kamere na zvonima takođe zahtevaju API.", "from": "Notifications and questions. Doorbell cameras also need the API."},
   "ha.goal.notSet": {
     "text": "Nije podešeno",
     "from": "Not set up"
@@ -3493,25 +3484,9 @@
     "text": "Prikaži Home Assistant na TV-u",
     "from": "Show Home Assistant on the TV"
   },
-  "ha.goal.show.bar": {
-    "text": "Kontrolna traka za svetla, grejanje i roletne preko sadržaja koji se reprodukuje",
-    "from": "A control bar for lights, heating and blinds over whatever is playing"
-  },
-  "ha.goal.show.home": {
-    "text": "Home Assistant red i vrednosti pored sata na početnom ekranu Glasshouse-a",
-    "from": "A Home Assistant row and values beside the clock on Glasshouse Home"
-  },
   "ha.goal.show.needs": {
     "text": "Zahteva adresu vašeg Home Assistant-a i token.",
     "from": "Needs your Home Assistant's address and a token."
-  },
-  "ha.goal.show.savers": {
-    "text": "Vaša očitavanja na čuvarima ekrana",
-    "from": "Your readings in the screen savers"
-  },
-  "ha.goal.show.voice": {
-    "text": "Glasovna kontrola: držite taster mikrofona na daljinskom upravljaču i pitajte Home Assistant",
-    "from": "Voice control: hold the remote's microphone button and ask Home Assistant"
   },
   "ha.net.noAddress": {
     "text": "Adresa nije podešena",
@@ -23113,5 +23088,19 @@
  "diag.unknown": {"text": "Nije moguće proveriti listu uređaja.", "from": "Could not check the device list."},
  "diag.found": {"text": "Home Assistant prikazuje ovaj TV u odeljku MQTT.", "from": "Home Assistant lists this TV under MQTT."},
  "diag.missing": {"text": "TV nije pronađen. Proverite MQTT otkrivanje u Home Assistantu.", "from": "TV not found. Check MQTT discovery in Home Assistant."},
- "diag.poll": {"text": "Periodična provera", "from": "Polling"}
+ "diag.poll": {"text": "Periodična provera", "from": "Polling"},
+ "ha.actions.title": {"text": "Šta možete da uradite", "from": "What you can do"},
+ "ha.actions.bar": {"text": "Upravljajte svetlima, grejanjem i roletnama", "from": "Control lights, heating and blinds"},
+ "ha.actions.device": {"text": "Kontrole i senzori televizora", "from": "TV controls and sensors"},
+ "ha.actions.home": {"text": "Prikažite uređaje na ekranu Glasshouse Home", "from": "Show devices on Glasshouse Home"},
+ "ha.actions.send": {"text": "Šaljite obaveštenja i postavljajte pitanja", "from": "Send notifications and ask questions"},
+ "ha.actions.savers": {"text": "Prikažite očitavanja na čuvarima ekrana", "from": "Show readings in screen savers"},
+ "ha.actions.camera": {"text": "Prikažite sliku sa kamere na zvonu", "from": "Show a doorbell camera"},
+ "ha.actions.voice": {"text": "Razgovarajte sa funkcijom Assist u Home Assistant-u", "from": "Talk to Home Assistant Assist"},
+ "ha.actions.remote": {"text": "Pokrenite automatizacije daljinskim upravljačem", "from": "Run automations from the remote"},
+ "ha.actions.both": {"text": "Potrebni su API i MQTT", "from": "Needs API + MQTT"},
+ "ha.actions.apiCheck": {"text": "Proveri API", "from": "Check API"},
+ "ha.actions.api": {"text": "Podesi API", "from": "Set up API"},
+ "ha.actions.mqttCheck": {"text": "Proveri MQTT", "from": "Check MQTT"},
+ "ha.actions.mqtt": {"text": "Podesi MQTT", "from": "Set up MQTT"}
 }
