@@ -517,11 +517,18 @@ function wsCommand(message, cb) {
 function findTvDevice() {
   var mqttId = tvMqttId ? tvMqttId() : '';
   if (!mqttId) return;
+  lookupMqttDevice(mqttId, function (id) { if (id) tvDeviceId = id; });
+}
+
+// null means the registry could not be checked. An empty ID means no match.
+function lookupMqttDevice(mqttId, cb) {
   wsCommand({ type: 'config/device_registry/list' }, function (err, devices) {
-    if (err || !Array.isArray(devices)) return;
-    devices.forEach(function (d) {
-      if ((d.identifiers || []).some(function (i) { return i[0] === 'mqtt' && i[1] === mqttId; })) tvDeviceId = d.id;
-    });
+    if (err || !Array.isArray(devices)) return cb(null);
+    for (var i = 0; i < devices.length; i++) {
+      var d = devices[i];
+      if ((d.identifiers || []).some(function (pair) { return pair[0] === 'mqtt' && pair[1] === mqttId; })) return cb(d.id);
+    }
+    cb('');
   });
 }
 
@@ -1415,15 +1422,19 @@ function test(opts, cb) {
   }
 
   requestHaJson(testUrl + '/api/', testToken, { maxBytes: MAX_BYTES, label: 'Home Assistant', rejectUnauthorized: testVerify }, function (r) {
+    // A test of unsaved settings must not change the live connection's status.
+    // Compare when the reply arrives in case the settings changed in flight.
+    var saved = cfg.enabled && testUrl === cfg.url && testToken === cfg.token &&
+      testVerify === (cfg.tlsRejectUnauthorized !== false);
     if (!r.ok) {
-      if (cfg.enabled && testUrl === cfg.url) {
+      if (saved) {
         lastStatus = { ok: false, message: '', error: r.error || 'Connection failed', checkedAt: Date.now() };
       }
       return cb(r);
     }
     var body = r.body;
     var okMsg = (body && body.message) || 'Connected to Home Assistant';
-    if (cfg.enabled && testUrl === cfg.url) {
+    if (saved) {
       lastStatus = { ok: true, message: okMsg, error: '', checkedAt: Date.now() };
       lastLatencyMs = r.ms;
     }
@@ -1445,6 +1456,7 @@ function status() {
     error: lastStatus.error || '',
     message: lastStatus.message || '',
     checkedAt: lastStatus.checkedAt || null,
+    checkedMs: lastStatus.checkedAt ? Math.max(0, Date.now() - lastStatus.checkedAt) : null,
     latencyMs: st === 'connected' ? lastLatencyMs : null,
     // How long ago a screen saver last read an entity, as the MQTT box's last publish.
     lastReadMs: lastReadAt ? Date.now() - lastReadAt : null,
@@ -1758,5 +1770,6 @@ module.exports = {
   hasCredentials: hasCredentials,
   update: update,
   test: test,
+  lookupMqttDevice: lookupMqttDevice,
   status: status
 };

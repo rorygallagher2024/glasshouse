@@ -2240,9 +2240,20 @@ body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
   100%{left:0;opacity:0}
 }
 .mqtt-net.on:not(.error) .mqtt-net-track{background:linear-gradient(90deg,rgba(48,222,97,.2),rgba(48,222,97,.55),rgba(48,222,97,.2))}
-.mqtt-net-meta{font-size:13px;color:var(--w70);display:flex;align-items:center;justify-content:center;text-align:center;
+.mqtt-net-meta{font-size:14px;color:var(--w70);display:flex;align-items:center;justify-content:center;text-align:center;
   gap:6px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
 .mqtt-net-metric{font-variant-numeric:tabular-nums;color:var(--w90);word-break:break-word;overflow-wrap:anywhere}
+.connection-facts,.connection-note{border-top:1px solid var(--w12);margin-top:12px;padding:12px 10px 2px;
+  font-size:14px;line-height:1.5;color:var(--w80);overflow-wrap:anywhere}
+.connection-facts{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+.connection-facts>div{flex:1 1 145px}
+.connection-facts strong{display:block;color:var(--w100);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.connection-facts .pill{max-width:100%;height:auto;min-height:32px;white-space:normal}
+.connection-facts .retrying{color:var(--cand)}
+@media(max-width:640px){
+  .connection-facts>div{flex-basis:100%;display:flex;justify-content:space-between;gap:12px}
+  .connection-facts strong{font-size:14px;text-align:right}
+}
 .mqtt-net.error{border-color:rgba(255,48,48,.45)}
 .mqtt-net.error .mqtt-net-track{background:repeating-linear-gradient(90deg,rgba(255,48,48,.7) 0 6px,transparent 6px 11px)}
 /* On a phone the two ends stack, with the link between them, so their names fit. */
@@ -2253,6 +2264,8 @@ body:has(#tab-btn-appearance[hidden]) .sb-preview-top a{display:none}
 }
 @media (prefers-reduced-motion:reduce){.mqtt-packet.pulse,.mqtt-packet.ping{animation:none}}
 .mqtt-net.error .mqtt-net-metric{color:var(--red)}
+[data-theme="light"] .mqtt-net.error .mqtt-net-metric,
+[data-theme="light"] .connection-facts .retrying{color:var(--w90)}
 .proc{display:grid;grid-template-columns:1fr auto;gap:14px;padding:9px 0;
   border-bottom:1px solid var(--w06);font-size:14px}
 .proc .p-name{color:var(--w80);min-width:0;overflow-wrap:anywhere}

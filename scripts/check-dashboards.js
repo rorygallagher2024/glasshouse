@@ -10826,11 +10826,11 @@ async function visitMqttSavedState(browser, base, problems) {
     mqtt.enabled = true;
     status = { state: 'error', broker: '192.0.2.5:1883', tls: false, detail: 'refused' };
     await open();
-    await expect('broker unreachable', { net: 'error', note: /once the broker/, done: false });
+    await expect('broker unreachable', { net: 'error', note: /Waiting for the MQTT broker/, done: false });
 
     status = { state: 'connected', broker: '192.0.2.5:1883', tls: false };
     await open();
-    await expect('connected', { net: 'on', tv: true, note: /sees the TV and can/, done: true, camera: true });
+    await expect('connected', { net: 'on', tv: true, note: /connected to the MQTT broker/, done: true, camera: true });
     await page.evaluate(() => cfgToggle('cfg-tls'));
     await expect('TLS changed, not saved', { net: 'on', tls: false });
     await page.locator('#cfg-enabled').click();
@@ -10842,6 +10842,29 @@ async function visitMqttSavedState(browser, base, problems) {
     await page.locator('#cfg-ha-enabled').click();
     await page.locator('#cfg-ha-enabled:not(.good):enabled').waitFor();
     await expect('Home Assistant off', { camera: true });
+
+    let checks = 0;
+    await page.route('**/api/ha/check-tv', route => route.fulfill({ json: { ok: ++checks < 3, found: checks === 1 } }));
+    ha.enabled = true;
+    ha.status = { state: 'connected', updateMode: 'websocket', wsConnected: true, checkedMs: 7000 };
+    status.discoveryCount = 123;
+    await page.evaluate(() => { cfgHaEnabled = true; return refreshCfgStatus(); });
+    const check = page.locator('#mqtt-check-tv');
+    await check.waitFor();
+    if (checks || await page.locator('#mqtt-discovery-count').textContent() !== '123') fail('discovery should be passive');
+    for (const word of ['lists this TV', 'not found', 'Could not check']) {
+      await check.click();
+      await page.waitForFunction(w => q('mqtt-check-result').textContent.includes(w), word);
+    }
+    ha.status.wsConnected = false;
+    await page.evaluate(() => refreshCfgStatus());
+    if (await check.isVisible() || await page.locator('#mqtt-check-result').isVisible() ||
+        !(await page.locator('#ha-live-updates').textContent()).includes('reconnecting')) fail('stale result on reconnect');
+    ha.status = { state: 'error', error: 'Home Assistant refused the token (401)' };
+    status = { state: 'error', detail: 'bad username or password' };
+    await page.evaluate(() => refreshCfgStatus());
+    if (await page.locator('#ha-goal-txt').textContent() !== 'Token rejected' ||
+        !(await page.locator('#mqtt-goal-txt').textContent()).includes('password')) fail('login errors mistaken for network outages');
   } catch (e) {
     fail(e.message);
   } finally {

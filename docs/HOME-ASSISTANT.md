@@ -6,6 +6,10 @@ Connect the TV to [Home Assistant](https://www.home-assistant.io/), to control o
 
 Select **API** to show Home Assistant on the TV, or **MQTT** to let Home Assistant control the TV. Each line opens its own settings. A solid green line means that connection is working. The MQTT line shows the TV’s connection to the broker.
 
+**Last check** shows when the TV last checked the API. If **Live updates** says it’s reconnecting, the API may still answer while changes to your devices are delayed.
+
+**Discovery messages sent** counts the entries Glasshouse sent to the broker. With the API connected for live updates, press **Check TV in Home Assistant** to see whether Home Assistant lists this TV under MQTT. If the list is unavailable, check **Settings → Devices & services → MQTT** in Home Assistant.
+
 There are two connections, and you can use either or both:
 
 | Connection | What it gives you |
@@ -84,7 +88,9 @@ This uses MQTT, a small messaging service that Home Assistant can run for you.
 1. Enter the broker's address and the login. With the Mosquitto add-on, the address is Home Assistant's own.
 2. Press **Connect**. Glasshouse restarts.
 
-The TV appears in Home Assistant a few seconds later, under **Settings → Devices & services → MQTT**. **Try it** sends a test message to the TV.
+Once Home Assistant discovers the TV, look under **Settings → Devices & services → MQTT**. **Try it** sends a test message to the TV.
+
+![The MQTT connection showing discovery messages, the last publish and confirmation that Home Assistant lists the TV](screenshots/ha-broker.png)
 
 To stop or start sharing the TV later, use **Connect to the broker**, then **Save & restart**. While something isn't saved, the tab says **Unsaved changes**, and **Discard** puts it back. You can open other tabs without losing it.
 
@@ -107,9 +113,9 @@ Once the TV is connected, switch whole groups on or off under **What Home Assist
 
 1. Enter the address you open Home Assistant at, such as `http://homeassistant.local:8123`.
 2. Press **Open the token page**. Under **Long-lived access tokens**, create one named Glasshouse, and paste it in.
-3. Press **Save**.
+3. Press **Save**. To try a different address or token first, use **Test connection**. The status above still shows the saved connection.
 
-![Connect to Home Assistant: the live strip with Home Assistant reachable, Use Home Assistant on, and the address and saved token shown with Change connection](screenshots/ha-api.png)
+![The API connection showing live updates, the last check and Test connection](screenshots/ha-api.png)
 
 Changes in Home Assistant then show on the TV within about a second. The token stays on the TV, and nothing on the TV's screen can read it.
 

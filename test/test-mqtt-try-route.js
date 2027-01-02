@@ -19,11 +19,16 @@ console.log('Running test-mqtt-try-route.js ...');
 
 var tried = [];
 var brokerUp = true;
+var registered = 'private-device-id';
 var testCfg = { allowControl: true, token: 'tok', web: { enabled: false } };
 env.files['/var/lib/tvweb/config.json'] = '{}';
 
 routes.init({
   config: testCfg,
+  haEntity: { lookupMqttDevice: function (id, cb) {
+    assert.strictEqual(id, 'living_room');
+    cb(registered);
+  } },
   configFile: '/var/lib/tvweb/config.json',
   mqttTry: function (kind, cb) {
     tried.push(kind);
@@ -53,6 +58,24 @@ function post(url, jsonBody, done) {
   req.emit('data', JSON.stringify(jsonBody));
   req.emit('end');
 }
+
+testCfg.mqtt = { enabled: true };
+testCfg.device = { id: 'living_room' };
+post('/api/ha/check-tv', {}, function (code) { assert.strictEqual(code, 401); });
+function checkRegistry(expected) {
+  post('/api/ha/check-tv?k=tok', { id: 'other' }, function (code, body) {
+    assert.strictEqual(code, 200);
+    assert.deepEqual(JSON.parse(body), expected);
+  });
+}
+checkRegistry({ ok: true, found: true });
+registered = '';
+checkRegistry({ ok: true, found: false });
+registered = null;
+checkRegistry({ ok: false, found: false });
+testCfg.allowControl = false;
+post('/api/ha/check-tv?k=tok', {}, function (code) { assert.strictEqual(code, 403); });
+testCfg.allowControl = true;
 
 post('/api/mqtt/try', { kind: 'notify' }, function (s1) {
   assert.strictEqual(s1, 401, 'the dashboard token is needed');

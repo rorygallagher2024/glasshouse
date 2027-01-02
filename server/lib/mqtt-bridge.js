@@ -77,6 +77,7 @@ var MQTT_STATUS = {
   tls: false,
   detail: '',
   since: Date.now(),
+  discoveryCount: null,
   lastPublish: 0
 };
 var activeMqttClient = null;
@@ -344,6 +345,7 @@ function setupHomeAssistant() {
         : discPfx + '/' + item.type + '/' + devId + '/' + item.id + '/config';
       mqttClient.publish(discTopic, JSON.stringify(conf), true);
     }
+    if (mqttClient.connected) MQTT_STATUS.discoveryCount = entities.length;
     console.log('mqtt: published ' + entities.length + ' Home Assistant discovery entities');
   }
 
@@ -717,6 +719,8 @@ function setupHomeAssistant() {
   }
 
   mqttClient.on('connect', function() {
+    MQTT_STATUS.discoveryCount = null;
+    MQTT_STATUS.lastPublish = 0;
     mqttStatus('connected', '');
     flushMqttErrorRepeats();
     console.log('mqtt: connected to ' + hostPort(CONFIG.mqtt.host, mqttClient.opts.port) +
