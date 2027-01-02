@@ -16,6 +16,10 @@ The tabs are down the left, or behind the menu button on a phone. The row at the
 
     ![The top of the dashboard on a phone: the menu button, the tab's name, the volume and the remote, then Apple TV in Dolby Vision at 3840×2160](../screenshots/header-phone.png)
 
+While a radio station plays on the TV, a line under this row shows the station and the song, with **Stop**. Click the station to open [Radio](iptv/index.md).
+
+![The line under the top of the dashboard: Stereo FM, the artist and song playing, and Stop](../screenshots/header-radio.png)
+
 * **Search** (or press `/`) finds any setting, section or app. The star beside a result pins it to the sidebar.
 * **Preferences** has the dark and light themes, the [screen glow](#screen-glow) and the language.
 

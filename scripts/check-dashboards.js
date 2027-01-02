@@ -1749,15 +1749,25 @@ async function visitVolumeDial(browser, base, problems) {
   await page.route('http://localhost:8080/**', route => route.fulfill({ json: {} }));
   try {
     await page.goto(base + '/assets/inputbar-app/index.html');
-    const show = (level, muted, style = 'dial') => page.evaluate(([level, muted, style]) => {
-      document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'osd', what: 'volume', style, level, muted } }));
+    const show = (level, muted, style = 'dial', tone = {}) => page.evaluate(([level, muted, style, tone]) => {
+      document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'osd', what: 'volume', style, level, muted, ...tone } }));
       const css = s => getComputedStyle(document.querySelector(s));
+      const face = css(style === 'vertical' ? '#osd' : '#osddial');
+      const surface = face.backgroundColor + ' ' + face.backgroundImage;
+      if (style === 'vertical') {
+        const rect = s => document.querySelector(s).getBoundingClientRect();
+        const bar = rect('#osd');
+        return { surface, number: document.querySelector('#onum').textContent,
+          filled: Math.round(100 * rect('#ofill').height / rect('#osd .otrack').height),
+          crossed: css('#osd .omute').display !== 'none', waves: css('#osd .owave').display !== 'none',
+          right: 1920 - bar.right, middle: bar.top + bar.height / 2 };
+      }
       const box = document.querySelector('#osddial').getBoundingClientRect();
       const fill = css('#rfill');
-      return { number: document.querySelector('#rnum').textContent, filled: fill.display === 'none' ? 0 : Math.round(100 - parseFloat(fill.strokeDashoffset) / 2.7332),
+      return { surface, number: document.querySelector('#rnum').textContent, filled: fill.display === 'none' ? 0 : Math.round(100 - parseFloat(fill.strokeDashoffset) / 2.7332),
         dim: css('#rnum').opacity + ' ' + fill.opacity, crossed: css('#osddial .rmute').display !== 'none', waves: css('#osddial .rw1').display !== 'none',
         right: 1920 - box.right, bottom: 1080 - box.bottom, middle: box.top + box.height / 2 };
-    }, [level, muted, style]);
+    }, [level, muted, style, tone]);
     const expect = (what, seen, wanted) => {
       for (const k in wanted) if (seen[k] !== wanted[k]) fail(what + ', ' + k + ' is ' + seen[k] + ', not ' + wanted[k]);
     };
@@ -1775,6 +1785,17 @@ async function visitVolumeDial(browser, base, problems) {
     expect('at 100', await show(100, false), { number: '100', filled: 100 });
     expect('at the bottom right', await show(24, false, 'dial-corner'), { ...on, right: 60, bottom: 60 });
     await shot('corner');
+    expect('pill at 0', await show(0, false, 'vertical'), { number: '0', filled: 0, crossed: false, right: 60, middle: 540 });
+    expect('pill muted', await show(24, true, 'vertical'), { number: '24', filled: 24, crossed: true, waves: false });
+    expect('pill at 100', await show(100, false, 'vertical'), { number: '100', filled: 100, crossed: false, waves: true });
+    // Appearance can change between presses without the level changing.
+    for (const style of ['vertical', 'dial', 'dial-corner']) {
+      const graphite = await show(24, false, style);
+      const blue = await show(24, false, style, { blueGrey: true });
+      if (new Set([graphite.surface, blue.surface, 'rgb(0, 0, 0) none']).size !== 3) fail(style + ' did not distinguish all three colours');
+      expect(style + ' black', await show(24, false, style, { black: true }), { surface: 'rgb(0, 0, 0) none' });
+      expect(style + ' back to graphite', await show(24, false, style), { surface: graphite.surface });
+    }
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
@@ -3052,6 +3073,58 @@ async function visitTestCard(browser, base, problems) {
 }
 
 // Picture's Test cards tab: there without Advanced, what it sends, the card on the TV marked, and a refusal shown there.
+/*
+ * On a wide page a control sits beside its label on every tab: two columns,
+ * and a row on its own keeps to one of them. A row may be as wide as it likes;
+ * what is measured is from its left edge to the far side of its control.
+ */
+async function visitLabelGaps(browser, base, problems) {
+  // Three pages at once, each with a third of the tabs.
+  const rows = await Promise.all([0, 1, 2].map(part => measureLabelGaps(browser, base, problems, part)));
+  const all = rows.reduce((a, b) => a + b, 0);
+  if (all < 30) problems.push('Labels and controls: only ' + all + ' rows were measured');
+}
+
+async function measureLabelGaps(browser, base, problems, part) {
+  const page = await browser.newPage({ viewport: { width: 1680, height: 1000 } });
+  let rows = 0;
+  page.on('pageerror', e => problems.push('Labels and controls: ' + e.message));
+  try {
+    await page.goto(base + '/?tab=appearance');
+    await page.waitForSelector('#appearancepane .prot-row');
+    const tabs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[role="tab"][data-tab]')].map(b => b.dataset.tab))]);
+    if (tabs.length < 15) problems.push('Labels and controls: only ' + tabs.length + ' tabs were found');
+    for (const tab of tabs.filter((name, at) => at % 3 === part)) {
+      await page.evaluate(name => document.querySelector(`[role="tab"][data-tab="${name}"]`).click(), tab);
+      await page.waitForTimeout(250);
+      const views = await page.evaluate(() => [...document.querySelectorAll('#panels .subtab')].filter(b => b.offsetParent).length);
+      for (let i = 0; i < Math.max(1, views); i++) {
+        const found = await page.evaluate(async at => {
+          const view = [...document.querySelectorAll('#panels .subtab')].filter(b => b.offsetParent)[at];
+          if (view) view.click();
+          document.querySelectorAll('#panels details').forEach(d => { d.open = true; });
+          // The tab has loaded once the rows showing have been the same for a moment.
+          const shown = () => [...document.querySelectorAll('#panels .prot-row,#panels .pv-row')].filter(r => r.offsetParent).length;
+          for (let same = 0, was = -1, tries = 0; same < 4 && tries < 40; tries++) {
+            const now = shown();
+            same = now === was ? same + 1 : 0;
+            was = now;
+            await new Promise(done => setTimeout(done, 100));
+          }
+          const list = [...document.querySelectorAll('#panels .prot-row>.prot-status,#panels .pv-row>:last-child')].filter(c => c.offsetParent && c.querySelector('button,select,input') || c.matches('button,select') && c.offsetParent);
+          return { rows: list.length, far: list.map(c => ({ row: c.parentElement, across: Math.round(c.getBoundingClientRect().right - c.parentElement.getBoundingClientRect().left) }))
+            .filter(x => x.across > 700).map(x => x.row.textContent.trim().replace(/\s+/g, ' ').slice(0, 50) + ' (' + x.across + 'px)') };
+        }, i);
+        rows += found.rows;
+        found.far.forEach(what => problems.push('Labels and controls: on ' + tab + ', the control is far from its label: ' + what));
+      }
+    }
+  } finally {
+    await page.close();
+  }
+  return rows;
+}
+
 async function visitPictureCards(browser, base, problems) {
   const fail = what => problems.push('Picture test cards: ' + what);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -3670,6 +3743,104 @@ async function visitHomeOpensBarSetting(browser, base, problems) {
 }
 
 // Each radio screen on offer is saved as itself: the wireframe was once offered and saved as Now playing.
+// Stop on the web dashboard closes the station it showed, and leaves any other channel alone.
+async function visitRadioStop(browser, base, problems) {
+  const channels = [{ id: 'p1:x1', pl: 'p1', key: 'x1', name: 'Harbour TV', group: 'TV', number: '1' },
+    { id: 'p1:x2', pl: 'p1', key: 'x2', name: 'Hill Radio', group: 'Radio', number: '2', radio: true }];
+  for (const app of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const fail = m => problems.push('Radio stop' + (app ? ' in the app' : '') + ': ' + m);
+    page.on('pageerror', e => fail(e.message));
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.load = function () {};
+      HTMLMediaElement.prototype.pause = function () {};
+      HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+      Object.defineProperty(HTMLMediaElement.prototype, 'onerror', { set: function () {}, get: function () { return null; } });
+    });
+    await page.route('**/api/home/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/catalogue')) return route.fulfill({ json: { ok: true, layoutVersion: 1,
+        layout: { rows: ['radio', 'iptv'], order: {}, sort: {}, hidden: {}, channels: [], hintSeen: true, searchHintSeen: true, livePreview: false },
+        apps: [], devices: [], channels: [], iptv: channels, iptvStatus: { count: 2, lineup: 2, lineupRevision: 1 }, sources: { iptv: true }, order: { iptv: ['p1:x1'], radio: ['p1:x2'] } } });
+      return route.fulfill({ json: { ok: true, layoutVersion: 1 } });
+    });
+    const leases = [];
+    await page.route('**/api/iptv/**', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith('/lease')) leases.push(route.request().postDataJSON());
+      if (url.pathname.endsWith('/lineup')) return route.fulfill({ json: { ok: true, revision: 1, channels, sections: [], favourites: ['p1:x1', 'p1:x2'] } });
+      if (url.pathname.endsWith('/stream')) return route.fulfill({ json: { ok: true, url: 'http://s.test/a.mp3', format: 'mp3', radio: url.searchParams.get('key') === 'x2' } });
+      return route.fulfill({ json: { ok: true, guide: {} } });
+    });
+    const relaunch = detail => page.evaluate(d => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: d })), detail);
+    try {
+      await page.goto(base + '/assets/home.html?' + (app ? 'mode=iptv&pl=p1&key=x2' : ''));
+      if (!app) {
+        await page.waitForSelector('.row[data-key="radio"] .tile.focus');
+        // OK opens a tile as it is let go: held, it is the tile's menu.
+        await page.evaluate(() => ['keydown', 'keyup'].forEach(type => document.dispatchEvent(new KeyboardEvent(type, { keyCode: 13, bubbles: true }))));
+      }
+      await page.waitForSelector('#stage.playing', { timeout: 8000 });
+      await relaunch({ glasshouse: 'stopRadio', id: 'p1:x1' });
+      await page.waitForTimeout(300);
+      if (leases.length && !leases[leases.length - 1].on) fail('a Stop for another channel closed it');
+      await relaunch({ glasshouse: 'stopRadio', id: 'p1:x2' });
+      await page.waitForSelector('#stage:not(.playing)', { timeout: 8000 });
+      await page.waitForTimeout(300);
+      if (!leases.length || leases[leases.length - 1].on) fail('the station was not let go: ' + JSON.stringify(leases.slice(-1)));
+      const guide = await page.locator('#stage.guiding').count() === 1;
+      if (guide !== app) fail(app ? 'the app is left without its guide' : 'the guide opened over Home');
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+  }
+}
+
+// The station playing under the header on every tab but Radio's own, and its Stop.
+async function visitRadioLine(browser, base, problems) {
+  for (const width of [1280, 360]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    const fail = what => problems.push('Radio line at ' + width + ': ' + what);
+    page.on('pageerror', e => fail(e.message));
+    let radio = { id: 'p1:x2', name: 'Hill Radio', artist: 'An artist with a name too long for the width of a phone', title: 'Night <b>' }, refuse = false, stops = 0;
+    await page.route('**/api/stats*', async route => {
+      const d = await (await route.fetch()).json();
+      Object.assign(d, { powerState: { raw: 'Active', label: 'On', systemOn: true, screenOn: true } });
+      delete d.radio;
+      if (radio) d.radio = radio;
+      return route.fulfill({ json: d });
+    });
+    await page.route('**/api/iptv/stop', route => {
+      stops++;
+      if (refuse) return route.fulfill({ json: { ok: false, error: 'The TV did not answer.' } });
+      radio = null;
+      return route.fulfill({ json: { ok: true } });
+    });
+    try {
+      await page.goto(base + '/?tab=control');
+      await page.waitForSelector('#radio-line:not([hidden])');
+      const s = await page.evaluate(() => {
+        const line = q('radio-line').getBoundingClientRect(), stop = q('radio-line-stop').getBoundingClientRect();
+        return { name: q('radio-line-name').textContent, track: q('radio-line-track').textContent, height: line.height, gap: stop.left - q('radio-line-track').getBoundingClientRect().right, in: stop.right <= innerWidth, sideways: document.documentElement.scrollWidth > innerWidth };
+      });
+      if (s.name !== 'Hill Radio' || !/phone \u2013 Night <b>$/.test(s.track)) fail('it reads ' + s.name + ' / ' + s.track);
+      if (width > 620 && s.gap > 40) fail('Stop is ' + s.gap + ' pixels from the track');
+      if (s.height > 64 || !s.in || s.sideways) fail('it does not fit: ' + JSON.stringify(s));
+      await page.evaluate(() => showTab('audio'));
+      if (!await page.locator('#radio-line').isVisible()) fail('another tab does not show it');
+      await page.evaluate(() => { showTab('iptv'); q('iptvpane').dataset.iptvView = 'radio'; renderRadioLine(); });
+      if (await page.locator('#radio-line').isVisible()) fail('the Radio tab shows it twice');
+      await page.evaluate(() => showTab('control'));
+      refuse = true;
+      await page.click('#radio-line-stop');
+      await page.waitForFunction(() => /did not answer/.test(document.getElementById('err').textContent));
+      if (!await page.locator('#radio-line').isVisible()) fail('it went though the station plays on');
+      refuse = false;
+      await page.click('#radio-line-stop');
+      await page.waitForSelector('#radio-line', { state: 'hidden' });
+      if (stops !== 2) fail(stops + ' stops were sent');
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await page.close(); }
+  }
+}
+
 async function visitRadioScreenSetting(browser, base, problems) {
   const page = await browser.newPage();
   page.on('pageerror', e => problems.push('Radio screen setting: ' + e.message));
@@ -12671,12 +12842,12 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitSleepTime, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitLabelGaps, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitTestCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitAppFade, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitRadioStations, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeSquareChannels, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitRadioCountry, visitRadioStations, visitIptvAppSearch, visitIptvOpenLast, visitGuideOpeningTab, visitGuideLeft, visitTvChannels, visitHomeChannelLogos, visitChannelLogoColours, visitTvGuideTile, visitRadioScreenSetting, visitRadioLine, visitRadioStop] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

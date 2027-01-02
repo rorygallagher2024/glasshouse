@@ -68,6 +68,40 @@ function createMockRes(cb) {
   assert.deepEqual(calls, [['p000001', 'k1'], ['t1', 't2']]);
 })();
 
+// The station playing goes out with the stats, and Stop to the app it plays in.
+(function testRadioPlaying() {
+  var station = { id: 'p000001:k2', name: 'Hill Radio', artist: 'Duo', title: 'Night' }, sent = [];
+  var stats = { ok: true };
+  routes.init({
+    config: { web: { enabled: false }, allowControl: true },
+    telemetry: { collectStats: function (cb) { cb(stats); } },
+    piccapStatus: function (cb) { cb(null); }, huesyncStatus: function (cb) { cb(null); },
+    iptv: { radioPlaying: function () { return station; } },
+    home: { stopRadio: function (id, cb) { sent.push(id); cb({ ok: true }); } }
+  });
+  function read() {
+    var res = createMockRes();
+    routes.handleRequest(createMockReq({ url: '/api/stats' }), res);
+    return JSON.parse(res.body);
+  }
+  assert.deepEqual(read().radio, station);
+  assert.strictEqual(stats.radio, undefined, 'the cached stats are left as they were');
+  function stop() {
+    var req = createMockReq({ method: 'POST', url: '/api/iptv/stop', headers: { 'content-type': 'application/json' } });
+    var res = createMockRes();
+    routes.handleRequest(req, res);
+    req.emit('data', '{}');
+    req.emit('end');
+    return JSON.parse(res.body);
+  }
+  assert.deepEqual(stop(), { ok: true });
+  station = null;
+  assert.strictEqual(read().radio, undefined);
+  assert.deepEqual(stop(), { ok: true, playing: false }, 'stopped on the TV already');
+  assert.deepEqual(sent, ['p000001:k2']);
+  console.log('  \u2713 the radio station playing, and its Stop');
+})();
+
 (function testDebugAccess() {
   var logs = require('../server/lib/logs');
   function check(enabled, fixed, minutes, expected) {
@@ -169,8 +203,14 @@ function createMockRes(cb) {
     asked++;
     cb({ ok: true, supported: true, keys: [{ key: 'kbdF1', title: 'F1', action: 'lg', id: '' }], choices: [] });
   }, setNumberPad: function (on, confirmed, cb) {
-    writes.push(on);
+    writes.push(['numberPad', on]);
     cb({ ok: typeof on === 'boolean' });
+  }, setTvVolumeBar: function (on, cb) {
+    writes.push(['tvVolumeBar', on]);
+    cb({ ok: typeof on === 'boolean' });
+  }, setOverlayStyle: function (style, cb, tvBar) {
+    writes.push(['overlayStyle', style, tvBar]);
+    cb({ ok: true });
   } } });
   [false, true].forEach(function (writable) {
     cfg.allowControl = writable;
@@ -178,17 +218,29 @@ function createMockRes(cb) {
       assert.strictEqual(res.statusCode, 200);
       assert.strictEqual(JSON.parse(res.body).writable, writable);
     }));
-    [true, false, 'false'].forEach(function (value) {
-      var req = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
-      var res = createMockRes();
-      routes.handleRequest(req, res);
-      req.emit('data', JSON.stringify({ numberPad: value }));
-      req.emit('end');
-      assert.strictEqual(res.statusCode, !writable ? 403 : typeof value === 'boolean' ? 200 : 400);
+    ['numberPad', 'tvVolumeBar'].forEach(function (key) {
+      [true, false, 'false'].forEach(function (value) {
+        var req = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+        var res = createMockRes();
+        var body = {};
+        body[key] = value;
+        routes.handleRequest(req, res);
+        req.emit('data', JSON.stringify(body));
+        req.emit('end');
+        assert.strictEqual(res.statusCode, !writable ? 403 : typeof value === 'boolean' ? 200 : 400, key);
+        assert.strictEqual(JSON.parse(res.body).ok, writable && typeof value === 'boolean', key);
+        assert.deepEqual(writes, writable ? [[key, value]] : []);
+        writes.length = 0;
+      });
     });
   });
   assert.strictEqual(asked, 2);
-  assert.deepEqual(writes, [true, false, 'false']);
+  var both = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+  var bothRes = createMockRes();
+  routes.handleRequest(both, bothRes);
+  both.emit('data', JSON.stringify({ overlayStyle: 'dial', tvVolumeBar: true }));
+  both.emit('end');
+  assert.deepEqual(writes, [['overlayStyle', 'dial', true]], 'a look and the TV speakers are one save');
   routes.init({ config: cfg });
   console.log('  \u2713 the keys endpoint reports whether keys can be set');
 })();

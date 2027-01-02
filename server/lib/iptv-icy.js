@@ -51,9 +51,27 @@ function decodeTitle(str) {
     .trim();
 }
 
+// What Windows-1252 has at 0x80 to 0x9f, where Latin-1 has control codes.
+var WIN1252 = '\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f' +
+  '\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178';
+
+/*
+ * ICY has no field for its encoding. Most stations send UTF-8, and older ones
+ * Windows-1252, where a letter such as an a with an umlaut is a single byte
+ * that UTF-8 refuses. Text with other UTF-8 letters in it is UTF-8 that was
+ * cut short, so only the broken character goes.
+ */
+function metaText(buf) {
+  var s = buf.toString('utf8');
+  if (s.indexOf('\ufffd') < 0) return s;
+  var rest = s.replace(/\ufffd/g, '');
+  if (/[^\u0000-\u007f]/.test(rest)) return rest;
+  return buf.toString('binary').replace(/[\u0080-\u009f]/g, function (c) { return WIN1252.charAt(c.charCodeAt(0) - 128); });
+}
+
 function parseIcyMeta(buf) {
   if (!buf || !buf.length) return { raw: '', artist: '', title: '' };
-  var s = buf.toString('utf8').replace(/\0+$/g, '').trim();
+  var s = metaText(buf).replace(/\0+$/g, '').trim();
   if (!s) return { raw: '', artist: '', title: '' };
   var m = /StreamTitle='([\s\S]*?)'(?:;|$)/i.exec(s);
   if (!m) return { raw: '', artist: '', title: '' };

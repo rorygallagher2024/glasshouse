@@ -50,6 +50,7 @@ Glasshouse has been tried on more than 150 TV models, from 2015 to 2026. Any roo
     | :---- | :---- | :------- | :---- |
     | OLED55B46LA | 9.24.8 | 23.23.30 |  |
     | OLED77B46LA | 10.3.2 | 33.31.75 | Rooted with WTFBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1572) |
+    | OLED42C42LA | 11.2.0 | 43.22.04 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3251) |
     | OLED55C41LA | 10.2.0 | 33.21.85 |  |
     | OLED55C4PUA | 9.2.0 | 23.20.35 | Rooted with faultmanager. |
     | OLED65C41LA | 10.3.0 | 33.31.24 | Rooted with Dangbro. |
@@ -129,7 +130,7 @@ Glasshouse has been tried on more than 150 TV models, from 2015 to 2026. Any roo
     | :---- | :---- | :------- | :---- |
     | OLED48A1PUA | 6.6.0 | 03.60.96 | Rooted with ManifestBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/3158) |
     | OLED55A16LA | 6.5.3 | 03.53.45 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1418) |
-    | OLED55A19LA | 6.6.0 | 03.60.96 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2973) |
+    | OLED55A19LA | 6.2.0, 6.6.0 | 03.21.40, 03.60.96 | Rooted with SlopBro on webOS 6.6.0. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2973), [another](https://github.com/rorygallagher2024/glasshouse/issues/3253) |
     | OLED55B16LA | 6.5.3 | 03.53.45 | Rooted with SlopBro. [Report](https://github.com/rorygallagher2024/glasshouse/issues/2142) |
     | OLED65B19LA | 6.6.0 | 03.60.96 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/3094) |
     | OLED48C14LB | 6.5.3 | 03.53.45 | Rooted with SlopBro. [Hardware](development/tv-specs/c1.md) |

@@ -179,6 +179,7 @@ function syncIptvSubView() {
   const hasLineup = !!(homeTvLineup && homeTvLineup.channels && homeTvLineup.channels.length);
   const effective = iptvEffectiveSubView();
   if (pane) pane.setAttribute('data-iptv-view', effective);
+  renderRadioLine();
   const nav = q('iptv-subnav');
   if (nav) {
     nav.hidden = !hasLineup;
@@ -512,6 +513,42 @@ function scheduleIptvTrack() {
       if (visible()) scheduleIptvTrack();
     }
   }, 15000);
+}
+
+// The station playing, under the header on every tab but its own, which shows it larger.
+let radioLine = null;      // stats' radio, null with none
+function renderRadioLine(radio) {
+  if (radio !== undefined) radioLine = radio;
+  const line = q('radio-line');
+  if (!line) return;
+  const own = activeTab === 'iptv' && q('iptvpane').dataset.iptvView === 'radio';
+  line.hidden = !radioLine || own;
+  if (line.hidden) return;
+  const track = [radioLine.artist, radioLine.title].filter(Boolean).join(' \u2013 ');
+  if (q('radio-line-name').textContent !== radioLine.name) q('radio-line-name').textContent = radioLine.name;
+  if (q('radio-line-track').textContent !== track) q('radio-line-track').textContent = track;
+  q('radio-line-stop').hidden = typeof ctlAllowControl !== 'undefined' && !ctlAllowControl;
+}
+
+function openRadioTab() {
+  iptvSubView = 'radio';
+  showTab('iptv');
+  if (homeTvLineup) setIptvSubView('radio');
+  renderRadioLine();
+}
+
+async function stopRadioPlaying() {
+  const btn = q('radio-line-stop');
+  btn.classList.add('busy');
+  try {
+    await homePost('/api/iptv/stop', {});
+    renderRadioLine(null);
+    setTimeout(tick, 1500);
+  } catch (e) {
+    showErr(e.message);
+  } finally {
+    btn.classList.remove('busy');
+  }
 }
 
 // The channel on the TV stays in view even when a search hides its card.
