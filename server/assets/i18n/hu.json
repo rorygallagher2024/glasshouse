@@ -452,6 +452,7 @@
  "ctl.screenOn": {"text": "Képernyő be", "from": "Screen on"},
  "ctl.screenPower": {"text": "Képernyő és tápellátás", "from": "Screen and power"},
  "ctl.settings": {"text": "Beállítások", "from": "Settings"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Kikapcsol: {time}"},
  "ctl.sleep": {"text": "Elalvási időzítő", "from": "Sleep timer"},
  "ctl.sleep.10": {"text": "10 perc", "from": "10 min"},
  "ctl.sleep.120": {"text": "120 perc", "from": "120 min"},

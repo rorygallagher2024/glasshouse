@@ -331,7 +331,7 @@ function renderSettingsPreview(c) {
     const control = c.controls.find(x => x.id === id);
     const name = id === 'lgSettings' ? t('settingsbar.lgSettings', 'LG Settings') : control?.title || id;
     const item = info.values?.[id] || {};
-    const label = id === 'sleepTimer' ? q('tl-cur').textContent || '…' : item.label;
+    const label = id === 'sleepTimer' ? q('tl-cur').dataset.set || '…' : item.label;
     const percent = item.percent;
     const meter = Number.isFinite(percent);
     const icon = settingsPreviewIcons[id] || settingsPreviewIcons[control?.section === 'sound' ? 'soundOutput' : 'picture'];
@@ -351,7 +351,7 @@ function refreshSettingsPreviewTime() {
   const time = clockTime(new Date().toTimeString().slice(0, 5));
   if (clock.textContent !== time) clock.textContent = time;
   const timer = q('sb-sample').querySelector('[data-control="sleepTimer"] .sb-value');
-  const label = q('tl-cur').textContent;
+  const label = q('tl-cur').dataset.set;
   if (timer && label && timer.textContent !== label) timer.textContent = label;
 }
 

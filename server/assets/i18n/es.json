@@ -446,6 +446,7 @@
  "ctl.screenOff": {"text": "Pantalla apagada", "from": "Screen off"},
  "ctl.screenOn": {"text": "Pantalla encendida", "from": "Screen on"},
  "ctl.screenPower": {"text": "Pantalla y encendido", "from": "Screen and power"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Se apaga a las {time}"},
  "ctl.sleep": {"text": "Temporizador de apagado", "from": "Sleep timer"},
  "ctl.sleep.10": {"text": "10 min", "from": "10 min"},
  "ctl.sleep.120": {"text": "120 min", "from": "120 min"},

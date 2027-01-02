@@ -3009,6 +3009,7 @@
  "ctl.screenOff": {"text": "Bildschirm aus", "from": "Screen off"},
  "ctl.screenOn": {"text": "Bildschirm an", "from": "Screen on"},
  "ctl.settings": {"text": "Einstellungen", "from": "Settings"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Aus um {time}"},
  "ctl.sleep": {"text": "Schlaftimer", "from": "Sleep timer"},
  "ctl.sleep.10": {"text": "10 Min.", "from": "10 min"},
  "ctl.sleep.60": {"text": "60 Min.", "from": "60 min"},

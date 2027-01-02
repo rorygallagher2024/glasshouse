@@ -754,6 +754,7 @@
  "ctl.screenOn": {"from": "Screen on", "text": "Zapnout obrazovku"},
  "ctl.screenPower": {"text": "Obrazovka a napájení", "from": "Screen and power"},
  "ctl.settings": {"from": "Settings", "text": "Nastavení"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Vypne se v {time}"},
  "ctl.sleep": {"from": "Sleep timer", "text": "Časovač vypnutí"},
  "ctl.sleep.10": {"from": "10 min", "text": "10 min"},
  "ctl.sleep.120": {"from": "120 min", "text": "120 min"},

@@ -452,6 +452,7 @@
  "ctl.screenOn": {"text": "Включить экран", "from": "Screen on"},
  "ctl.screenPower": {"text": "Экран и питание", "from": "Screen and power"},
  "ctl.settings": {"text": "Настройки", "from": "Settings"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Выключится в {time}"},
  "ctl.sleep": {"text": "Таймер сна", "from": "Sleep timer"},
  "ctl.sleep.10": {"text": "10 мин", "from": "10 min"},
  "ctl.sleep.120": {"text": "120 мин", "from": "120 min"},

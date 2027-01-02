@@ -3035,6 +3035,7 @@
     "text": "Podešavanja",
     "from": "Settings"
   },
+  "ctl.sleep.at": {"from": "Off at {time}", "text": "Gasi se u {time}"},
   "ctl.sleep": {
     "text": "Tajmer za spavanje",
     "from": "Sleep timer"

@@ -634,6 +634,7 @@
  "ctl.screenOn": {"text": "Bật màn hình", "from": "Screen on"},
  "ctl.screenPower": {"text": "Màn hình và nguồn", "from": "Screen and power"},
  "ctl.settings": {"text": "Cài đặt", "from": "Settings"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Tắt lúc {time}"},
  "ctl.sleep": {"text": "Hẹn giờ ngủ", "from": "Sleep timer"},
  "ctl.sleep.10": {"text": "10 phút", "from": "10 min"},
  "ctl.sleep.120": {"text": "120 phút", "from": "120 min"},
