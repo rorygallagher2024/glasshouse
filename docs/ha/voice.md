@@ -35,6 +35,7 @@ To use another button, set it to **Home Assistant voice** on the [Remote tab](..
 * If it asks something back, such as "Which lamp?", hold the button again within a minute and reply.
 * For "turn on the lights" to know which room, set the TV's area in Home Assistant, under **Settings → Devices & services → MQTT**. This needs [MQTT](../HOME-ASSISTANT.md#setting-it-up-from-the-dashboard).
 * If you change Home Assistant's address, the TV asks once, at the next press, whether voice may go there. Choose **Allow** with the remote, then ask again.
+* **This TV** reads answers aloud over whatever is on, at the TV's volume. Pressing the button again stops it.
 * Alexa Media Player speakers can't read replies aloud.
 
 ??? note "Which TVs have it"

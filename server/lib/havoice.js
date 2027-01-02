@@ -540,6 +540,8 @@ function press(n, cb) {
     pipeline: st.pipeline,
     mediaPlayer: st.mediaPlayer,
     briefCard: !!(st.mediaPlayer && st.briefCard),
+    // The pipeline's own speech is an MP3: a TV that plays only a WAV asks for one once it has the words.
+    wav: st.mediaPlayer === THIS_TV && !!tvSpeaker && tvSpeaker.wants() === 'wav',
     source: micSource(),
     sub: null,
     sock: null,
@@ -556,7 +558,7 @@ function press(n, cb) {
   };
   show({ state: 'listening', session: s.no, level: 0 });
   /** @type {any} */
-  var opts = { sampleRate: SAMPLE_RATE, pipeline: st.pipeline, tts: !!st.mediaPlayer };
+  var opts = { sampleRate: SAMPLE_RATE, pipeline: st.pipeline, tts: !!st.mediaPlayer && !s.wav };
   if (conversation && conversation.pipeline === st.pipeline && monotonicMs() - conversation.at < followUpMs) opts.conversationId = conversation.id;
   s.run = ha.assistRun(opts, function (ev) { pipelineEvent(s, ev); });
   if (!SubscriptionCtor) {
@@ -815,16 +817,21 @@ function stopListening(s) {
 }
 
 // The answer Home Assistant gives, as its own Assist would say it.
+// The answer's words, as Home Assistant gives them to its text-to-speech.
+function rawSpeechOf(data) {
+  var r = data && data.intent_output && data.intent_output.response;
+  var speech = r && r.speech;
+  var text = speech && ((speech.plain && speech.plain.speech) || (speech.ssml && speech.ssml.speech));
+  return typeof text === 'string' ? text.trim() : '';
+}
+
 /*
  * The reply for the card, less the directions some voices read from it, such
  * as ElevenLabs' [laughs] or [speaks softly]: one to three lower-case words in
  * square brackets. The speech is made by Home Assistant and keeps them.
  */
 function speechOf(data) {
-  var r = data && data.intent_output && data.intent_output.response;
-  var speech = r && r.speech;
-  var text = speech && ((speech.plain && speech.plain.speech) || (speech.ssml && speech.ssml.speech));
-  return typeof text === 'string' ? text.replace(/\[[a-z]+(?: [a-z]+){0,2}\]\s*/g, '').trim() : '';
+  return rawSpeechOf(data).replace(/\[[a-z]+(?: [a-z]+){0,2}\]\s*/g, '').trim();
 }
 
 function pipelineEvent(s, ev) {
@@ -841,7 +848,8 @@ function pipelineEvent(s, ev) {
     var card = { state: 'done', session: s.no, heard: s.heard, reply: reply };
     if (s.briefCard) card.brief = true;
     show(card);
-    if (!s.mediaPlayer) endSession(s);
+    if (!s.mediaPlayer || s.wav) endSession(s);
+    if (s.wav) speakWav(rawSpeechOf(data), s.pipeline);
   } else if (ev.type === 'tts-end') {
     var ttsOut = data.tts_output || {};
     var mediaId = typeof ttsOut.media_id === 'string' ? ttsOut.media_id : '';
@@ -893,13 +901,22 @@ function pipelineEvent(s, ev) {
 // The reply's audio, fetched from Home Assistant and played on the TV.
 function speakOnTv(rel) {
   if (!tvSpeaker || !rel || !ha || !ha.ttsAudio) return console.log('havoice: no reply to speak on the TV');
-  ha.ttsAudio(rel, function (r) {
-    if (!r || !r.ok) return console.log('havoice: could not fetch the reply\'s audio: ' + (r && r.error || 'no answer'));
-    // A press since then has asked something else.
-    if (session) return;
-    tvSpeaker.play(r.body, function (err) {
-      if (err) console.log('havoice: could not speak the reply on the TV: ' + err);
-    });
+  ha.ttsAudio(rel, playReply);
+}
+
+// The same where the TV plays only a WAV, which Home Assistant is asked to make of the reply's words.
+function speakWav(text, pipeline) {
+  if (!text || !ha || !ha.ttsWav) return console.log('havoice: no reply to speak on the TV');
+  var no = sessionNo;
+  ha.ttsWav(text, pipeline, function (r) { if (no === sessionNo) playReply(r); });
+}
+
+function playReply(r) {
+  if (!r || !r.ok) return console.log('havoice: could not fetch the reply\'s audio: ' + (r && r.error || 'no answer'));
+  // A press since then has asked something else.
+  if (session) return;
+  tvSpeaker.play(r.body, function (err) {
+    if (err) console.log('havoice: could not speak the reply on the TV: ' + err);
   });
 }
 
