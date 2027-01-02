@@ -75,6 +75,39 @@ suites.forEach(function (suite) {
 // start-up, 40 s) runs alongside the rest rather than after them, and capping
 // the number at once leaves the total where the slowest suite puts it.
 runs.sort(function (a, b) { return (b.slow ? 1 : 0) - (a.slow ? 1 : 0) || (a.suite < b.suite ? -1 : a.suite > b.suite ? 1 : 0); });
+/*
+ * The suites' temporary files go in one folder, removed at the end. Left
+ * behind, they came to gigabytes, and a later run given the same process
+ * number failed on a folder that was already there. The name is short, as some
+ * suites listen on a socket inside it and a socket's path is limited to 104
+ * characters on macOS.
+ */
+var tempDir = path.join(os.tmpdir(), 'gh' + process.pid.toString(36) + Date.now().toString(36).slice(-4));
+fs.mkdirSync(tempDir);
+
+function removeTree(p) {
+  try {
+    if (fs.lstatSync(p).isDirectory()) {
+      try { fs.chmodSync(p, 448); } catch (e) {} // 0700: a suite may have left it unwritable
+      fs.readdirSync(p).forEach(function (f) { removeTree(path.join(p, f)); });
+      fs.rmdirSync(p);
+    } else fs.unlinkSync(p);
+  } catch (e) { /* still in use, or gone */ }
+}
+
+process.on('exit', function () { removeTree(tempDir); });
+// Stopped part-way: the suites still running are ended first, or they would go on writing there.
+var procs = [];
+var stopping = false;
+['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(function (sig) {
+  process.on(sig, function () {
+    if (stopping) return;
+    stopping = true;
+    procs.forEach(function (p) { try { p.kill('SIGKILL'); } catch (e) {} });
+    setTimeout(function () { process.exit(130); }, 300);
+  });
+});
+
 var left = runs.length;
 var startedAt = Date.now();
 var defaultTimeoutSecs = Number(process.env.TEST_TIMEOUT_SECS) || 60;
@@ -104,6 +137,7 @@ function startNext() {
 
 // As many as are allowed at once.
 function fillSlots() {
+  if (stopping) return;
   var running = runs.filter(function (r) { return r.started && !r.finished; }).length;
   while (running < concurrency && startNext()) running++;
 }
@@ -113,7 +147,9 @@ function startRun(run) {
   var env = {};
   for (var k in process.env) env[k] = process.env[k];
   if (run.shard) env.TEST_SHARD = run.shard;
+  env.TMPDIR = env.TMP = env.TEMP = tempDir;
   var proc = child.fork(path.join(testDir, run.suite), [], { silent: true, env: env });
+  procs.push(proc);
   run.out = { stdout: '', stderr: '', code: null };
   run.finished = false;
   run.startedAt = Date.now();

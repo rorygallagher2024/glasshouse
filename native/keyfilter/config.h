@@ -138,6 +138,7 @@ struct kf_state {
   uint32_t       cooldown_active;
   struct kf_time cooldown_until;
   uint32_t       seq;
+  uint32_t       taken; /* code of the last press accepted, until its release */
   struct kf_held held[KF_MAX_HELD];
 };
 
@@ -251,6 +252,22 @@ static inline int32_t kf_held_clear(struct kf_state *st, int idx) {
   st->held[idx].nonce = 0u;
   st->held[idx].seq = 0u;
   return fd;
+}
+
+/*
+ * The result to return for an event. LG never saw the last accepted press, so
+ * its repeats and release are kept from LG too, however late the server
+ * answers: LG opens its own guide on the release of Guide alone.
+ */
+static inline int kf_settle(struct kf_state *st, uint32_t code, uint32_t ev, int result) {
+  if (ev == KF_EV_PRESS) {
+    if (result == KF_RESULT_ACCEPTED) st->taken = code;
+    else if (st->taken == code) st->taken = 0u;
+    return result;
+  }
+  if (st->taken != code) return result;
+  if (ev == KF_EV_RELEASE) st->taken = 0u;
+  return KF_RESULT_ACCEPTED;
 }
 
 #endif

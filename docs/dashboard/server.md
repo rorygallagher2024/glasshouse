@@ -34,7 +34,6 @@ If you installed with `deploy.sh`, **Roll back** returns to the version before. 
 | :-- | :-- |
 | **Password** | Asks for a password on other devices. Each stays signed in for 90 days. |
 | **Watch time** | Counts how long each app and input is used, for the [Metrics tab](metrics.md#watch-time) |
-| **Screen glow** | Lets dashboards take their [glow](index.md#screen-glow) from the TV's picture |
 
 Forgotten the password? Switch it off on the TV, in the Glasshouse app under **System → Settings**.
 

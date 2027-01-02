@@ -1768,5 +1768,7 @@ module.exports = {
   resetPicture: resetPicture,
   resetWhiteBalance: resetWhiteBalance,
   reapply: reapply,
+  rowValue: rowValue,
+  temperatureList: temperatureList,
   ROWS: ROWS
 };

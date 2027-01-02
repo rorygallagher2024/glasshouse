@@ -53,6 +53,7 @@ function resetTv() {
     onTurnOffScreen: null,
     homeIsGlasshouse: false,
     homeInFront: false,
+    guideApp: 'com.tvweb.iptv',
     heldSockets: {}
   };
 }
@@ -176,7 +177,7 @@ function initRk() {
     onInputBarKey: function () { tv.inputBarKeyCalls++; },
     homeBarApp: function (action, cb) { tv.bars.push(action + ':home'); cb({ ok: true }); },
     homeGuide: function () { return true; },
-    homeGuideApp: function () { return 'com.tvweb.iptv'; },
+    homeGuideApp: function () { return tv.guideApp; },
     homeIsGlasshouse: function () { return tv.homeIsGlasshouse; },
     homeInFront: function () { return tv.homeInFront; }
   });
@@ -241,6 +242,45 @@ function checkProgrammeInfo(next) {
   });
 }
 
+// Home needs the press's ID to close the guide at the next one, and the source to return to.
+function checkGuide(next) {
+  var presses = [];
+  function pressOver(foreground, app, from, cb) {
+    tv.foreground = foreground;
+    tv.launches = [];
+    sendEv(362, 0, function () {
+      waitFor(function () { return tv.launches.length === 1; }, function () {
+        var launch = tv.launches[0];
+        assert.strictEqual(launch.id, app);
+        assert.strictEqual(launch.params.glasshouse, 'guide');
+        assert.strictEqual(typeof launch.params.press, 'string');
+        assert.strictEqual(presses.indexOf(launch.params.press), -1, 'each press has its own ID');
+        presses.push(launch.params.press);
+        assert.strictEqual(launch.params.from, from, 'pressed over ' + (foreground || 'Home'));
+        cb();
+      }, 'guide launch');
+    });
+  }
+  tv.guideApp = 'com.webos.app.home';
+  rk.setRemoteKey('guide', 'open', 'action:homeGuide', function (set) {
+    assert.strictEqual(set.ok, true);
+    pressOver('com.webos.app.hdmi2', 'com.webos.app.home', 'com.webos.app.hdmi2', function () {
+      pressOver('', 'com.webos.app.home', undefined, function () {
+        pressOver('com.example.app', 'com.webos.app.home', undefined, function () {
+          pressOver('com.tvweb.iptv', 'com.tvweb.iptv', undefined, function () {
+            rk.setRemoteKey('guide', 'lg', '', function (unset) {
+              assert.strictEqual(unset.ok, true);
+              resetTv();
+              console.log('  ✓ the guide launch carries a press ID and the input or app to return to');
+              next();
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
 function restoreWithBar(cb) {
   rk.setRemoteKey('input', 'open', 'com.tvweb.inputbar', function (result) {
     assert.strictEqual(result.ok, true);
@@ -251,7 +291,7 @@ function restoreWithBar(cb) {
 }
 
 initRk();
-checkProgrammeInfo(function () { rk.ensure(afterEnsure); });
+checkProgrammeInfo(function () { checkGuide(function () { rk.ensure(afterEnsure); }); });
 function afterEnsure(ok) {
   assert.strictEqual(ok, true);
   assert.strictEqual(nkf.inChain(tv.configs[nkf.CHAIN_KEY]), false, 'no key set yet, so plugin stays out of chain');

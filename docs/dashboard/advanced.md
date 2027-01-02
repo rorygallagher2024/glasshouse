@@ -129,10 +129,6 @@ Choose whether TV channels show subtitles, and in which languages. [Glasshouse's
 ### Display
 
 * **12-hour clock:** shows 9:40 PM in place of 21:40, in Glasshouse and its clocks.
-* **LG logo:** hides the logo when the TV switches on and off.
-* **Switch-off picture:** on some TVs, choose **LG logo**, **Old tube TV** or **Off** instead. Tried on a C2 with webOS 9. A change may not show until the TV restarts.
-
-![Old tube TV: the picture closing to a line, the line to a dot](../screenshots/switch-off-crt.jpg)
 
 ### HDMI inputs
 

@@ -6,7 +6,7 @@ The HDMI overview shows the TV’s sockets in number order, even if you move or 
 
 ## Glasshouse Input bar
 
-A row of your inputs over the picture. Under **The Input key opens**, choose **Glasshouse Input bar** in place of LG's list.
+A row of your inputs over the picture. Under **The Input key opens**, choose **Glasshouse Input bar** in place of LG's list. The settings below appear while any remote button opens the bar, including on a long press. Glasshouse remembers them when switching back to LG’s list.
 
 ![Glasshouse Input bar along the bottom of the picture: Live TV, Apple TV in focus with a green dot under it, PlayStation 5, Laptop and AirPlay](../screenshots/inputs-bar.jpg)
 

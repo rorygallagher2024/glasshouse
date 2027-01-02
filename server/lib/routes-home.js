@@ -38,8 +38,7 @@ var installError = null;
 var installReply = null;
 /** @type {typeof import('./installer') | null} */
 var installerModule = null;
-/** @type {typeof import('./iptv') | null} */
-var iptvModule = null;
+var iptvSource = null;
 var lgHomeLayoutAvailable = null;
 var lgHomeOptions = null;
 var postGuard = null;
@@ -84,7 +83,7 @@ function init(ctx) {
   if (ctx.installError !== undefined) installError = ctx.installError;
   if (ctx.installReply !== undefined) installReply = ctx.installReply;
   if (ctx.installerModule !== undefined) installerModule = ctx.installerModule;
-  if (ctx.iptvModule !== undefined) iptvModule = ctx.iptvModule;
+  if (ctx.iptvModule !== undefined) iptvSource = ctx.iptvModule;
   if (ctx.lgHomeLayoutAvailable !== undefined) lgHomeLayoutAvailable = ctx.lgHomeLayoutAvailable;
   if (ctx.lgHomeOptions !== undefined) lgHomeOptions = ctx.lgHomeOptions;
   if (ctx.postGuard !== undefined) postGuard = ctx.postGuard;
@@ -585,6 +584,9 @@ function pipeRange(req, res, file, type) {
 }
 
 function handleIptvRoute(req, res, u, pathname) {
+  /** @type {typeof import('./iptv')} */
+  var iptvModule = iptvSource;
+  if (iptvSource.activate && pathname !== '/api/iptv/nowplaying' && pathname !== '/api/iptv/logo') iptvModule = iptvSource.activate();
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   var qs = u.query || {};
   if (req.method === 'GET' || req.method === 'HEAD') {
@@ -776,7 +778,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/tune/subs') {
         // Which of them the TV draws, id null for none.
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
-        return tunerSubtitles.show(String(body && body.media || ''), body ? body.id : null, reply);
+        return tunerSubtitles.show(String(body && body.media || ''), body ? body.id : null, String(body && body.app || ''), reply);
       }
       if (pathname === '/api/iptv/watched') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));

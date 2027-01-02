@@ -97,6 +97,17 @@
       selector: '[data-oled="logoDimming"]',
       fallbackId: 'oled-rows'
     },
+    {
+      key: 'picture:profiles',
+      title: () => t('pic.prof', 'Picture profiles'),
+      tab: 'picture',
+      kind: 'section',
+      aliases: ['picture profile', 'picture preset', 'day and night', 'sunrise', 'sunset', 'schedule'],
+      searchText: 'Picture profiles Save your picture settings as a profile, switch between them, or give each a time of day',
+      selector: '#pic-saved .pic-profile,#pic-saved .pic-intro',
+      fallbackId: 'pic-saved',
+      when: () => !document.querySelector('#pic-subnav [data-pic-view="profiles"]').hidden
+    },
     // Its rows are drawn only once the Apps tab has loaded, so the section is
     // found from anywhere by what it holds. Its heading's own entry shares the key.
     {
@@ -569,6 +580,8 @@
     if (serverSub && typeof setServerSubView === 'function') setServerSubView(serverSub.getAttribute('data-server-sub'));
     const advSub = item.target && item.target.closest ? item.target.closest('[data-adv-sub]') : null;
     if (advSub && typeof setAdvSubView === 'function') setAdvSubView(advSub.getAttribute('data-adv-sub'));
+    const picSub = item.target && item.target.closest ? item.target.closest('[data-pic-sub]') : null;
+    if (picSub && typeof setPicSubView === 'function') setPicSubView(picSub.getAttribute('data-pic-sub'));
     const toolsSub = item.target && item.target.closest ? item.target.closest('[data-tools-sub]') : null;
     if (toolsSub && typeof setToolsSubView === 'function') setToolsSubView(toolsSub.getAttribute('data-tools-sub'));
     if (item.target && item.target !== document.body) {

@@ -308,6 +308,7 @@ var nativeHoldSetTimeout = function (fn, ms) { return setTimeout(fn, ms); };
 /** @type {function(any): void} */
 var nativeHoldClearTimeout = function (t) { clearTimeout(t); };
 var nativeInfoPress = 0;
+var nativeGuidePress = 0;
 var nativeHomeBarRepairing = false;
 /** @type {function(): boolean} */
 var nativeKeyFilterAllowedFn = function () { return true; };
@@ -426,12 +427,12 @@ var KEYS = [
   { key: 'netflix', lg: 'IR_KEY_NETFLIX', log: 'KEY_NETFLIX', symbol: 'WebOS.Key_webOS_Netflix', title: 'Netflix' },
   { key: 'amazon', lg: 'IR_KEY_AMAZON', log: 'KEY_AMAZON', symbol: 'WebOS.Key_webOS_Amazon', title: 'Prime Video' },
   { key: 'disneyplus', lg: 'IR_KEY_DISNEYPLUS', log: 'KEY_DISNEY', symbol: 'WebOS.Key_webOS_Disneyplus', title: 'Disney+' },
-  { key: 'lgchannels', lg: 'IR_KEY_LGCHANNELS', symbol: 'WebOS.Key_webOS_LGChannels', title: 'LG Channels' },
+  { key: 'lgchannels', lg: 'IR_KEY_LGCHANNELS', log: 'KEY_LGCHANNELS', symbol: 'WebOS.Key_webOS_LGChannels', title: 'LG Channels' },
   // The TV button among the streaming buttons of a standard remote (Linux 1116
   // on a 32LM637BPLA). LG's list calls it new and opens LG Channels from it, or
   // the store where that is not installed. Not livetv, which is IR_KEY_TV.
   { key: 'new', lg: 'IR_KEY_NEW', symbol: 'WebOS.Key_webOS_New', title: 'TV (LG Channels)' },
-  { key: 'rakutentv', lg: 'IR_KEY_RAKUTENTV', symbol: 'WebOS.Key_webOS_RakutenTV', title: 'Rakuten TV' },
+  { key: 'rakutentv', lg: 'IR_KEY_RAKUTENTV', log: 'KEY_RAKUTEN', symbol: 'WebOS.Key_webOS_RakutenTV', title: 'Rakuten TV' },
   // The Movies button on 2020 remotes (the MR20's white MOVIES key). LG's
   // filters open whichever film store the region has from it, a hotkey id
   // from the settings service, under the key it called USP on 2019 sets.
@@ -2854,7 +2855,7 @@ function removeLegacyProfileOverride(cb) {
 
 function withForeground(cb) {
   if (!lunaFn) return cb('');
-  lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+  (urgentLuna || lunaFn)('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
     cb(fg && typeof fg.appId === 'string' ? fg.appId : '');
   });
 }
@@ -3779,6 +3780,20 @@ function openAirPlayFromPress() {
   });
 }
 
+// As glasshouseGuideParams in the JavaScript filter: a press ID, so the next
+// press closes the guide, and the app to return to.
+function openGuideFromPress(key, code) {
+  var press = Date.now() + ':' + (++nativeGuidePress);
+  withForeground(function (fg) {
+    var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide', press: press };
+    if (guideReturnApps.indexOf(fg) !== -1) params.from = fg;
+    var app = fg === 'com.tvweb.iptv' ? fg : homeGuideAppFn() || HOME_APP;
+    (urgentLuna || lunaFn)('com.webos.applicationManager/launch', { id: app, params: params }, function (r) {
+      if (!(r && r.returnValue)) console.log('remotekeys: ' + key + ' (' + code + ') could not open ' + app);
+    });
+  });
+}
+
 function executeNativeAction(key, id, code) {
   if (!id || !lunaFn) return;
   var send = urgentLuna || lunaFn;
@@ -3827,7 +3842,7 @@ function executeNativeAction(key, id, code) {
     launch = { id: id, params: { glasshouse: 'bar', press: press } };
     if (id === SETTINGS_BAR) settingsBarReadAheadFn();
   } else if (id === HOME_GUIDE) {
-    launch = { id: homeGuideAppFn() || HOME_APP, params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' } };
+    return openGuideFromPress(key, code);
   } else if (id === PROGRAMME_INFO) {
     return withForeground(function (fg) {
       var guideApp = homeGuideAppFn();

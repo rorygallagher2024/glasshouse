@@ -60,7 +60,6 @@ var GLASSHOUSE = {
   },
   ntp: { server: isString, port: isPort, enabled: isBool },
   history: { enabled: isBool },
-  screenGlow: { allowed: isBool },
   savedPages: { browser: browsers.isPageBrowser },
   backup: { daily: isBool },
   inputs: { closeBanner: isBool, hideBanner: isBool },

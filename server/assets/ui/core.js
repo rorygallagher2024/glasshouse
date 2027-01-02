@@ -107,7 +107,8 @@ function galleryFallbackSvg() {
 /*
  * The inside of a card to choose something by: a picture of it, its name and
  * what it does. Every such choice uses it: launchers, screen savers, No Signal
- * screens, the Input and Settings keys, layouts and the Privacy tab's.
+ * screens, radio screens, the Input and Settings keys, layouts and the Privacy
+ * tab's.
  * o: { picture (HTML, else preview, an image's address), on, badge (in place of
  * In use), name, desc, meta (HTML), updateVersion }
  */

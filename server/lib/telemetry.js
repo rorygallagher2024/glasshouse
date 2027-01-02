@@ -2617,6 +2617,7 @@ function readSoundAndMediaStats(out, done) {
       // the newer service has the soundbar's level (#406).
       if (vs) {
         if (typeof vs.volume === 'number') out.volume = vs.volume;
+        if (vs.volumeSyncable === true) out.volume_syncable = true;
         if (typeof vs.muteStatus === 'boolean') out.muted = vs.muteStatus;
       }
       if (sound || vs) out.audio_output = audioOutput(vs, sound);
