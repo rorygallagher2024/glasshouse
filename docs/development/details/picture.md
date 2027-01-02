@@ -10,13 +10,12 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 ## Overview
 
 The Picture tab gathers LG's picture settings in one place, grouped as LG's own
-Picture menu groups them. On the web dashboard it has four views: **Settings**
+Picture menu groups them. On the web dashboard it has three views: **Settings**
 (brightness, colour, clarity, motion and aspect ratio, with Reset and Export),
-**Profiles**, **Test cards**, and **Advanced** (white balance and colour
-management, always open). The mode and input on screen head Settings and Advanced, since both
+**Profiles**, and **Advanced** (white balance, colour management and test cards,
+always open). The mode and input on screen head Settings and Advanced, since both
 change that mode. Advanced is left out when the TV offers neither section, and
 Profiles when there is nothing to list and changes are not allowed.
-Test cards is left out when changes are not allowed.
 `?tab=picture&open=profiles` or `open=advanced` opens one. The TV app has the
 same settings in one list.
 
@@ -156,35 +155,47 @@ profiles is left alone.
 
 ## Test cards
 
-`lib/testcards.js` shows five full-screen cards: black level, white level,
-colour, grey steps and sharpness. Each names the settings it is for, and the
-web dashboard puts those rows, with the picture mode, beside the card on the TV.
+`lib/testcards.js` shows full-screen cards for advanced users and calibrators:
+black level, white level, colour, greyscale and sharpness in SDR, and a
+highlights card and seven white windows in HDR10. They state what is on them
+and give no advice on the settings: LG's own modes can already be calibrated,
+and going further needs a meter.
 
-Each card is a 10 second H.264 video of a still picture, 1920x1080 at 30 frames
-a second, which loops. It is video because the TV's picture settings do not act
-on what a page draws ([TV research](../tv-research/screensavers-and-display.md#picture-settings-act-on-video-not-on-pages-c2-webos-922-b8-webos-443)).
-The five take 400 KB on the TV and about 24 KB of the download, being the same
-frame over and over. `scripts/testcards` draws and encodes them.
+Each card is a 10 second video of a still picture, 1920x1080 at 30 frames a
+second, which loops: H.264 for SDR and HEVC Main 10 for HDR10. It is video
+because the TV's picture settings do not act on what a page draws
+([TV research](../tv-research/screensavers-and-display.md#picture-settings-act-on-video-not-on-pages-c2-webos-922-b8-webos-443)),
+and because only video puts the TV in HDR. The 13 take about 1.1 MB on the TV
+and about 50 KB of the download, being the same frame over and over.
+`scripts/testcards` draws and encodes them.
 
 A hidden app, `com.tvweb.testcard`, is installed the first time a card is shown
 and opens `assets/testcard.html` from the server. The page asks `/api/testcard`
-twice a second for the card, its words in the TV's language and its settings'
-values, so a slider moved on the dashboard shows on the TV at once. Changing
-card does not open the app again. The same question is how the page learns to
-close, and how the server notices it has gone: after 4 seconds without one.
-Only the TV may ask.
+twice a second for the card and its words in the TV's language. Changing card
+does not open the app again. The same question is how the page learns to close,
+and how the server notices it has gone: after 4 seconds without one. Only the
+TV may ask.
 
+* **The text** on a card is dim and goes after 6 seconds, so that nothing else
+  lights the screen while it is measured. OK brings it back.
+* **The Picture tab** follows the card: with an HDR card up, it has the HDR
+  settings for apps.
+* **HDR cards** are listed only where the TV's `tv.model.supportHDR` is true.
 * **Closing** opens what was on the screen before, then the page closes itself.
 * **The screen saver** is held back while a card is up (`lib/saverhold.js`). A
   still card counts as idle: on a C2 and a B8 the screen saver came on after
   two minutes.
-* **A card left alone** for 20 minutes, with no key pressed and no value
-  changed, closes.
+* **A card left alone** closes after an hour, and an HDR card after 5 minutes.
 * **In standby** a card is refused, with the reason under the cards.
 
-Levels are BT.709 limited range. The black card's bars are at 17, 18, 19, 20,
-22, 24, 27 and 31 on 16; the white card's at 232, 229, 226, 222, 217, 211, 204
-and 196 on 235; the colour card has 75% bars above six skin tones.
+SDR levels are BT.709 limited range, 8 bits. The black card's bars are at 17,
+18, 19, 20, 22, 24, 27 and 31 on 16; the white card's at 232, 229, 226, 222,
+217, 211, 204 and 196 on 235; the colour card has 75% bars above six skin tones.
+HDR levels are PQ in BT.2020 limited range, 10 bits. The highlights card's bars
+are at 400, 600, 800, 1,000, 1,500, 2,000, 4,000 and 10,000 nits. The windows
+are code 940, which is 10,000 nits, on black, and match their share of the
+screen to within 0.05%. The metadata says 10,000 nits too, so the TV maps that
+white to the most it can show.
 
 ## LG's defaults, and Reset
 

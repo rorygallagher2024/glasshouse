@@ -1,5 +1,5 @@
 'use strict';
-// Full-screen test cards (lib/testcards.js): opening, changing, adjusting and closing one, and the files they need.
+// Full-screen test cards (lib/testcards.js): opening, changing and closing one, and the files they need.
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -9,7 +9,7 @@ var say = require('../server/lib/say');
 
 var root = path.join(os.tmpdir(), 'glasshouse-testcards-' + process.pid);
 var appDir = path.join(root, cards.APP);
-var calls, installs, now, state, front, held, sets;
+var calls, installs, now, state, front, held, hdr;
 function luna(uri, payload, cb) {
   calls.push([uri.split('/').pop(), payload.id]);
   if (/getPowerState/.test(uri)) return cb({ returnValue: true, state: state });
@@ -17,20 +17,9 @@ function luna(uri, payload, cb) {
   if (/launch/.test(uri)) return cb({ returnValue: payload.id !== 'refused' });
   cb({ returnValue: true });
 }
-function rows(section, cb, ttl, descTtl, only) {
-  var all = [
-    { id: 'brightness', type: 'number', title: 'Black level', value: 50, min: 0, max: 100 },
-    { id: 'contrast', type: 'number', title: 'Contrast', value: 85, min: 0, max: 100 },
-    { id: 'gamma', type: 'choice', title: 'Gamma', value: 'high2', choices: [{ value: 'high2', label: 'High 2' }] },
-    { id: 'colorTemperature', type: 'number', title: 'Colour temperature', value: -50, min: -50, max: 50, active: false },
-    { id: 'sharpness', type: 'number', title: 'Sharpness', value: 0, min: 0, max: 50 }
-  ];
-  cb({ rows: all.filter(function (r) { return only.indexOf(r.id) !== -1; }) });
-}
 function fresh(opts) {
-  calls = []; installs = 0; now = 1000; state = 'Active'; front = 'com.webos.app.hdmi1'; held = []; sets = [];
-  var o = { luna: luna, collect: rows, appRoot: root, now: function () { return now; },
-    set: function (id, value, cb) { sets.push([id, value]); cb({ ok: true }); },
+  calls = []; installs = 0; now = 1000; state = 'Active'; front = 'com.webos.app.hdmi1'; held = []; hdr = true;
+  var o = { luna: luna, lunaCached: function (uri, payload, ttl, cb) { cb({ configs: { 'tv.model.supportHDR': hdr } }); }, appRoot: root, now: function () { return now; },
     install: function (cb) { installs++; put(); cb({ ok: true }); },
     busSubscribe: function (uri) { held.push(uri); return { stop: function () { held.push('stop'); } }; } };
   for (var k in opts || {}) o[k] = opts[k];
@@ -44,6 +33,7 @@ function clear() {
   try { fs.unlinkSync(path.join(appDir, 'appinfo.json')); fs.rmdirSync(appDir); fs.rmdirSync(root); } catch (e) {}
 }
 function show(id) { var r; cards.show(id, function (x) { r = x; }); return r; }
+function list() { var r; cards.list(function (x) { r = x; }); return r; }
 function page() { var r; cards.page(function (x) { r = x; }); return r; }
 
 clear();
@@ -53,36 +43,40 @@ assert.strictEqual(cards.showing(), null);
 assert.deepEqual(show('black'), { ok: true, card: 'black' });
 assert.strictEqual(installs, 1);
 assert.deepEqual(calls[calls.length - 1], ['launch', cards.APP]);
-assert.strictEqual(cards.list().showing, 'black');
+assert.strictEqual(list().showing, 'black');
 var p = page();
 assert.strictEqual(p.card, 'black');
 assert.strictEqual(p.next, 'white');
-assert.strictEqual(p.previous, 'sharpness', 'round from the first to the last');
-assert.deepEqual(p.settings, [{ id: 'brightness', title: 'Black level', value: 50, min: 0, max: 100 }]);
+assert.strictEqual(p.previous, 'hdr-100', 'round from the first to the last');
+assert.deepEqual(p.bars, [17, 18, 19, 20, 22, 24, 27, 31]);
+assert.strictEqual(p.hdr, false);
 assert.strictEqual(held.length, 1, 'the screen saver is held back');
 var before = calls.length;
 assert.deepEqual(show('grey'), { ok: true, card: 'grey' });
 assert.strictEqual(calls.length, before, 'no second launch');
-// A greyed out setting is left out, and a choice shows its label.
-assert.deepEqual(page().settings, [{ id: 'gamma', title: 'Gamma', label: 'High 2' }]);
+assert.strictEqual(page().bars, undefined);
 
-// The remote's up and down change the card's own setting.
-show('white');
-cards.adjust(86, function (r) { assert.strictEqual(r.ok, true); });
-assert.deepEqual(sets, [['contrast', 86]]);
-['86', NaN, null, undefined, Infinity].forEach(function (v) { cards.adjust(v, function (r) { assert.strictEqual(r.ok, false); }); });
-assert.strictEqual(sets.length, 1);
+// A TV without HDR has the SDR cards only, and goes round those.
+assert.strictEqual(list().cards.length, 13);
+assert.strictEqual(page().next, 'sharpness');
+hdr = false;
+assert.deepEqual(list().cards.map(function (c) { return c.id; }), ['black', 'white', 'colour', 'grey', 'sharpness']);
+show('sharpness');
+assert.strictEqual(page().next, 'black');
+hdr = true;
+assert.strictEqual(page().next, 'hdr-steps');
+show('hdr-5');
+assert.strictEqual(page().hdr, true);
 
 // Closing tells the page to go, and brings back what was on the screen.
 assert.deepEqual(show(null), { ok: true, card: null });
-assert.strictEqual(cards.list().showing, null);
+assert.strictEqual(list().showing, null);
 assert.deepEqual(page(), { card: null });
 assert.deepEqual(calls[calls.length - 1], ['launch', 'com.webos.app.hdmi1']);
 assert.strictEqual(held[held.length - 1], 'stop');
 before = calls.length;
 assert.deepEqual(page(), { card: null }, 'a page left over is told to go');
 assert.strictEqual(calls.length, before, 'without opening anything again');
-cards.adjust(50, function (r) { assert.strictEqual(r.ok, false, 'nothing is changed with no card up'); });
 
 // LG's Home comes back on its own.
 fresh(); front = 'com.webos.app.home';
@@ -112,19 +106,17 @@ assert.strictEqual(show('black').error, 'The TV could not install the app that s
 assert.strictEqual(cards.showing(), null);
 clear();
 
-// Every card has its video, deploy.sh sends it, and its settings are rows of the Picture tab.
+// Every card has its video, and deploy.sh sends it.
 var server = path.join(__dirname, '..', 'server');
 var deploy = fs.readFileSync(path.join(server, 'deploy.sh'), 'utf8');
-var lgs = fs.readFileSync(path.join(server, 'lib', 'lgsettings.js'), 'utf8');
 cards.CARDS.forEach(function (c) {
   var file = 'assets/testcards/' + c.id + '.mp4';
   assert(fs.statSync(path.join(server, file)).size > 1000, file);
   assert(deploy.indexOf(file) !== -1, file + ' is not in deploy.sh');
-  c.settings.forEach(function (id) { assert(lgs.indexOf("picture({ id: '" + id + "'") !== -1, id); });
 });
 // The words on the TV are translated.
 say.init(path.join(server, 'assets', 'i18n'));
-var de = JSON.parse(say.translateBody(JSON.stringify(cards.list()), 'de'));
+var de = JSON.parse(say.translateBody(JSON.stringify(list()), 'de'));
 assert.strictEqual(de.cards[0].title, 'Schwarzwert');
-assert(/Balken 1/.test(de.cards[0].hint));
+assert(/^Balken bei 17, 18/.test(de.cards[0].desc), de.cards[0].desc);
 console.log('test-testcards: ok');

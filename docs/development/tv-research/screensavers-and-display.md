@@ -352,12 +352,18 @@ page says nothing about these settings. Changes to sharpness do not show in
 these flat areas. With `DISPLAY`, the C2's capture has both layers and the B8's
 only the page.
 
-Two things about still pictures as video, on both TVs:
+About still pictures as video, on both TVs:
 
 - An H.264 file made by macOS's VideoToolbox at quality 1.0 played as a broken
   grey picture, though it decoded correctly on a Mac. At 0.95 it was right.
 - A looping 10 second clip restarts in 45 to 70 ms with no gap in the captures,
   and does not keep the screen saver away: it came on after two minutes.
+- HEVC Main 10 with PQ, BT.2020 and HDR10 metadata in a page's `<video>` puts
+  the TV in HDR, with LG's HDR badge. `getSystemSettings` for the picture then
+  answers for input `default`, dynamic range `hdr`, in the mode last used there,
+  and goes back to `sdr` with the next SDR clip.
+- `tv.model.supportHDR` in `com.webos.service.config/getConfigs` is `true` on
+  both.
 
 ### Driver files that must not be read (B8, webOS 4.4.3)
 

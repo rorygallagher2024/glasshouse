@@ -2984,68 +2984,70 @@ async function visitTestCard(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => fail(e.message));
   await page.addInitScript(() => { window.close = () => { window.__closed = true; }; });
-  let card = 'black', value = 50;
+  let card = 'black';
   const sent = [];
   await page.route('**/api/testcard*', route => {
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON();
-      sent.push(body);
-      if ('show' in body) card = body.show; else value = body.value;
+      sent.push(body.show);
+      card = body.show;
       return route.fulfill({ json: { ok: true } });
     }
-    route.fulfill({ json: card === null ? { card: null } : { card, title: 'Black level', hint: 'Raise it until bar 1 shows.', at: 0, of: 5, next: 'white', previous: 'sharpness',
-      settings: [{ id: 'brightness', title: 'Black level', value, min: 0, max: 51 }], keys: [{ key: 'adjust', label: 'Adjust' }, { key: 'back', label: 'Close' }] } });
+    route.fulfill({ json: card === null ? { card: null } : { card, title: 'Black level', desc: 'Bars on 16', bars: [17, 18, 19, 20, 22, 24, 27, 31], next: 'white', previous: 'hdr-100',
+      keys: [{ key: 'card', label: 'Change card' }, { key: 'back', label: 'Close' }] } });
   });
+  const press = keyCode => page.evaluate(k => document.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { keyCode: k })), keyCode);
+  const quiet = () => page.evaluate(() => document.body.classList.contains('quiet'));
   try {
     await page.goto(base + '/assets/testcard.html');
-    await page.waitForFunction(() => document.querySelector('#settings b'));
-    if (await page.locator('#nums span').count() !== 8) fail('the bars are not numbered');
-    const fits = await page.evaluate(() => document.getElementById('words').getBoundingClientRect().bottom <= 1080);
-    if (!fits) fail('the words run off the screen');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
-    if (await page.locator('#settings b').textContent() !== '51') fail('up does not stop at the highest value');
-    await page.waitForTimeout(250);
-    await page.evaluate(() => document.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { keyCode: 39 })));
-    await page.waitForFunction(() => !document.querySelector('#nums').textContent || /white/.test(document.getElementById('v').src));
-    await page.evaluate(() => document.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { keyCode: 461 })));
+    await page.waitForFunction(() => document.querySelectorAll('#nums span').length === 8);
+    if (await page.locator('#nums span').first().textContent() !== '17') fail('the bars are not named by level');
+    if (!await page.evaluate(() => document.getElementById('words').getBoundingClientRect().bottom <= 1080)) fail('the words run off the screen');
+    await press(13);
+    if (!await quiet()) fail('OK does not hide the text');
+    await press(13);
+    if (await quiet()) fail('OK does not bring the text back');
+    await page.waitForFunction(() => document.body.classList.contains('quiet'), null, { timeout: 9000 });
+    await press(39);
+    await page.waitForFunction(() => /white/.test(document.getElementById('v').src));
+    if (await quiet()) fail('a new card does not name itself');
+    await press(461);
     await page.waitForFunction(() => window.__closed);
-    if (JSON.stringify(sent) !== JSON.stringify([{ value: 51 }, { show: 'white' }, { show: null }])) fail('sent ' + JSON.stringify(sent));
+    if (JSON.stringify(sent) !== JSON.stringify(['white', null])) fail('sent ' + JSON.stringify(sent));
   } finally {
     await page.close();
   }
 }
 
-// The Picture tab's Test cards view: what it sends, the settings beside a card, and a refusal shown there.
+// Test cards on the Picture tab's Advanced view: what it sends, the card on the TV marked, and a refusal shown there.
 async function visitPictureCards(browser, base, problems) {
   const fail = what => problems.push('Picture test cards: ' + what);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.on('pageerror', e => fail(e.message));
-  const ids = ['black', 'white', 'colour'], sent = [];
+  const sent = [];
   let showing = null;
-  const row = (id, title, value) => ({ id, section: 'picture', group: 'brightness', type: 'number', title, desc: '', value, min: 0, max: 100 });
   await page.route(u => u.pathname === '/api/picture', route => route.fulfill({ json: { ok: true, available: true, writable: true, dimension: { input: 'default', dynamicRange: 'sdr' },
-    rows: [row('brightness', 'Black level', 50), row('contrast', 'Contrast', 85)], saved: { pictures: [], undo: null },
-    testCards: { showing, cards: ids.map((id, i) => ({ id, title: 'Card ' + (i + 1), hint: 'Look at it.', settings: [['brightness'], ['contrast'], ['color']][i] })) } } }));
+    rows: [{ id: 'brightness', section: 'picture', group: 'brightness', type: 'number', title: 'Black level', desc: '', value: 50, min: 0, max: 100 }], saved: { pictures: [], undo: null },
+    testCards: { showing, cards: ['black', 'white', 'hdr-5'].map(id => ({ id, title: 'Card ' + id, desc: 'Bars', hdr: id === 'hdr-5' })) } } }));
   await page.route('**/api/control', route => {
     const body = route.request().postDataJSON();
     sent.push(body.value);
-    if (body.value === 'colour') return route.fulfill({ json: { ok: false, error: 'Turn the TV on first.' } });
+    if (body.value === 'white') return route.fulfill({ json: { ok: false, error: 'Turn the TV on first.' } });
     showing = body.value;
     route.fulfill({ json: { ok: true } });
   });
   try {
     await page.goto(base + '/?tab=picture');
-    await page.click('#pic-subnav [data-pic-view="cards"]');
-    await page.click('.tc-acts .pill');
-    await page.waitForSelector('.tc-stage input[type="range"]');
-    await page.locator('.tc-acts .pill').first().click();
-    await page.waitForFunction(() => /Contrast/.test(document.querySelector('.tc-stage').textContent));
-    if (await page.locator('.tc-card[aria-current]').count() !== 1) fail('the card on the TV is not marked');
+    // This TV has neither white balance nor colour management, and Advanced is there for the cards alone.
+    await page.click('#pic-subnav [data-pic-view="advanced"]');
+    if (await page.locator('.tc-close').count()) fail('Close is offered with no card on the TV');
     await page.locator('.tc-card').nth(2).click();
+    await page.waitForSelector('.tc-card[aria-current][data-pic-card="hdr-5"]');
+    await page.locator('.tc-card').nth(1).click();
     await page.waitForFunction(() => /Turn the TV on/.test(document.getElementById('pic-card-err').textContent));
-    await page.locator('.tc-acts .pill').last().click();
-    await page.waitForFunction(() => document.querySelectorAll('.tc-acts .pill').length === 1);
-    if (JSON.stringify(sent) !== JSON.stringify(['black', 'white', 'colour', null])) fail('sent ' + JSON.stringify(sent));
+    await page.click('.tc-close');
+    await page.waitForFunction(() => !document.querySelector('.tc-close'));
+    if (JSON.stringify(sent) !== JSON.stringify(['hdr-5', 'white', null])) fail('sent ' + JSON.stringify(sent));
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('the page scrolls sideways on a phone');
   } finally {
     await page.close();
