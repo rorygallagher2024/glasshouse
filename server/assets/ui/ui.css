@@ -2040,7 +2040,7 @@ html:has(.cfg-save.stick){scroll-padding-bottom:130px}
 .ha-step-d a{color:var(--w80)}
 .ha-step-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 .ha-step .cfg-grid,.ha-step .cfg-save{margin-top:6px}
-.ha-step-row a.pill{text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.ha-step-row a.pill,#ha-ready a.pill{text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .hint.ha-from{color:var(--w80)}
 @media (prefers-reduced-motion:reduce){.ha-step-num{transition:none}}
@@ -2056,6 +2056,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-yaml{margin:10px 0 0;padding:14px 16px;border:1px solid var(--w12);border-radius:var(--r-sm);background:rgba(var(--fg),.03);
   font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--w90);white-space:pre;overflow-x:auto;user-select:all}
 .ha-yaml[hidden]{display:none}
+#ha-ready .d{color:var(--w80)}
 /* The groups Home Assistant gets line up with the rows above and below them. */
 #cfg-ents{max-width:980px}
 .ha-adv{margin-top:26px;max-width:980px;border-top:1px solid var(--w10)}

@@ -64,6 +64,8 @@ For sunrise and sunset, Glasshouse uses the town of your [weather](home/clock.md
     * Aspect ratio, Just Scan, TruMotion and Video Range aren't part of a profile.
     * You can have 20. They stay on this TV and aren't in a [backup](server.md#backup).
 
+With [Home Assistant](../HOME-ASSISTANT.md) and a light sensor, the profile can [follow the light in the room](../ha/automations.md#ready-made).
+
 ??? example "Switch to Night when the lights go off with Home Assistant"
 
     This needs [Home Assistant over MQTT](../HOME-ASSISTANT.md).

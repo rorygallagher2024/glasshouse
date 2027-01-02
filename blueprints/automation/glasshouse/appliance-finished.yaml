@@ -1,0 +1,124 @@
+blueprint:
+  name: Say when an appliance has finished (Glasshouse)
+  description: >-
+    Shows a message on an LG TV running Glasshouse when a washing machine,
+    dryer or dishwasher on a smart plug has finished: its power went up, and has
+    now stayed low for a while.
+
+
+    Needs Glasshouse's MQTT connection to Home Assistant. Nothing is shown
+    while the TV is off. Restarting Home Assistant during a wash forgets it.
+  domain: automation
+  source_url: https://github.com/rorygallagher2024/glasshouse/blob/main/blueprints/automation/glasshouse/appliance-finished.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    power_sensor:
+      name: Appliance
+      description: The smart plug's power sensor, in watts.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: power
+    message:
+      name: Message
+      default: The washing machine has finished
+      selector:
+        text: {}
+    topic_prefix:
+      name: Topic prefix
+      description: The TV's MQTT topic prefix, as on Glasshouse's Home Assistant tab.
+      default: lgtv
+      selector:
+        text: {}
+    sound:
+      name: Sound
+      default: follow
+      selector:
+        select:
+          options:
+            - label: As Notification sound is set on the TV
+              value: follow
+            - label: Chime
+              value: chime
+            - label: Ping
+              value: ping
+            - label: None
+              value: none
+    idle_for:
+      name: Finished once its power has been low for
+      description: >-
+        Longer than the longest pause in its programme. A dishwasher can pause
+        for 10 minutes near the end, so give it 15.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: minutes
+          mode: box
+    more:
+      name: Power levels and more
+      icon: mdi:tune
+      collapsed: true
+      input:
+        running_above:
+          name: Running is above
+          default: 20
+          selector:
+            number:
+              min: 1
+              max: 3000
+              unit_of_measurement: W
+              mode: box
+        idle_below:
+          name: Finished is below
+          default: 5
+          selector:
+            number:
+              min: 0.5
+              max: 3000
+              step: 0.5
+              unit_of_measurement: W
+              mode: box
+        also:
+          name: Also do
+          description: Such as a notification on a phone.
+          default: []
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input power_sensor
+    above: !input running_above
+    for:
+      minutes: 1
+
+variables:
+  message: !input message
+  topic_prefix: !input topic_prefix
+  sound: !input sound
+
+actions:
+  - wait_for_trigger:
+      - trigger: numeric_state
+        entity_id: !input power_sensor
+        below: !input idle_below
+        for:
+          minutes: !input idle_for
+  - action: mqtt.publish
+    data:
+      topic: "{{ topic_prefix }}/command/notify/light"
+      payload: >-
+        {% set note = {'message': message} %}
+        {% if sound != 'follow' %}
+          {% set note = dict(note, sound=false if sound == 'none' else sound) %}
+        {% endif %}
+        {{ note | to_json }}
+  - choose: []
+    default: !input also
