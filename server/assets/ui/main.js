@@ -278,12 +278,10 @@ async function dismissRecommendedSetup() {
 /*
  * Rows in a two-column table go in pairs. Where a run of them ends on one of
  * its own, that one takes the whole width, so its rule meets the page's edge
- * rather than stopping half way. Which rows show differs between TVs, so this
+ * rather than stopping half way; its text and control stay in the first column. Which rows show differs between TVs, so this
  * is worked out on the page as they show and hide.
  */
-const PAIRED_TABLES = '#advpane .prot-table,#serverpane .prot-table,#inputspane .prot-table,#audiopane .prot-table,' +
-  '#ambientpane .prot-table,#privpane .prot-table,#appspane .prot-table:not(.catalog-grid),#picpane .prot-table,' +
-  '#homepane .home-custom-table,#iptvpane .prot-table,#hw-specs';
+const PAIRED_TABLES = '#panels .prot-table,#mqttpane .pv-table,#hw-specs';
 function pairRows() {
   document.querySelectorAll(PAIRED_TABLES).forEach(tbl => {
     let run = [];

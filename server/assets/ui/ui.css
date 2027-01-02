@@ -1861,18 +1861,18 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 #appspane .pv-d[open],#srv-adv .pv-d[open]{padding-bottom:16px;border-bottom:1px solid var(--w06)}
 /* Settings tables sit side by side in at most two responsive columns on wide
    screens so each switch sits beside its label, collapsing cleanly to one
-   column on narrow viewports. */
-#advpane .prot-table,#serverpane .prot-table,#inputspane .prot-table,#remotepane .prot-table,#audiopane .prot-table,#ambientpane .prot-table,#privpane .prot-table,#appspane .prot-table:not(.catalog-grid):not(.apps-surface),#homepane .prot-table:not(#home-rows .prot-table):not(#home-recents .prot-table):not(#home-ch-list),#iptvpane .prot-table,#hw-specs,.pv-adid-rows{
+   column on narrow viewports. Every tab's tables do, a new one's included;
+   lists of cards and tiles lay themselves out. */
+#panels .prot-table:where(:not(.catalog-grid,.apps-surface,#home-rows *,#home-recents *,#home-ch-list)),#mqttpane .pv-table,#hw-specs,.pv-adid-rows{
   display:grid;column-gap:clamp(30px,4vw,52px);
   grid-template-columns:repeat(auto-fill,minmax(min(100%,max(340px,calc((100% - clamp(30px,4vw,52px)) / 2))),1fr))}
 .row-alone,.home-weather-place,#ssh-row,#home-jellyfin-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface)>.sub,#home-launchers .prot-row,.comm-disc .prot-row{grid-column:1/-1}
-/* On the Audio tab a row left alone in two columns keeps its text and control
-   to the first column's width, so the control stays beside a short text; its
-   rule still crosses the page. Two columns start at 680px plus the gap. */
-#audiopane .prot-table{container-type:inline-size}
-@container (min-width:732px){#audiopane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
-/* The same on the Server tab, so a switch on its own, such as Pointer input,
-   stays beside its text. */
+/* A row left alone in two columns keeps its text and control to the first
+   column's width, so the control stays beside a short text; its rule still
+   crosses the page. Two columns start at 680px plus the gap: below that the
+   padding works out at nothing. */
+#panels .prot-table>.row-alone:has(>.prot-status),#mqttpane .pv-table>.row-alone,#panels #iptv-guide-tabs-fold>.prot-row{--col-gap:clamp(30px,4vw,52px);
+  padding-inline-end:min(max(0px,(100% - 680px - var(--col-gap)) * 999),calc((100% + var(--col-gap)) / 2))}
 #serverpane .prot-table{container-type:inline-size}
 #debug-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px}
 #debug-row .prot-main{display:contents}
@@ -1887,8 +1887,7 @@ button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 #debug-rules>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--w10)}
 #debug-explain{margin-bottom:0}
 #debug-retry{font-size:14px;color:var(--w90)}
-@container (min-width:732px){#serverpane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
-#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
+#appearancepane .prot-row,#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
 #advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title,#iptvpane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
 #advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc,#iptvpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
 #advpane .prot-status,#serverpane .prot-status,#inputspane .prot-status,#remotepane .prot-status,.home-custom-table .prot-status,#iptvpane .prot-status{padding-top:2px}
@@ -2068,8 +2067,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
   background:linear-gradient(90deg,var(--w06),transparent);border-radius:var(--r-lg);padding:12px 14px}
 .ha-bar-section,.ha-voice-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
 .ha-voice-section .pv-table{margin-top:12px;max-width:980px}
-.ha-voice-section .pv-row{align-items:center}
-.ha-voice-section .pill-sel{max-width:320px}
+.ha-voice-section .pill-sel{max-width:min(200px,45vw)}
 .ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
 @media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:auto minmax(0,1fr) minmax(96px,130px) auto}}
@@ -3483,8 +3481,6 @@ span.pic-tick{cursor:default}
 .pic-sec{margin-top:clamp(34px,4.5vw,48px)}
 #pic-groups>.pic-sec:first-child{margin-top:0}
 .pic-extra{margin:-18px 0 clamp(24px,3vw,34px)}
-#picpane .prot-table{display:grid;column-gap:clamp(30px,4vw,52px);
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,max(340px,calc((100% - clamp(30px,4vw,52px)) / 2))),1fr))}
 #picpane .prot-row{align-items:flex-start;padding:16px 0}
 #picpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
 #picpane .prot-status{padding-top:2px}
