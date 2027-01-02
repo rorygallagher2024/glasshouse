@@ -4149,6 +4149,20 @@ function nowPlaying() {
 }
 
 /*
+ * The radio station playing, for the line under the web dashboard's header, or
+ * null: { id, name, artist, title }, the last two where the station sends its
+ * track. Read with every /api/stats, so no guide is looked at. A station behind
+ * the PIN is not named, as on the TV & Radio tab.
+ */
+function radioPlaying() {
+  if (!playing || nowMs() >= shownUntil) return null;
+  var l = getLineup().byId[playing];
+  if (!l || !l.radio || l.locked || l.unplayable) return null;
+  var track = radioTrack && radioTrack.id === playing && nowMs() < radioTrack.until && radioTrack.title !== l.name ? radioTrack : null;
+  return { id: playing, name: l.name, artist: (track && track.artist) || '', title: (track && track.title) || '' };
+}
+
+/*
  * The lineup's playable channels for Home Assistant's media browser: the id to
  * play them by ('playlist:key'), the name, and the id of the logo.
  */
@@ -4892,6 +4906,7 @@ module.exports = {
   // Radio plays full screen and the screen saver may come over it.
   radioUnderSaver: function () { return nowMs() < radioUntil && radioSaverFn(); },
   nowPlaying: nowPlaying,
+  radioPlaying: radioPlaying,
   lastOnScreen: lastOnScreen,
   channelCard: channelCard,
   haChannels: haChannels,

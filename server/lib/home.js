@@ -3780,6 +3780,17 @@ function playChannel(pl, key, cb, opts) {
   return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
 }
 
+/*
+ * Stops the radio station playing, from the web dashboard. The player is told
+ * by a launch of the app it is in, which is in front already: the remote's own
+ * Stop key does nothing to a live channel.
+ */
+function stopRadio(id, cb) {
+  if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
+  if ([HOME_APP, LG_HOME, IPTV_APP].indexOf(foreground) === -1) return cb({ ok: true, playing: false });
+  launch(foreground, { glasshouse: 'stopRadio', id: id }, cb);
+}
+
 // Whether Glasshouse Home's own view is what opens in Home's place.
 function homeViewInUse() {
   return !!readConfig().enabled && !launcherChosenFn();
@@ -7416,6 +7427,7 @@ module.exports = {
   canOpenInternetTv: canOpenInternetTv,
   tvAwake: tvAwake,
   openInternetTv: openInternetTv,
+  stopRadio: stopRadio,
   init: init,
   start: start,
   stop: stop,

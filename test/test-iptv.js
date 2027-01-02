@@ -2254,7 +2254,9 @@ step('radio stations a playlist marks are flagged in the lineup, and a group of 
               iptv.init({ nowMs: function () { return clock; } });
               iptv.lease(true, true, true, true, station.id);
               assert.strictEqual(iptv.nowPlaying().track, undefined);
+              assert.deepEqual(iptv.radioPlaying(), { id: station.id, name: 'Mixed FM', artist: '', title: '' });
               iptv.radioMeta(pl, station.key, function (meta) {
+                assert.deepEqual(iptv.radioPlaying(), { id: station.id, name: 'Mixed FM', artist: 'Duo', title: 'Night' });
                 assert.strictEqual(meta.title, 'Night');
                 for (var read = 0; read < 10; read++) {
                   assert.deepEqual(iptv.nowPlaying().track, { artist: 'Duo', title: 'Night' });
@@ -2273,6 +2275,7 @@ step('radio stations a playlist marks are flagged in the lineup, and a group of 
                   assert.strictEqual(iptv.nowPlaying().track.title, 'Night');
                   iptv.lease(true, true, true, false, byName['Harbour TV'].id);
                   assert.strictEqual(iptv.nowPlaying().track, undefined);
+                  assert.strictEqual(iptv.radioPlaying(), null, 'a TV channel is not a station');
                   iptv.lease(true, true, true, true, station.id);
                   assert.strictEqual(iptv.nowPlaying().track, undefined, 'switching back waits for a fresh title');
                   iptv.lease(false, false);

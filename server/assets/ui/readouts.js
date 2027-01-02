@@ -457,6 +457,7 @@ async function tick() {
     if (nothingSeen) q('source').textContent = deviceName || '—';
     srcEl.classList.toggle('last', asleep && !nothingSeen);
     srcEl.classList.toggle('blank', nothingSeen);
+    if (typeof renderRadioLine === 'function') renderRadioLine(asleep ? null : d.radio || null);
     const sleepEl = q('hdr-sleep');
     if (sleepEl) {
       const sl = d.sleepTimer && d.sleepTimer !== 'off' ? d.sleepTimer : '';

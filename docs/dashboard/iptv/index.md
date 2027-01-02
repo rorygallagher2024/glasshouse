@@ -56,7 +56,7 @@ The channel playing on the TV stays at the top of **Watch** while you search or 
 
 Search by name or programme, or narrow the results to **On Home**, a list or a group. Watch and Radio remember separate searches. The current station stays visible above the results while you browse.
 
-When the TV receives a song title and artist, **Radio** shows them above the station list. The dashboard reads the TV’s copy without connecting to the station. With **Black screen** selected, the player stops checking for titles.
+When the TV receives a song title and artist, **Radio** shows them above the station list. The dashboard reads the TV’s copy without connecting to the station. With **Black screen** selected, the player stops checking for titles. Every other tab shows the station and song in a line at the top, with **Stop**.
 
 ![Radio showing the song, artist and programme playing on Stereo FM above the station list](../../screenshots/iptv-radio.jpg)
 

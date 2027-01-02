@@ -423,6 +423,8 @@ paired WOWCAST soundbar when restoring its preference. `test-lgsettings.js`
 also checks that `collect` reads stores in parallel and skips
 `getSystemSettingDesc` when none of a store's returned rows need descriptions.
 
+`visitRadioLine` in `check-dashboards.js` checks the line with the station playing under the web dashboard's header: on every tab but Radio's, fitting a phone, and staying when its Stop is refused. `visitRadioStop` checks the TV's side: Stop closes the station it was pressed for, no other channel, and leaves the Glasshouse IPTV app on its guide.
+
 `visitLabelGaps` in `check-dashboards.js` opens every tab and view of the web dashboard on a wide page and checks that each control is within 700px of the start of its row.
 
 `test-testcards.js` checks the picture test cards: the app installed once and opened once, changing card without opening it again, the HDR cards left out on a TV without HDR, what was on screen coming back on closing, a page that has gone being noticed, standby and a failed install being refused, and every card having its video and its entry in `deploy.sh`. In the browser checks, `visitTestCard` presses the remote's keys on the TV page and `visitPictureCards` goes through the cards on the web dashboard.
