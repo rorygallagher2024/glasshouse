@@ -462,8 +462,10 @@ async function tick() {
       const sl = d.sleepTimer && d.sleepTimer !== 'off' ? d.sleepTimer : '';
       sleepEl.hidden = asleep || !sl;
       if (sl) {
-        sleepEl.title = t('header.sleep', 'Sleep timer {n} min', { n: sl });
-        sleepEl.querySelector('span').textContent = t('ctl.sleep.minutes', '{n} min', { n: sl });
+        // The minutes left, on a TV that says; as set on one that does not.
+        const n = d.sleepLeft ? Math.ceil(d.sleepLeft / 60) : sl;
+        sleepEl.title = t('header.sleep', 'Sleep timer {n} min', { n });
+        sleepEl.querySelector('span').textContent = t('ctl.sleep.minutes', '{n} min', { n });
       }
     }
     const pic = d.picture || {};
@@ -557,7 +559,7 @@ async function tick() {
       if (q('adv-devices')) q('adv-devices').hidden = d.deviceDetection === undefined && d.deviceScans === undefined && !advLgsDevices;
       if (typeof syncAdvSubTabs === 'function') syncAdvSubTabs();
       if (q('tl-cur')) {
-        q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
+        showSleepTimer(st, st === d.sleepTimer ? d.sleepLeft : 0);
         if (activeTab === 'settingspanel' && settingsBarChoice) refreshSettingsPreviewTime();
       }
 

@@ -807,6 +807,7 @@
   "ctl.screenPower": {"text": "Scherm en voeding", "from": "Screen and power"},
   "ctl.settings": {"text": "Instellingen", "from": "Settings"},
   "ctl.signalInfo": {"text": "LG-signaalinformatie", "from": "LG signal info"},
+  "ctl.sleep.at": {"from": "Off at {time}", "text": "Uit om {time}"},
   "ctl.sleep": {"text": "Slaaptimer", "from": "Sleep timer"},
   "ctl.sleep.10": {"text": "10 min", "from": "10 min"},
   "ctl.sleep.120": {"text": "120 min", "from": "120 min"},

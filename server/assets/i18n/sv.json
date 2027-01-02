@@ -634,6 +634,7 @@
  "ctl.screenOn": {"from": "Screen on", "text": "Skärm på"},
  "ctl.screenPower": {"text": "Skärm och ström", "from": "Screen and power"},
  "ctl.settings": {"from": "Settings", "text": "Inställningar"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Stängs av {time}"},
  "ctl.sleep": {"from": "Sleep timer", "text": "Insomningstimer"},
  "ctl.sleep.10": {"from": "10 min", "text": "10 min"},
  "ctl.sleep.120": {"from": "120 min", "text": "120 min"},

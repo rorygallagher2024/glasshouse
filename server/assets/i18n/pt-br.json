@@ -612,6 +612,7 @@
  "ctl.screenOn": {"text": "Ligar a tela", "from": "Screen on"},
  "ctl.screenPower": {"text": "Tela e energia", "from": "Screen and power"},
  "ctl.settings": {"text": "Config.", "from": "Settings"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Desliga às {time}"},
  "ctl.sleep": {"text": "Temporizador para dormir", "from": "Sleep timer"},
  "ctl.sleep.10": {"text": "10 min", "from": "10 min"},
  "ctl.sleep.120": {"text": "120 min", "from": "120 min"},

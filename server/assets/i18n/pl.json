@@ -531,6 +531,7 @@
  "ctl.screenOn": {"text": "Włącz ekran", "from": "Screen on"},
  "ctl.screenPower": {"text": "Ekran i zasilanie", "from": "Screen and power"},
  "ctl.settings": {"text": "Ustawienia", "from": "Settings"},
+ "ctl.sleep.at": {"from": "Off at {time}", "text": "Wyłączy się o {time}"},
  "ctl.sleep": {"text": "Wyłącznik czasowy", "from": "Sleep timer"},
  "ctl.sleep.10": {"text": "10 min", "from": "10 min"},
  "ctl.sleep.120": {"text": "120 min", "from": "120 min"},

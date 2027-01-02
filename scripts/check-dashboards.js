@@ -10826,6 +10826,43 @@ async function visitInputsAndRemote(browser, base, problems) {
   }
 }
 
+// The sleep timer's line says when the TV switches off, steadily, and the header the minutes left. A TV that reports no
+// time left shows what was set.
+async function visitSleepTime(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('Sleep timer: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let set = '30', left = 23 * 60 + 10;
+  await page.route('**/api/stats*', async route => {
+    try {
+      const d = await (await route.fetch()).json();
+      await route.fulfill({ json: Object.assign(d, { sleepTimer: set, sleepLeft: left, clockHour12: false }) });
+    } catch (e) { /* closed */ }
+  });
+  const line = () => page.locator('#tl-cur').textContent();
+  const until = text => page.waitForFunction(text => q('tl-cur').textContent === text, text, { timeout: 8000 })
+    .catch(async () => fail('its line should say ' + text + ', not ' + await line()));
+  const at = seconds => page.evaluate(s => 'Off at ' + new Date(Date.now() + s * 1000).toTimeString().slice(0, 5), seconds);
+  try {
+    await page.goto(base + '/?tab=control');
+    await page.waitForFunction(() => /^Off at/.test(q('tl-cur').textContent));
+    const first = await line();
+    if (first !== await at(left) && first !== await at(left - 60)) fail('the time is wrong: ' + first);
+    const mins = await page.locator('#hdr-sleep span').textContent();
+    if (mins !== '24 min') fail('the header says ' + mins);
+    left += 14;   // A reading some seconds old: the same timer.
+    await page.evaluate(() => tick());
+    if (await line() !== first) fail('the time moved with an old reading, from ' + first + ' to ' + await line());
+    set = '120'; left = 7198;
+    await page.evaluate(() => tick());
+    if (await line() === first) fail('a timer set again keeps the old time');
+    left = null;
+    await until('120 min');
+    set = 'off';
+    await until('Off');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 /*
  * The keyboard's F-keys: a folded section at the end of Remote keys, open when
  * one is set and shut when none is, counting its own changes while Remote keys
@@ -12517,7 +12554,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitSleepTime, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitTestCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
