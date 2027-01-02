@@ -350,6 +350,10 @@ This prototype extends API level 4 locally. Released versions reject the new
 This reads `<Level><value>20.5</value></Level>` and
 `<Muted><value>off</value></Muted>`. The offset converts the reported level
 to 0 through 100 in half steps. Mute accepts on, off, 1 or 0.
+For `MasterVolume` with offset 80, `--` means the lowest level (0) only when
+`Power` is `ON`. Some receivers retain the last level in standby. When this
+profile reports power and owns the keys, Glasshouse checks it before a
+volume step and every five seconds while idle. Standby releases the keys.
 
 Declare a text field named `receiverAddress` and a toggle named `receiverEnabled`.
 The owner must save both. Defaults never opt anyone in. Only one enabled profile

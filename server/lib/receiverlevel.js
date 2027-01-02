@@ -48,9 +48,14 @@ function parse(p, xml) {
     return parts.length === 2 ? parts[0].trim() : null;
   }
   var raw = field(p.volume), mute = field(p.mute);
+  // MasterVolume retains the last level in standby, even the -- minimum.
+  var master = p.volume === 'MasterVolume' && p.offset === 80;
+  var power = master && field('Power');
+  if (master && xml.indexOf('<Power>') !== -1 && power !== 'ON') return { standby: true };
+  if (raw === '--' && power === 'ON') raw = '-80';
   if (!/^-?\d+(\.\d+)?$/.test(raw) || !/^(on|off|0|1)$/i.test(mute)) return null;
   var n = Number(raw) + p.offset;
-  return n >= 0 && n <= 100 && n * 2 % 1 === 0 ? { level: n, muted: /^(on|1)$/i.test(mute) } : null;
+  return n >= 0 && n <= 100 && n * 2 % 1 === 0 ? { level: n, muted: /^(on|1)$/i.test(mute), powered: power === 'ON' } : null;
 }
 
 function request(target, command, cb) {
@@ -74,7 +79,10 @@ function request(target, command, cb) {
     done = true;
     clearTimeout(timeout);
     if (!result) req.abort();
-    if (!cancelled) cb(result);
+    if (!cancelled) {
+      if (result && result.standby) cb(null, true);
+      else cb(result);
+    }
   }
   return function () { finish(null, true); };
 }
@@ -85,6 +93,7 @@ function stop() {
   if (!s) return;
   if (s.keys) s.keys.stop();
   clearTimeout(s.timer);
+  clearTimeout(s.idle);
   if (s.progress) s.progress();
   if (s.cancel) s.cancel();
   s.sub.stop();
@@ -94,14 +103,22 @@ function start(opts) {
   stop();
   if (!available()) return;
   var target = profile;
-  var s = session = { target: target, seen: false, sub: null, timer: null, cancel: null, progress: null, keys: null, writing: false, press: press, checkMute: checkMute };
+  var s = session = { target: target, seen: false, sub: null, timer: null, idle: null, cancel: null, progress: null, keys: null, writing: false, press: press, checkMute: checkMute };
   var previous = null, pending = false, again = false, last = null, known = false, missed = 0;
   var lastPress = 0, sampled = 0, confirm = false;
   function cancelProgress() {
     if (s.progress) s.progress();
     s.progress = null;
   }
+  // An AVR can turn off without an ARC change. Check only while it owns the keys.
+  function watchPower(result) {
+    clearTimeout(s.idle);
+    if (result.powered && controllable() && !s.timer) {
+      s.idle = setTimeout(function () { query(false, true); }, 5000);
+    }
+  }
   function lost(readMiss) {
+    clearTimeout(s.idle);
     cancelProgress();
     last = null;
     if (s.keys) s.keys.stop();
@@ -115,7 +132,7 @@ function start(opts) {
       if (session !== s || !controllable()) return done(false);
       s.cancel = request(target, target.control[name], complete);
     }
-    if (dir) {
+    function step() {
       var name = dir > 0 ? 'volumeUp' : 'volumeDown';
       if (!pairedStep) return write(name, done);
       // Keep both native steps in one key press. A failed write may have taken effect.
@@ -124,9 +141,12 @@ function start(opts) {
         write(name, done);
       });
     }
-    // Mute may have changed on the receiver itself since the last key.
+    if (dir && !(last && last.powered)) return step();
+    // A press can beat the idle check. Read power before sending the step.
+    // Mute may also have changed on the receiver itself since the last key.
     s.cancel = request(target, null, function (state) {
-      if (!state) return done(false);
+      if (!state || (last && last.powered && !state.powered)) return done(false);
+      if (dir) return step();
       write(state.muted ? 'muteOff' : 'muteOn', done);
     });
   }
@@ -150,6 +170,7 @@ function start(opts) {
     if (session !== s || !s.keys) return;
     if (!controllable()) return lost();
     s.seen = true;
+    clearTimeout(s.idle);
     clearTimeout(s.timer);
     s.timer = null;
     if (pending) {
@@ -167,6 +188,7 @@ function start(opts) {
     if (repeating && s.keys) showProgress(now);
   }
   function schedule(ms, settling) {
+    clearTimeout(s.idle);
     s.timer = setTimeout(function () { s.timer = null; query(settling); }, ms);
   }
   // Unmuting on the receiver itself sends no TV key. A key can interrupt this read too.
@@ -183,13 +205,18 @@ function start(opts) {
     cancelProgress();
     pending = true;
     var quiet = !!background || !s.seen;
-    s.cancel = request(target, null, function (result) {
+    s.cancel = request(target, null, function (result, standby) {
       if (session !== s) return;
       pending = false;
+      if (standby) return lost();
       if (again) { again = false; schedule(150, false); }
-      if (!result || !available()) return lost(true);
+      if (!result || !available()) {
+        if (!result && last && last.powered && !s.timer) schedule(3000, false);
+        return lost(true);
+      }
       known = true;
       missed = 0;
+      watchPower(result);
       if (!s.keys && controllable()) {
         s.keys = networkVolume.relativeKeys(send, function () {
           s.writing = false;
@@ -201,7 +228,10 @@ function start(opts) {
       // A fast hold can still be half a step behind at 260 ms. Check once
       // after the burst, without extending the bar for an identical result.
       var same = last && result.level === last.level && result.muted === last.muted;
-      if (settling && same && confirm) { confirm = false; return; }
+      if ((settling && same && confirm) || (background && same && result.powered && s.keys)) {
+        confirm = false;
+        return;
+      }
       if (!quiet && !settling && !s.timer && (same || confirm)) {
         schedule(confirm ? 400 : 260, true);
         if (same || partial(result)) return;
