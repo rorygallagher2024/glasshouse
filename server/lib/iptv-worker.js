@@ -585,7 +585,7 @@ function radioBrowserPlaylist(src, cb) {
         if (m && only[m[1]] && !known[m[1]]) { known[m[1]] = true; ids.push(m[2]); }
       });
     }
-    for (var i = 0; i < ids.length; i += KEEP_IDS) out.push({ url: host[1] + 'byuuid?uuids=' + ids.slice(i, i + KEEP_IDS).join(',') });
+    for (var i = 0; i < ids.length; i += KEEP_IDS) out.push({ url: host[1] + 'byuuid?uuids=' + ids.slice(i, i + KEEP_IDS).join(','), optional: false });
     lost.filter(function (k) { return !known[k.key] && k.name; }).slice(0, KEEP_NAMES).forEach(function (k) {
       out.push({ url: host[1] + 'search?name=' + encodeURIComponent(k.name) + (host[2] ? '&countrycode=' + host[2].toUpperCase() : '') +
         '&limit=100&order=clickcount&reverse=true', optional: true });
