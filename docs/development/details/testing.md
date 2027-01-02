@@ -670,6 +670,10 @@ that a paired soundbar stays ahead of both.
 
 `test-settingsbar.js` also covers the Bluetooth page: offered under Sound output only while that is Bluetooth, nothing asked of the Bluetooth service until it opens, and an unreadable list. The browser check follows a device that connects, one that is switched off, and one found by a scan and paired. Another chooses Bluetooth with no device connected, where the panel keeps the choice and offers the page. `test-settingsbar.js` and `test-sound-output.js` check that the TV is then not asked to change, and `test-btaudio.js` how a connected device is told.
 
+`test-receivercontrol.js` checks immediate feedback, replaced repeats and
+settled corrections. `test-levelbar.js` checks that a pending reversal survives
+a slow write and clears on mute, output loss or a quiet update.
+
 `test-tvvolume.js` checks volume and mute changes, repeated reports at 0 and 100 with and without a button name, and switching away from the TV speakers. `test-volumeoverlay.js` checks that LG's bar is hidden only once the window opens and returns if opening it fails or the output changes. Waking the TV must not replay the old level. Late replies from ARC must leave the TV speakers' display alone. `test-overlay-style.js` checks the setting and its change callback, and that a look and the TV speakers are saved together. `test-remotekeys-ui.js` checks what the Volume display list shows and saves, with and without a sound system.
 
 On webOS 11, `test-routes.js` checks that `POST /api/remotekeys` passes `tvVolumeBar` to its setter only with controls enabled and reports a rejected value. `test-backup-parts.js` checks that the setting is saved and restored both on and off without a sound system, and skipped where unavailable or invalid. `test-volumeoverlay.js` checks that the TV speakers' levels carry the current Appearance colour to an open window. `visitVolumeDial` checks all three colours on the pill and both dial positions, including a return to Graphite at the same level.

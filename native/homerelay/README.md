@@ -43,7 +43,8 @@ repeat is printed as `VOL 1` or `VOL -1`.
 
 For an enabled receiver profile, `homerelay volume mute` also prints `VOL mute`
 once per press. It drops mute repeats and the release. After the first volume
-repeat it passes at most one repeat every 160 ms, so a receiver can apply the
+repeat it passes at most one repeat in the same direction every 160 ms.
+A change of direction passes immediately. This gives the receiver time to apply the
 commands without a backlog after release. A new press goes through immediately.
 In ordinary volume mode
 Mute still goes to LG.

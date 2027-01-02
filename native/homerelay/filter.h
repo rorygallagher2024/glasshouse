@@ -32,6 +32,7 @@ struct filter {
   int passing;        /* the Home now down went on to LG */
   unsigned char hold[KEY_CODES / 8];  /* the other buttons to hold back */
   unsigned char held[KEY_CODES / 8];  /* those now down that were held back */
+  int repeat_key;
   uint64_t next_repeat; /* earliest receiver volume repeat, in ms */
   int mute;           /* take Mute only for a receiver that can set it */
   int volume;         /* 1 to take the volume keys and leave Home alone (webOS 11) */

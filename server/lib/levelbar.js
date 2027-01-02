@@ -66,7 +66,8 @@ var styleCache = { value: 'lg', at: 0 };
 /** @type {{level: number, at: number, muted?: boolean} | null} */
 var speakerNext = null;      // the level waiting to be written, null: none
 var speakerQuiet = false;    // that level is for the next key, not to be drawn now
-var speakerWriting = false;
+var speakerWriting = null;
+var speakerTurn = null; // at most one pending change of direction
 
 /*
  * opts.luna: the function that calls a luna service, opts.subscription:
@@ -178,7 +179,7 @@ function watch() {
  * An external speaker's level (a receiver or soundbar on ARC whose level the
  * TV does not follow), from lib/speakerbar.js, for the filter to draw on the
  * compositor's bar; -1 clears it, so the filter leaves LG's volume bar alone.
- * One luna-send runs at a time and only the latest level waits behind it, so
+ * One luna-send runs at a time. Keep the latest level and one turning point so
  * a held key's levels cannot queue up. muted: true draws it as muted. cb({ ok }).
  */
 // quiet: kept for the next key, and not drawn now.
@@ -190,6 +191,15 @@ function setSpeakerVolume(value, cb, muted, quiet) {
   /** @type {{level: number, at: number, muted?: boolean}} */
   var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
   if (muted === true && n >= 0) next.muted = true;
+  // A quick Down, Down, Up can otherwise write 11, 11 and never show 10.
+  var from = speakerTurn || speakerWriting;
+  if (quiet || next.muted || next.level < 0) {
+    speakerTurn = null;
+  } else if (from && (speakerTurn || from.at) && !from.muted && from.level >= 0 &&
+             speakerNext && !speakerQuiet && !speakerNext.muted && speakerNext.level >= 0 &&
+             (speakerNext.level - from.level) * (next.level - speakerNext.level) < 0) {
+    speakerTurn = speakerNext;
+  }
   speakerQuiet = quiet === true;
   speakerNext = next;
   if (!speakerWriting) writeSpeaker();
@@ -197,13 +207,14 @@ function setSpeakerVolume(value, cb, muted, quiet) {
 }
 
 function writeSpeaker() {
-  if (speakerNext === null) { speakerWriting = false; return; }
+  if (speakerNext === null) { speakerWriting = null; return; }
   var configs = {};
   // Time 0 is long ago, so the filter keeps the level without drawing it.
-  speakerNext.at = speakerQuiet ? 0 : Date.now();
-  configs[SPEAKER_KEY] = speakerNext;
-  speakerNext = null;
-  speakerWriting = true;
+  speakerWriting = speakerTurn || speakerNext;
+  speakerWriting.at = speakerQuiet ? 0 : Date.now();
+  configs[SPEAKER_KEY] = speakerWriting;
+  if (speakerTurn) speakerTurn = null;
+  else speakerNext = null;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
     if (!r || !r.returnValue) console.error('levelbar: could not write ' + SPEAKER_KEY);
     writeSpeaker();
