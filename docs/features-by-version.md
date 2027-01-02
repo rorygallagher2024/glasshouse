@@ -61,7 +61,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [The TV's own channels in the guide](dashboard/iptv/index.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
 
 * **IPTV on webOS 2:** most channels and stations play. A radio station that isn't an HLS stream may not, where its server refuses the TV's old encryption.
-* **The TV's own channels** are the ones it has tuned from an aerial, cable or satellite dish. They aren't offered on webOS 2 or 11, where reading the TV's channel list hasn't been tried. Channels from a playlist, Xtream or HDHomeRun can still be added there.
+* **The TV's own channels** are the ones it has tuned from an aerial, cable or satellite dish. They aren't offered on webOS 2, where reading the TV's channel list hasn't been tried. Channels from a playlist, Xtream or HDHomeRun can still be added there.
 
 ## Picture and screen
 
