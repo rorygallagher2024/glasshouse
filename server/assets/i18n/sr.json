@@ -12579,6 +12579,8 @@
     "text": "Kašnjenje automatskog ažuriranja prihvata ceo broj dana od 0 do {max}",
     "from": "Automatic update delay takes a whole number of days from 0 to {max}"
   },
+  "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} se instalira sama od {date}, dok je TV isključen ili odmah posle uključivanja."},
+  "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} se instalira sama kada TV sledeći put bude isključen, ili odmah posle sledećeg uključivanja."},
   "server.available": {
     "text": "Objavljena je v{version}. Instaliranjem se zamenjuje server i ponovo se pokreće.",
     "from": "v{version} is out. Installing it replaces the server and restarts it."

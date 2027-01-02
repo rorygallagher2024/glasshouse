@@ -4231,6 +4231,8 @@
  "server.advanced": {"text": "Erweitert", "from": "Advanced"},
  "server.arrived.rolledBack": {"text": "Version {version} wiederhergestellt.", "from": "Rolled back to v{version}."},
  "server.arrived.updated": {"text": "Auf v{version} aktualisiert.", "from": "Updated to v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} installiert sich ab {date} von selbst, während der Fernseher aus ist oder kurz nach dem Einschalten."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} installiert sich von selbst, wenn der Fernseher das nächste Mal aus ist, oder kurz nach dem nächsten Einschalten."},
  "server.available": {"text": "v{version} ist da. Die Installation ersetzt den Server und startet ihn neu.", "from": "v{version} is out. Installing it replaces the server and restarts it."},
  "server.backup.acrLeftOff": {"text": "Die Inhaltserkennung fürs Live-Programm bleibt ausgeschaltet: Mit dem Einschalten stimmt man LGs Bedingungen zu, deshalb macht ein Backup das nie.", "from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does."},
  "server.backup.appsManual": {"text": "Nicht im Katalog des Homebrew Channel, von Hand zu installieren: {names}.", "from": "Not in the Homebrew Channel catalog, to install by hand: {names}."},

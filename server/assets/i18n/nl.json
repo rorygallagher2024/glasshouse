@@ -3283,6 +3283,8 @@
  "server.autoInstall.delay.oneDay": {"from": "1 day", "text": "1 dag"},
  "server.autoInstall.delay.days": {"from": "{n} days", "text": "{n} dagen"},
  "srv.autoUpdate.badDelay": {"from": "Automatic update delay takes a whole number of days from 0 to {max}", "text": "De vertraging voor automatische updates is een geheel aantal dagen van 0 tot {max}"},
+  "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} installeert zichzelf vanaf {date}, terwijl de tv uit is of vlak na het aanzetten."},
+  "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} installeert zichzelf de volgende keer dat de tv uit is, of vlak nadat hij weer is aangezet."},
   "server.available": {"text": "v{version} is beschikbaar. Bij installatie wordt de server vervangen en opnieuw gestart.", "from": "v{version} is out. Installing it replaces the server and restarts it."},
   "server.backup.acrLeftOff": {"text": "Live-inhoudsherkenning blijft uitgeschakeld: inschakelen betekent akkoord gaan met de voorwaarden van LG, dus een back-up doet dat nooit.", "from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does."},
   "server.backup.appsManual": {"text": "Niet in de Homebrew Channel-catalogus; handmatig installeren: {names}.", "from": "Not in the Homebrew Channel catalog, to install by hand: {names}."},

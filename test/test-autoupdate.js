@@ -12,6 +12,7 @@ var auto = require('../server/lib/autoupdate');
 var updater = require('../server/lib/updater');
 
 var DAY = 24 * 3600 * 1000;
+var waiting = [];
 var config, release, installed, toasts, saved, busy, offline, clock, result, onFresh, expectedAge;
 
 function setup(update, over) {
@@ -37,7 +38,8 @@ function setup(update, over) {
         assert.strictEqual(age, expectedAge);
         assert.strictEqual(now, clock);
         return offline ? null : release;
-      }
+      },
+      newerReleases: function () { return waiting; }
     },
     writeSettings: function (patch, cb) { saved.push(patch); cb(null); },
     install: function (version, cb) { installed.push(version); cb(result); },
@@ -68,6 +70,26 @@ function next() {
   if (!s) return console.log('ALL test-autoupdate.js assertions passed!');
   s.fn(function () { console.log('  \u2713 ' + s.name); next(); });
 }
+
+step('the dashboard is told what installs next, and from when', function (done) {
+  setup();
+  assert.deepEqual(auto.next(), { version: '0.204.0', at: 0 }, 'its wait is over');
+  release = null;
+  assert.strictEqual(auto.next(), null, 'nothing is out');
+  clock = 10 * DAY;
+  waiting = [{ version: '0.206.0', published: 9 * DAY }, { version: '0.205.0', published: 8 * DAY }, { version: '0.204.1', published: 0 }];
+  assert.deepEqual(auto.next(), { version: '0.205.0', at: 11 * DAY }, 'the first whose wait ends, and none without a date');
+  config.update.autoTried = { version: '0.205.0', tries: 3 };
+  assert.deepEqual(auto.next(), { version: '0.206.0', at: 12 * DAY }, 'not one given up on');
+  setup({ autoDelayDays: 7 });
+  release = null;
+  clock = 10 * DAY;
+  assert.deepEqual(auto.next(), { version: '0.205.0', at: 15 * DAY }, 'by the wait that was chosen');
+  config.update.auto = false;
+  assert.strictEqual(auto.next(), null, 'switched off');
+  waiting = [];
+  done();
+});
 
 step('installed while the TV is off, with no toast', function (done) {
   setup();

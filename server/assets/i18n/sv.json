@@ -2444,6 +2444,8 @@
  "server.allReleases": {"from": "All releases", "text": "Alla versioner"},
  "server.arrived.rolledBack": {"from": "Rolled back to v{version}.", "text": "Återställd till v{version}."},
  "server.arrived.updated": {"from": "Updated to v{version}.", "text": "Uppdaterad till v{version}."},
+ "server.auto.from": {"from": "v{version} installs by itself from {date}, while the TV is off or just after it is switched on.", "text": "v{version} installeras av sig själv från {date}, medan TV:n är av eller strax efter att den slagits på."},
+ "server.auto.next": {"from": "v{version} installs by itself the next time the TV is off, or just after it is next switched on.", "text": "v{version} installeras av sig själv nästa gång TV:n är av, eller strax efter att den slagits på igen."},
  "server.available": {"from": "v{version} is out. Installing it replaces the server and restarts it.", "text": "v{version} har kommit. Att installera den ersätter servern och startar om den."},
  "server.backup.acrLeftOff": {"from": "Live content recognition is left off: switching it on agrees to LG’s terms, so a backup never does.", "text": "Live-innehållsigenkänning lämnas avstängd: att slå på den godkänner LG:s villkor, så en säkerhetskopia gör det aldrig."},
  "server.backup.appsManual": {"from": "Not in the Homebrew Channel catalog, to install by hand: {names}.", "text": "Finns inte i Homebrew Channels katalog, installeras för hand: {names}."},
