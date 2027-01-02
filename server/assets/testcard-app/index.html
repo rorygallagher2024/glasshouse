@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glasshouse</title>
+<style>html,body{margin:0;background:#000}</style>
+</head>
+<body>
+<script>
+/*
+ * The test card app (lib/testcards.js): opens the page the server serves,
+ * assets/testcard.html. Closes where the server does not answer. Strict ES5:
+ * the TV's own browser runs it.
+ */
+(function () {
+  // Filled in with the dashboard's port when the app is installed.
+  var PORT = 8080;                // tvweb:port
+  var BASE = 'http://localhost:' + PORT;
+  var x = new XMLHttpRequest();
+  x.open('GET', BASE + '/api/testcard?t=' + Date.now(), true);
+  x.timeout = 4000;
+  x.onload = function () { location.replace(BASE + '/assets/testcard.html?t=' + Date.now()); };
+  x.onerror = x.ontimeout = function () { window.close(); };
+  x.send();
+})();
+</script>
+</body>
+</html>

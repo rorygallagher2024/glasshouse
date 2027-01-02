@@ -2993,6 +2993,94 @@ async function visitAskCard(browser, base, problems) {
   }));
 }
 
+// A picture test card on the TV (testcard.html): its words, and the remote's keys.
+async function visitTestCard(browser, base, problems) {
+  const fail = what => problems.push('Test card: ' + what);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.addInitScript(() => { window.close = () => { window.__closed = true; }; });
+  let card = 'black', left = false;
+  const sent = [];
+  await page.route('**/api/testcard*', route => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      sent.push(body.show);
+      card = body.show;
+      return route.fulfill({ json: { ok: true } });
+    }
+    route.fulfill({ json: card === null ? { card: null } : { card, hdr: left, title: 'Black level', desc: 'Bars on 16', bars: [17, 18, 19, 20, 22, 24, 27, 31], next: 'white', previous: 'hdr-100',
+      keys: [{ key: 'card', label: 'Change card' }, { key: 'back', label: 'Close' }] } });
+  });
+  const press = keyCode => page.evaluate(k => document.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { keyCode: k })), keyCode);
+  const quiet = () => page.evaluate(() => document.body.classList.contains('quiet'));
+  try {
+    await page.goto(base + '/assets/testcard.html');
+    await page.waitForFunction(() => document.querySelectorAll('#nums span').length === 8);
+    if (await page.locator('#nums span').first().textContent() !== '17') fail('the bars are not named by level');
+    if (!await page.evaluate(() => document.getElementById('words').getBoundingClientRect().bottom <= 1080)) fail('the words run off the screen');
+    await press(13);
+    if (!await quiet()) fail('OK does not hide the text');
+    await press(13);
+    if (await quiet()) fail('OK does not bring the text back');
+    await page.waitForFunction(() => document.body.classList.contains('quiet'), null, { timeout: 9000 });
+    await press(39);
+    await page.waitForFunction(() => /white/.test(document.getElementById('v').src));
+    if (await quiet()) fail('a new card does not name itself');
+    await press(461);
+    await page.waitForFunction(() => window.__closed);
+    if (JSON.stringify(sent) !== JSON.stringify(['white', null])) fail('sent ' + JSON.stringify(sent));
+    // Left alone: an HDR card closes after five minutes, and any other stays then.
+    for (const hdr of [false, true]) {
+      card = 'black';
+      left = hdr;
+      sent.length = 0;
+      await page.goto(base + '/assets/testcard.html');
+      await page.waitForFunction(() => document.querySelectorAll('#nums span').length === 8);
+      await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 5.1 * 60 * 1000; });
+      if (hdr) await page.waitForFunction(() => window.__closed, null, { timeout: 5000 }).catch(() => fail('an HDR card left alone stays open'));
+      else await page.waitForTimeout(1500);
+      if (sent.length !== (hdr ? 1 : 0)) fail((hdr ? 'HDR' : 'SDR') + ' card left alone sent ' + JSON.stringify(sent));
+    }
+  } finally {
+    await page.close();
+  }
+}
+
+// Test cards on the Picture tab's Advanced view: what it sends, the card on the TV marked, and a refusal shown there.
+async function visitPictureCards(browser, base, problems) {
+  const fail = what => problems.push('Picture test cards: ' + what);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', e => fail(e.message));
+  const sent = [];
+  let showing = null;
+  await page.route(u => u.pathname === '/api/picture', route => route.fulfill({ json: { ok: true, available: true, writable: true, dimension: { input: 'default', dynamicRange: 'sdr' },
+    rows: [{ id: 'brightness', section: 'picture', group: 'brightness', type: 'number', title: 'Black level', desc: '', value: 50, min: 0, max: 100 }], saved: { pictures: [], undo: null },
+    testCards: { showing, cards: ['black', 'white', 'hdr-5'].map(id => ({ id, title: 'Card ' + id, desc: 'Bars', hdr: id === 'hdr-5' })) } } }));
+  await page.route('**/api/control', route => {
+    const body = route.request().postDataJSON();
+    sent.push(body.value);
+    if (body.value === 'white') return route.fulfill({ json: { ok: false, error: 'Turn the TV on first.' } });
+    showing = body.value;
+    route.fulfill({ json: { ok: true } });
+  });
+  try {
+    await page.goto(base + '/?tab=picture');
+    // This TV has neither white balance nor colour management, and Advanced is there for the cards alone.
+    await page.click('#pic-subnav [data-pic-view="advanced"]');
+    if (await page.locator('.tc-close').count()) fail('Close is offered with no card on the TV');
+    await page.locator('.tc-card').nth(2).click();
+    await page.waitForSelector('.tc-card[aria-current][data-pic-card="hdr-5"]');
+    await page.locator('.tc-card').nth(1).click();
+    await page.waitForFunction(() => /Turn the TV on/.test(document.getElementById('pic-card-err').textContent));
+    await page.click('.tc-close');
+    await page.waitForFunction(() => !document.querySelector('.tc-close'));
+    if (JSON.stringify(sent) !== JSON.stringify(['hdr-5', 'white', null])) fail('sent ' + JSON.stringify(sent));
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('the page scrolls sideways on a phone');
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitHaBar(browser, base, problems) {
   const fail = what => problems.push('Home Assistant bar: ' + what);
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -12468,8 +12556,8 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitSleepTime, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitTestCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitAppFade, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

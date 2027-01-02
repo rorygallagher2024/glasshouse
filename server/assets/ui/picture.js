@@ -5,11 +5,13 @@ let pictureTimer = null;
 let pictureRevision = 0;
 let pictureShown = '';
 let pictureDayShown = '';
+let cardShowing = null;
 
 function picturePolling(on) {
   clearTimeout(pictureTimer);
   pictureTimer = null;
-  if (on && !document.hidden) pictureTimer = setTimeout(() => loadPicture(true), 5000);
+  // Sooner while a test card is up, as the remote changes it too.
+  if (on && !document.hidden) pictureTimer = setTimeout(() => loadPicture(true), cardShowing ? 2000 : 5000);
 }
 
 // The sections in LG's order. White balance and colour management are on Advanced.
@@ -138,7 +140,7 @@ function renderPicture(d, fromPoll) {
   profileDay(d);
   // A poll that finds nothing new leaves the page alone, and one that does
   // waits while a control is in use, so a slider is not redrawn under a drag.
-  const shown = JSON.stringify([d.rows, d.dimension, d.inputs, d.writable, d.saved]);
+  const shown = JSON.stringify([d.rows, d.dimension, d.inputs, d.writable, d.saved, d.testCards]);
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
@@ -200,7 +202,8 @@ function renderPicture(d, fromPoll) {
       (wb.some(pictureOff) ? pictureOffNote() : '') +
       '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
       (pictureWritable ? wbResetRow() : '') : '') + (cms.length ? cmsSection(cms) : '');
-  syncPicSubTabs({ profiles: !!q('pic-saved').innerHTML, advanced: !!(wb.length || cms.length) });
+  q('pic-cards').innerHTML = testCards(d);
+  syncPicSubTabs({ profiles: !!q('pic-saved').innerHTML, advanced: !!(wb.length || cms.length || d.testCards) });
   if (!d.writable) q('picpane').querySelectorAll('button[data-lgs],select[data-lgs],input[data-lgs]').forEach(el => { el.disabled = true; });
 }
 
@@ -358,7 +361,7 @@ function profileIntro(d) {
     </form>
   </div>
   <ol class="pic-steps">
-    ${step(1, t('pic.step.set', 'Set the picture'), t('pic.step.set.desc', 'Choose a mode and adjust it until it looks right.'),
+    ${step(1, t('pic.step.set', 'Set the picture'), t('pic.step.set.desc', 'Choose a picture mode and change any settings you want to keep.'),
       `<button type="button" class="link-btn" data-pic-settings>${esc(t('pic.step.open', 'Open Settings'))}</button>`)}
     ${step(2, t('pic.step.save', 'Save it here'), t('pic.step.save.desc', 'A profile keeps the mode with its brightness, contrast, colour, white balance and more.'))}
     ${step(3, t('pic.step.use', 'Switch when you like'), t('pic.step.use.desc', 'Here, in the TV app or from Home Assistant. Or every day at a set time, sunrise or sunset.'))}
@@ -655,6 +658,60 @@ document.addEventListener('click', e => {
   else if (e.target.closest('[data-pic-profiles]')) setPicSubView('profiles');
 });
 let pictureSaved = {};
+
+/*
+ * Test cards (lib/testcards.js), full screen on the TV. The little pictures are drawn here; the black card's
+ * steps are lighter than the real ones, or they would not show.
+ */
+const cardBars = (n, x, step, w, y, h, fill) => Array.from({ length: n }, (_, i) => `<path fill="${fill(i)}" d="M${x + i * step} ${y}h${w}v${h}h-${w}z"/>`).join('');
+const cardGrey = v => `rgb(${v},${v},${v})`;
+const CARD_PICTURES = {
+  black: () => cardBars(8, 19, 15.8, 12.5, 24, 42, i => cardGrey(14 + i * 9)),
+  white: () => '<path fill="#fff" d="M28 24h104v42H28z"/>' + cardBars(8, 34, 11.8, 8.5, 30, 30, i => cardGrey(244 - i * 9)),
+  colour: () => cardBars(7, 15, 18.6, 18.6, 24, 42, i => ['#bfbfbf', '#bfbf00', '#00bfbf', '#00bf00', '#bf00bf', '#bf0000', '#0000bf'][i]),
+  grey: () => cardBars(11, 15, 11.8, 11.8, 14, 28, i => cardGrey(i * 25.5)) + cardBars(26, 15, 5, 5, 45, 28, i => cardGrey(255 - i * 10.2)),
+  'hdr-steps': () => cardBars(8, 19, 15.8, 12.5, 24, 42, i => cardGrey(150 + i * 15)),
+  sharpness: () => '<path fill="#808080" d="M0 0h160v90H0z"/><path stroke="#1b1b1b" d="M16 15v25m9-25v25m9-25v25M16 50h45M16 57h45M16 64h45"/><path stroke="#e0e0e0" d="M99 15v25m9-25v25m9-25v25M99 50h45M99 57h45M99 64h45"/>' +
+    '<g fill="none" stroke-width="6"><circle cx="80" cy="31" r="8" stroke="#1b1b1b"/><circle cx="80" cy="59" r="8" stroke="#e0e0e0"/></g>'
+};
+function cardPicture(id) {
+  const size = /^hdr-(\d+)$/.exec(id);
+  if (size) {
+    const k = Math.sqrt(size[1] / 100);
+    return `<svg class="tc-pic" viewBox="0 0 160 90" aria-hidden="true"><path fill="#fff" d="M${80 - 80 * k} ${45 - 45 * k}h${160 * k}v${90 * k}h-${160 * k}z"/></svg>`;
+  }
+  return `<svg class="tc-pic" viewBox="0 0 160 90" shape-rendering="${id === 'sharpness' ? 'auto' : 'crispEdges'}" aria-hidden="true">${(CARD_PICTURES[id] || (() => ''))()}</svg>`;
+}
+
+function testCards(d) {
+  const tc = d.testCards;
+  cardShowing = tc ? tc.showing : null;
+  if (!tc) return '';
+  const tile = c => `<button type="button" class="tc-card" data-pic-card="${esc(c.id)}"${c.id === tc.showing ? ' aria-current="true"' : ''}>${cardPicture(c.id)}<b>${esc(c.title)}</b><span>${esc(c.desc)}</span>${c.id === tc.showing ? `<em>${esc(t('pic.card.on', 'On the TV now'))}</em>` : ''}</button>`;
+  const group = (name, cards) => cards.length ? `<div class="lbl tc-kind">${name}</div><div class="tc-list">${cards.map(tile).join('')}</div>` : '';
+  return `<div class="pv-sec pic-sec">${esc(t('pic.sub.cards', 'Test cards'))}</div>
+    <p class="tc-about">${esc(t('pic.card.desc', 'Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.'))} ${esc(t('pic.card.apart', 'They play as an app, and the TV keeps separate picture settings for apps and for each input.'))}</p>
+    ${group('SDR', tc.cards.filter(c => !c.hdr))}${group('HDR10', tc.cards.filter(c => c.hdr))}
+    ${tc.showing ? `<button type="button" class="pill idle tc-close" data-pic-card="">${esc(t('pic.card.close', 'Close on the TV'))}</button>` : ''}
+    <div class="err-note" id="pic-card-err" role="alert"></div>`;
+}
+
+// Held while a card opens: the first one also installs the app that shows it.
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#pic-cards [data-pic-card]');
+  if (!b || b.disabled) return;
+  const all = q('pic-cards').querySelectorAll('[data-pic-card]');
+  all.forEach(x => { x.disabled = true; });
+  let error = '';
+  try {
+    const res = await fetch(api('/api/control'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'testCard', value: b.dataset.picCard || null }) });
+    const r = await res.json();
+    if (!r.ok) error = r.error || t('common.unknownError', 'unknown error');
+  } catch (x) { error = x.message; }
+  pictureShown = '';
+  await loadPicture();
+  if (error) { q('pic-cards').querySelectorAll('[data-pic-card]').forEach(x => { x.disabled = false; }); noteError(q('pic-card-err'), error); }
+});
 
 // Greyed out for the mode or what is on screen, with no reason of its own.
 function pictureOff(r) {
