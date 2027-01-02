@@ -49,6 +49,8 @@ var lgSettingsModule = null;
 var inputTypeModule = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPicturesModule = null;
+var testCardsModule = null;
+var tvLang = null;
 /** @type {typeof import('./local-connectivity') | null} */
 var localConnectivityModule = null;
 var lunaFn = null;
@@ -112,6 +114,8 @@ function init(ctx) {
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
   if (ctx.inputTypeModule !== undefined) inputTypeModule = ctx.inputTypeModule;
   if (ctx.savedPicturesModule !== undefined) savedPicturesModule = ctx.savedPicturesModule;
+  if (ctx.testCardsModule !== undefined) testCardsModule = ctx.testCardsModule;
+  if (ctx.tvLang !== undefined) tvLang = ctx.tvLang;
   if (ctx.localConnectivityModule !== undefined) localConnectivityModule = ctx.localConnectivityModule;
   if (ctx.lunaFn !== undefined) lunaFn = ctx.lunaFn;
   if (ctx.newsModule !== undefined) newsModule = ctx.newsModule;
@@ -604,12 +608,28 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
     });
   }
 
+  // The card the test card app shows (lib/testcards.js), worded in the TV's language as it is on the TV.
+  if (pathname === '/api/testcard' && testCardsModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    var cardLang = tvLang();
+    if (cardLang) /** @type {any} */ (res).glasshouseLang = cardLang;
+    if (req.method !== 'POST') return testCardsModule.page(function (r) { send(res, 200, JSON.stringify(r)); });
+    // The remote's keys on the page: another card, or none, or a new value for the card's setting.
+    return readJsonBody(req, res, function (body) {
+      var done = function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); };
+      if ('show' in body) return testCardsModule.show(body.show === null ? null : String(body.show), done);
+      if (!config.allowControl) return done({ ok: false, error: 'control is off' });
+      testCardsModule.adjust(body.value, done);
+    });
+  }
+
   if (pathname === '/api/picture') {
     return lgSettingsModule.collect(['picture', 'aiPicture'], function (r) {
       // available false where the TV offers none: both dashboards then leave the tab out.
       var answer = { ok: true, available: r.rows.some(function (x) { return x.section === 'picture'; }), writable: !!config.allowControl, rows: r.rows,
         muteDim: config.muteDim === true,
         dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap };
+      if (answer.available && answer.writable && testCardsModule) answer.testCards = testCardsModule.list();
       if (!answer.available || !savedPicturesModule) return send(res, 200, JSON.stringify(answer));
       savedPicturesModule.list(function (saved) {
         answer.saved = saved;

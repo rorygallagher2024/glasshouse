@@ -1,6 +1,6 @@
 # Picture
 
-LG's picture settings in one place. **Settings** has brightness, colour, clarity and motion, **Profiles** has the ones you have saved, and **Advanced** has white balance and colour management.
+LG's picture settings in one place. **Settings** has brightness, colour, clarity and motion, **Profiles** has the ones you have saved, **Test cards** helps you set the picture up by eye, and **Advanced** has white balance and colour management.
 
 ![Picture mode, input and SDR format with four changes from LG’s defaults](../screenshots/picture-overview.png)
 
@@ -14,6 +14,41 @@ The TV keeps separate settings for each input, picture mode and kind of picture 
 * **LG's default** is marked on each setting. Click the mark under a slider to go back to it.
 * **Reset** puts back the whole picture mode, for this input only. It can't be undone.
 * **Export JSON** saves the settings to a file, to keep or compare. You can't load it back.
+
+## Test cards
+
+Each card fills the TV and shows what one setting does. You don't need any equipment.
+
+![Test cards, with Black level on the TV and its slider beside it](../screenshots/picture-test-cards.png)
+
+1. Light the room as you usually watch.
+2. On **Test cards**, press **Show the first card**.
+3. Follow the line under the card's name, then press **Next card**.
+
+| Card | What to look for |
+|---|---|
+| Black level | Bar 1 only just disappears, and the others stay visible |
+| White level | Bar 1 can just be made out in the white |
+| Colour | Skin tones look natural |
+| Grey steps | No blue, pink or green in the grey |
+| Sharpness | No pale or dark outline around the lines |
+
+The remote works too: up and down change the setting, left and right change the card, **OK** hides the text and **Back** closes. In the TV app, **Test cards** is in the Picture list.
+
+### On an HDMI input
+
+The cards play as an app, and the TV keeps separate picture settings for apps and for each input. To use the result on a console or player:
+
+1. Save it on **Profiles**.
+2. Switch to the input.
+3. Press **Use** on the profile.
+
+??? note "Good to know"
+
+    * The cards are SDR. HDR and Dolby Vision have settings of their own.
+    * The first card takes a little longer, as the TV installs the small app that shows them.
+    * A card left alone closes after 20 minutes, to look after the panel.
+    * This is a careful set-up by eye, not a calibration, which needs a meter.
 
 ## Picture profiles
 

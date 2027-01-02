@@ -10,12 +10,13 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 ## Overview
 
 The Picture tab gathers LG's picture settings in one place, grouped as LG's own
-Picture menu groups them. On the web dashboard it has three views: **Settings**
+Picture menu groups them. On the web dashboard it has four views: **Settings**
 (brightness, colour, clarity, motion and aspect ratio, with Reset and Export),
-**Profiles**, and **Advanced** (white balance and colour management, always
-open). The mode and input on screen head Settings and Advanced, since both
+**Profiles**, **Test cards**, and **Advanced** (white balance and colour
+management, always open). The mode and input on screen head Settings and Advanced, since both
 change that mode. Advanced is left out when the TV offers neither section, and
 Profiles when there is nothing to list and changes are not allowed.
+Test cards is left out when changes are not allowed.
 `?tab=picture&open=profiles` or `open=advanced` opens one. The TV app has the
 same settings in one list.
 
@@ -152,6 +153,38 @@ be a minute from today's own sunset once that has passed.
 
 It is the plan, not the picture on screen: an input that is not on one of the
 profiles is left alone.
+
+## Test cards
+
+`lib/testcards.js` shows five full-screen cards: black level, white level,
+colour, grey steps and sharpness. Each names the settings it is for, and the
+web dashboard puts those rows, with the picture mode, beside the card on the TV.
+
+Each card is a 10 second H.264 video of a still picture, 1920x1080 at 30 frames
+a second, which loops. It is video because the TV's picture settings do not act
+on what a page draws ([TV research](../tv-research/screensavers-and-display.md#picture-settings-act-on-video-not-on-pages-c2-webos-922-b8-webos-443)).
+The five take 400 KB on the TV and about 24 KB of the download, being the same
+frame over and over. `scripts/testcards` draws and encodes them.
+
+A hidden app, `com.tvweb.testcard`, is installed the first time a card is shown
+and opens `assets/testcard.html` from the server. The page asks `/api/testcard`
+twice a second for the card, its words in the TV's language and its settings'
+values, so a slider moved on the dashboard shows on the TV at once. Changing
+card does not open the app again. The same question is how the page learns to
+close, and how the server notices it has gone: after 4 seconds without one.
+Only the TV may ask.
+
+* **Closing** opens what was on the screen before, then the page closes itself.
+* **The screen saver** is held back while a card is up (`lib/saverhold.js`). A
+  still card counts as idle: on a C2 and a B8 the screen saver came on after
+  two minutes.
+* **A card left alone** for 20 minutes, with no key pressed and no value
+  changed, closes.
+* **In standby** a card is refused, with the reason under the cards.
+
+Levels are BT.709 limited range. The black card's bars are at 17, 18, 19, 20,
+22, 24, 27 and 31 on 16; the white card's at 232, 229, 226, 222, 217, 211, 204
+and 196 on 235; the colour card has 75% bars above six skin tones.
 
 ## LG's defaults, and Reset
 

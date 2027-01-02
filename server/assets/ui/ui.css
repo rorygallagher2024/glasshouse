@@ -3450,6 +3450,7 @@ button.log-row:focus-visible{outline-offset:-2px}
 #pic-diffs:not([hidden])+#pic-groups{margin-top:32px}
 #picpane[data-pic-view="settings"] [data-pic-sub]:not([data-pic-sub="settings"]),
 #picpane[data-pic-view="profiles"] [data-pic-sub]:not([data-pic-sub="profiles"]),
+#picpane[data-pic-view="cards"] [data-pic-sub]:not([data-pic-sub="cards"]),
 #picpane[data-pic-view="advanced"] [data-pic-sub]:not([data-pic-sub="advanced"],#pic-now){display:none !important}
 #pic-advanced>.pic-sec:first-child{margin-top:0}
 @media(max-width:1040px){
@@ -3597,6 +3598,27 @@ span.pic-tick{cursor:default}
   .pic-profile{padding:16px 16px 12px}
   .pic-levels{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pic-thumb{width:72px}
+}
+/* Test cards: the one on the TV with its settings, and all of them below. */
+.tc-stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px clamp(24px,4vw,52px);align-items:start;padding-bottom:28px;border-bottom:1px solid var(--w12)}
+.tc-pic{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--r-md);background:#000;box-shadow:0 0 0 1px var(--w12)}
+.tc-stage .standby-title{text-align:start}
+.tc-stage p{margin:8px 0 0;max-width:60ch;font-size:15px;line-height:1.55;color:var(--w80)}
+#picpane .tc-stage .prot-table{display:block;margin-top:12px}
+/* The card says what to do with them. */
+.tc-stage .prot-row .prot-desc{display:none}
+#picpane .tc-stage .prot-row{align-items:center;padding:12px 0}
+.tc-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.tc-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:16px;margin-top:26px}
+.tc-card{padding:0 0 4px;border:0;background:none;color:var(--w80);font:inherit;font-size:14px;letter-spacing:0;text-transform:none;text-align:start;cursor:pointer;border-radius:var(--r-md)}
+.tc-card .tc-pic{margin-bottom:9px}
+.tc-card:hover .tc-pic{box-shadow:0 0 0 1px var(--w60)}
+.tc-card[aria-current]{color:var(--w100);font-weight:600}
+.tc-card[aria-current] .tc-pic{box-shadow:0 0 0 2px var(--green)}
+.tc-card:focus-visible{outline:2px solid var(--w100);outline-offset:5px}
+@media(max-width:760px){
+  .tc-stage{grid-template-columns:1fr}
+  .tc-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* A slider whose track is what it changes: red to green for tint, warm to
    cool for colour temperature, grey to full colour for colour depth, and a

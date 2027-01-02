@@ -108,6 +108,17 @@
       fallbackId: 'pic-saved',
       when: () => !document.querySelector('#pic-subnav [data-pic-view="profiles"]').hidden
     },
+    {
+      key: 'picture:cards',
+      title: () => t('pic.sub.cards', 'Test cards'),
+      tab: 'picture',
+      kind: 'section',
+      aliases: ['test card', 'test pattern', 'calibration', 'calibrate', 'black level', 'white level', 'colour bars', 'color bars', 'greyscale'],
+      searchText: 'Test cards Full-screen pictures for setting up black level, contrast, colour, grey and sharpness',
+      selector: '#pic-cards .tc-stage',
+      fallbackId: 'pic-cards',
+      when: () => !document.querySelector('#pic-subnav [data-pic-view="cards"]').hidden
+    },
     // Its rows are drawn only once the Apps tab has loaded, so the section is
     // found from anywhere by what it holds. Its heading's own entry shares the key.
     {

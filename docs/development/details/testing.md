@@ -420,6 +420,8 @@ paired WOWCAST soundbar when restoring its preference. `test-lgsettings.js`
 also checks that `collect` reads stores in parallel and skips
 `getSystemSettingDesc` when none of a store's returned rows need descriptions.
 
+`test-testcards.js` checks the picture test cards: the app installed once and opened once, changing card without opening it again, the remote's changes reaching only the card's own setting, what was on screen coming back on closing, a page that has gone being noticed, standby and a failed install being refused, and every card having its video, its entry in `deploy.sh` and settings the Picture tab knows. In the browser checks, `visitTestCard` presses the remote's keys on the TV page and `visitPictureCards` goes through the cards on the web dashboard.
+
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand. Solar cases cover signed offsets, a missed sunset, the date line, polar day and night, mixed local and solar times, and where the place comes from.
 
 `test-mutedim.js` covers receiver mute, loss of control and independent TV mute. It checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.

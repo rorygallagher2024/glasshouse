@@ -169,6 +169,7 @@ var say = require('./lib/say');
 var lgSettings = require('./lib/lgsettings');
 var soundKey = require('./lib/soundkey');
 var savedPictures = require('./lib/saved-pictures');
+var testCards = require('./lib/testcards');
 var pictureTimes = require('./lib/picture-times');
 var bootHook = require('./lib/boothook');
 var game = require('./lib/game');
@@ -771,6 +772,7 @@ lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaC
   expectEnergySaving: function () { if (notificationState) notificationState.expectEnergySaving(); } });
 savedPictures.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname,
   homePlace: function () { return glasshouseHome && glasshouseHome.sunPlace ? glasshouseHome.sunPlace() : null; } });
+testCards.init({ luna: luna, Subscription: lunaTransport.Subscription, busSubscribe: lunaTransport.busSubscribe, collect: lgSettings.collect, set: lgSettings.set, install: function (cb) { tvApp('install', cb, 'testcard-app'); } });
 audioCapabilities.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, hdmiReceiverMap: telemetry.hdmiReceiverMap });
 btAudio.init({ luna: luna, clearLunaCache: clearLunaCache });
 game.init({ lunaCached: lunaCached, inputKey: telemetry.inputKey });
@@ -1471,6 +1473,7 @@ controls.init({
   apps: appsModule,
   lgSettings: lgSettings,
   savedPictures: savedPictures,
+  testCards: testCards,
   updater: updater,
   updateAsk: updateAsk,
   autoUpdate: autoUpdate,
@@ -2001,6 +2004,7 @@ routes.init({
   localConnectivity: localConnectivity,
   lgSettings: lgSettings,
   savedPictures: savedPictures,
+  testCards: testCards,
   game: game,
   apps: appsModule,
   pushedApps: pushedApps,
