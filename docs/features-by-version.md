@@ -18,6 +18,9 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Home](dashboard/home/index.md) | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Minimal and other launchers](dashboard/launchers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Home button opens Glasshouse Bar](dashboard/home/startup.md), with Glasshouse Home on | ➖ | ➖ | ✅ | **?** | **?** | **?** | **?** | ✅ | ✅ | ✅ |
+| [Start on Glasshouse Home](dashboard/home/startup.md) or [Glasshouse IPTV](dashboard/iptv/index.md) | ➖ | ➖ | ⚠️ | **?** | ⚠️ | **?** | **?** | ⚠️ | **?** | ⚠️ |
+| [Hide LG's Home](dashboard/home/startup.md) | ➖ | ➖ | ➖ | ➖ | ➖ | **?** | **?** | ✅ | **?** | ✅ |
 | [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
 | [Glasshouse Settings](dashboard/settings-panel.md) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
 | [Animations](dashboard/appearance.md) for the bars and Glasshouse Settings | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ |
@@ -27,9 +30,14 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 
 * **Glasshouse Home on webOS 2** can be slow. Glasshouse Bar and Glasshouse Minimal are quicker.
 * **On webOS 8**, Glasshouse Home and other full-screen launchers open as a separate app from version 8.4. This behaviour is still unconfirmed on a TV running 8.4.
+* **Starting on Glasshouse Home or Glasshouse IPTV** is experimental. It uses an input of its own, which Glasshouse only adds from webOS 4.
+* **Hiding LG's Home** needs Glasshouse Home to take its place. On webOS 2 to 6, on webOS 8 from 8.4, and on some lower-cost webOS 7 and 10 TVs, the two sit side by side instead.
+* **Live preview** has sound from webOS 4. **Preview in the tile** and **Keep the preview on** need webOS 5.
 * **The bars on webOS 2** open from the Magic Remote only: Glasshouse Bar from Home, and the others from a [button you choose](dashboard/remote.md#webos-2). A standard remote's buttons stay as LG has them.
-* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9 and isn't offered on webOS 10. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden. On webOS 11 it updates each launch point's hidden flag directly without the experimental switch or restarting the app manager.
-* **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11.
+* **Animations** are offered only where they ran smoothly. They were choppy on webOS 9.
+* **LG's notifications** have no style to change on webOS 4, and on webOS 11 Glasshouse can't reach them.
+* **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) on webOS 3 to 9. webOS 10 refuses to hide them, so it isn't offered there. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden. On webOS 11 it updates each launch point's hidden flag directly without the experimental switch or restarting the app manager.
+* **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11. Earlier versions of LG's Home are built differently.
 
 ## Remote
 
@@ -41,6 +49,9 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [App switcher on a button](dashboard/remote.md#app-switcher) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
 
 * **webOS 2:** the Magic Remote's buttons only, and [some of them](dashboard/remote.md#webos-2).
+* **webOS 3** has no way for Glasshouse to change the buttons.
+* **Sending a button to Home Assistant**, and changing a USB keyboard's F1 to F12, need webOS 4 or later.
+* **LG signal info** on a button works on webOS 4 to 10.
 
 ## TV and radio
 
@@ -50,6 +61,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [The TV's own channels in the guide](dashboard/iptv/index.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
 
 * **IPTV on webOS 2:** most channels and stations play. A radio station that isn't an HLS stream may not, where its server refuses the TV's old encryption.
+* **The TV's own channels** are the ones it has tuned from an aerial, cable or satellite dish. They aren't offered on webOS 2, where reading the TV's channel list hasn't been tried. Channels from a playlist, Xtream or HDHomeRun can still be added there.
 
 ## Picture and screen
 
@@ -57,20 +69,38 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [Screen savers](dashboard/screen-savers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
 | [3D screen savers](dashboard/screen-savers.md) (Pelagia, Fireworks, Tesseract) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
+| [Video screen saver](dashboard/screen-savers.md) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |
 | [Refresh rate over games](dashboard/game.md) | ➖ | ➖ | ➖ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ➖ |
 | [Ambient Light with PicCap](piccap.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | **?** | **?** | **?** |
 
+* **3D screen savers** need graphics that webOS 2 doesn't have.
+* **Refresh rate over games** is drawn with LG's volume bar, which Glasshouse can't change on webOS 4 or 11.
+* **PicCap** made a webOS 2 TV restart, so Glasshouse doesn't start it there.
 * Screen savers are [experimental](experimental.md#custom-screen-savers-on-webos-12-and-later) from webOS 12, where nobody has tried them.
+
+## Sound
+
+| Feature | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| [Volume display](dashboard/appearance.md#volume): a dial, slim bar or pill | ➖ | ➖ | ➖ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
+| [Volume buttons on a receiver](dashboard/audio.md#show-the-sound-systems-volume), with its add-on | ➖ | ➖ | ➖ | ⚠️ | **?** | **?** | **?** | **?** | **?** | **?** |
+
+* **Volume display on webOS 11** has its own set of looks, for the TV speakers and a sound system on HDMI ARC. LG's bar stays for Bluetooth, headphones and optical.
+* **On webOS 4** LG's volume bar can't be changed, but the dashboard still shows a sound system's level.
+* **The receiver add-on** is experimental, and its volume buttons have been tried on webOS 5.
 
 ## Smart home, privacy and power
 
 | Feature | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [The TV in Home Assistant](HOME-ASSISTANT.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Home Assistant voice](ha/voice.md) on the remote's microphone | ➖ | ➖ | ✅ | **?** | **?** | **?** | **?** | ✅ | **?** | ✅ |
 | [Tracking and ads switched off](dashboard/privacy.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [Stay connected when off](dashboard/advanced.md) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | **?** | ✅ | ✅ | ✅ |
 
-* **Stay connected when off** needs a TV with LG's Always-on setting.
+* **Stay connected when off** needs a TV with LG's Always-on setting, which came with webOS 7.
+* **Home Assistant voice** is hidden where Glasshouse can't read the remote's microphone. On webOS 11 it works from the microphone button only.
+* **Some Home Assistant sensors** depend on the version. **Sound Format** isn't available on webOS 4, and **Magic Remote Battery** is on webOS 4, 9, 10 and 11 only.
 * **webOS 2 and 3** show still pictures from a Home Assistant camera instead of video.
 
 ## The model matters too
@@ -79,7 +109,7 @@ Some things depend on the TV's hardware or firmware more than its webOS version,
 
 * **Readings on the Metrics and Audio tabs.** Older TVs report less. The chip's temperature, for example, is missing on several webOS 2 and 3 TVs.
 * **OLED Care, HDMI and VRR settings.** They appear where the panel and the inputs have them.
-* **[No Signal screens](dashboard/inputs.md#no-signal-screen), Home Assistant voice and USB power.** They are offered where Glasshouse finds the parts of the TV they need.
+* **[No Signal screens](dashboard/inputs.md#no-signal-screen), the [switch-off picture](dashboard/appearance.md#switching-on-and-off) and USB power.** They are offered where Glasshouse finds the parts of the TV they need.
 
 [Tested TVs](tested-tvs.md) lists the models people have tried.
 

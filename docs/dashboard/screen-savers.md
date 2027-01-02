@@ -233,4 +233,4 @@ If something is wrong with it, the tab says what.
 
 Screen savers from Homebrew Channel apps are listed too: Custom Screensaver, the two Aerial ones and Idlegif. Choose them here, not in the app, so they stay after a restart. Their settings stay in the app.
 
-On webOS 10 and later, these are [experimental](../experimental.md) and need switching on first.
+On webOS 12 and later, these are [experimental](../experimental.md) and need switching on first.
