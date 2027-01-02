@@ -14,12 +14,8 @@
 var path = require('path');
 
 var DEFAULT = 'chime';
-var SOUNDS = {
-  chime: 'chime.mp3',
-  doorbell: 'doorbell.mp3',
-  alert: 'alert.mp3',
-  ping: 'ping.mp3'
-};
+// Each is there as an MP3 and as a FLAC (lib/tvspeaker playSound).
+var SOUNDS = ['chime', 'doorbell', 'alert', 'ping'];
 var DIR = path.join(__dirname, '..', 'assets', 'sounds');
 
 var config = null;
@@ -45,7 +41,7 @@ function soundFor(sound) {
   if (!said) return enabled() ? DEFAULT : '';
   if (/^(false|off|no|0)$/.test(said)) return '';
   if (/^(true|on|yes|1)$/.test(said)) return DEFAULT;
-  if (Object.prototype.hasOwnProperty.call(SOUNDS, said)) return said;
+  if (SOUNDS.indexOf(said) !== -1) return said;
   // A misspelt name must not silence a doorbell.
   console.log('chime: no sound named ' + JSON.stringify(said.substring(0, 40)) + ', playing ' + DEFAULT);
   return DEFAULT;
@@ -54,7 +50,7 @@ function soundFor(sound) {
 // cb(true) where the TV can play one.
 function available(cb) {
   if (!tvSpeaker) return cb(false);
-  tvSpeaker.available(cb);
+  tvSpeaker.soundAvailable(cb);
 }
 
 // Plays what a message's "sound" asks for. Nothing while the TV is off, or
@@ -63,10 +59,10 @@ function play(sound) {
   var name = soundFor(sound);
   if (!name || !tvSpeaker || !tvOnFn()) return;
   var speaker = tvSpeaker;
-  speaker.available(function (yes) {
+  speaker.soundAvailable(function (yes) {
     if (!yes) return console.log('chime: this TV cannot play one');
     if (speaker.isPlaying()) return;
-    speaker.playFile(path.join(DIR, SOUNDS[name]), function (err) {
+    speaker.playSound(path.join(DIR, name), function (err) {
       if (err) console.error('chime: ' + err);
     });
   });
