@@ -1063,3 +1063,23 @@ December 2026:
   unchanged and `Stable Time Updated` changing within a second or so.
 - At 4K 30 Hz over the same cable they stayed at 0.
 - With no steady picture `Stable Time Updated` keeps the time of the last one.
+
+## App audio on a C1 (webOS 6, Sonos Arc Ultra on eARC)
+
+On 2 January 2027 an OLED55C16LA had no `getAudioInputProperty`
+(`Unknown method`). While Nuvio played, both `/proc/lgtv-driver/audio/adec.p0`
+and `adec.p1` read `Start=0` and `Connect=UNKNOWN`, and `hdmi` read
+`Codec=UNKNOWN`, so neither says anything of an app's sound. The sound settings
+named the input `default`.
+
+`/proc/aaudio/dsp0/dot_registry` had the decoder in use, but no port carried
+`codec`, unlike webOS 9:
+
+- Nuvio with Dolby Digital Plus and Atmos: `dec_ddp`, with `atmos=(bool)true`,
+  8 channels, 32 bits and 48 kHz on out0. 731136 bytes in against 11827260 out
+  gives 760 kbps.
+- YouTube: `dec_opus`, shown at about 150 kbps. `dec_ddp` was gone after leaving
+  Nuvio.
+
+`passed` is reset by each read, as on webOS 9. With the Audio tab open during
+Nuvio's Atmos playback no dropouts were heard over eARC.
