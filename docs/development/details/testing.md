@@ -420,6 +420,8 @@ paired WOWCAST soundbar when restoring its preference. `test-lgsettings.js`
 also checks that `collect` reads stores in parallel and skips
 `getSystemSettingDesc` when none of a store's returned rows need descriptions.
 
+`test-testcards.js` checks the picture test cards: the app installed once and opened once, changing card without opening it again, the HDR cards left out on a TV without HDR, what was on screen coming back on closing, a page that has gone being noticed, standby and a failed install being refused, and every card having its video and its entry in `deploy.sh`. In the browser checks, `visitTestCard` presses the remote's keys on the TV page and `visitPictureCards` goes through the cards on the web dashboard.
+
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand. Solar cases cover signed offsets, a missed sunset, the date line, polar day and night, mixed local and solar times, and where the place comes from.
 
 `test-mutedim.js` covers receiver mute, loss of control and independent TV mute. It checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.
@@ -460,7 +462,7 @@ Linux computer for a password and could end a Mac's own processes (#918).
 
 ## On each supported TV's node
 
-`test-devtools.js` checks both debugger firewall rules, either rule alone, missing firewall support, local and dual-stack listeners, unreadable socket tables, Developer Mode off and retries that preserve the saved access preference.
+`test-devtools.js` checks both debugger firewall rules, either rule alone, missing firewall support, local and dual-stack listeners, unreadable socket tables, startup log severity on partial firewall coverage (`INFO` vs `WARN`), Developer Mode off and retries that preserve the saved access preference.
 
 The unit tests run on node 0.10 (webOS 2, a 49LF632V), 0.12 (webOS 4, the B8), 8.12 (webOS 6), 16
 (webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L108-L157). A computer's node
@@ -611,7 +613,7 @@ With Apps as cards off, upload, replace and remove an app icon in Home → Rows 
 
 `test-updateask.js` checks **Ask on the TV**: a release the update check finds is asked about after a wake, with Later focused and its summary cut at a sentence to fit, not over another question, which it waits for; Update now installs it, followed on the card a step at a time from the updater's state (or with a notice where the card cannot), and a failed install says so on the card and in a notice; an answer is remembered so the release is not asked about again, a question left unanswered is asked again, and nothing is asked with the switch, the daily check or controls off. Where the daily check has not run, the release is looked for first, and again until the network is up.
 
-`test-autoupdate.js` checks **Install updates automatically**: the newest release out for three days is installed while the TV is off, or after it is switched on where it slept or stopped; not on a TV switched straight back on, during a recording or while a channel plays; three times at most for one release; and never together with **Ask on the TV**.
+`test-autoupdate.js` checks **Install updates automatically**: the newest release out for the configured wait (three days by default, or straight away) is installed while the TV is off, or after it is switched on where it slept or stopped; not on a TV switched straight back on, during a recording or while a channel plays; three times at most for one release; and never together with **Ask on the TV**. It also checks custom delays, invalid fallback values, saving valid delays and rejecting invalid ones.
 
 `test-home.js` also checks that an input keeps its hiding, place and custom name whether the TV lists the device on its port or not, and that with two devices on a port neither takes a setting kept for the port.
 

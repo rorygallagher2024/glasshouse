@@ -107,8 +107,29 @@ function blockFromNetwork(cb) {
     if (i >= tools.length) {
       if (held.length) {
         state = coverage(held);
-        if (state === 'closed') console.log('devtools: port 9998 bound to TV only');
-        else console.warn('devtools: port 9998 block confirmed only on ' + (state === 'closed4' ? 'IPv4' : 'IPv6'));
+        if (state === 'closed') {
+          console.log('devtools: port 9998 bound to TV only');
+          return cb(held);
+        }
+        var covered = state === 'closed4' ? 'IPv4' : 'IPv6';
+        var uncovered = state === 'closed4' ? 'IPv6' : 'IPv4';
+        var noFirewall = tools.length < 2 || missingFilter === uncovered;
+        if (!noFirewall) {
+          console.warn('devtools: port 9998 block confirmed only on ' + covered);
+          return cb(held);
+        }
+        // Most LG kernels omit ip6_tables while the debugger listens on IPv4
+        // only, so confirm the uncovered protocol is quiet before warning.
+        return inspect(function (listeners) {
+          var other = uncovered === 'IPv6' ? listeners.v6 : listeners.v4;
+          if (other === 'none' || other === 'local') {
+            console.log('devtools: port 9998 blocked on ' + covered + ' (no ' + uncovered + ' firewall; ' +
+              (other === 'local' ? 'local only on ' : 'not listening on ') + uncovered + ')');
+          } else {
+            console.warn('devtools: port 9998 block confirmed only on ' + covered);
+          }
+          cb(held);
+        });
       } else if (!tools.length || !fs.existsSync(FILTER_TABLES)) {
         state = 'unsupported';
         console.warn('devtools: port 9998 block unconfirmed: firewall unavailable' +
@@ -178,8 +199,9 @@ function listener(text, ipv6) {
   return result;
 }
 
-// Read only when requested by the dashboard. Never send addresses or other
-// sockets to a client. An IPv6 wildcard may also accept IPv4 connections.
+// Read on demand by the dashboard, and once after partial blocking when the
+// uncovered protocol has no firewall. Never send addresses or other sockets to
+// a client. An IPv6 wildcard may also accept IPv4 connections.
 function inspect(cb) {
   var result = { missing: missingFilter, v4: 'unknown', v6: 'unknown' };
   fs.readFile('/proc/net/tcp6', 'utf8', function (err, text) {

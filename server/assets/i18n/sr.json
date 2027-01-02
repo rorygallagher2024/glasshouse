@@ -3035,6 +3035,7 @@
     "text": "Podešavanja",
     "from": "Settings"
   },
+  "ctl.sleep.at": {"from": "Off at {time}", "text": "Gasi se u {time}"},
   "ctl.sleep": {
     "text": "Tajmer za spavanje",
     "from": "Sleep timer"
@@ -11307,7 +11308,6 @@
   "pic.intro.desc": {"from": "A bright room and a dark one need different settings. Save each as a profile, then switch with one press or let the TV do it at a time you choose.", "text": "Svetla i mračna soba traže različita podešavanja. Sačuvajte svako kao profil, pa menjajte jednim pritiskom ili prepustite televizoru u vreme koje izaberete."},
   "pic.intro.day": {"from": "Day", "text": "Dan"},
   "pic.step.set": {"from": "Set the picture", "text": "Podesite sliku"},
-  "pic.step.set.desc": {"from": "Choose a mode and adjust it until it looks right.", "text": "Izaberite režim i podešavajte ga dok ne izgleda dobro."},
   "pic.step.open": {"from": "Open Settings", "text": "Otvori podešavanja"},
   "pic.step.save": {"from": "Save it here", "text": "Sačuvajte je ovde"},
   "pic.step.save.desc": {"from": "A profile keeps the mode with its brightness, contrast, colour, white balance and more.", "text": "Profil čuva režim sa osvetljenjem, kontrastom, bojom, balansom bele i još mnogo toga."},
@@ -11336,6 +11336,29 @@
   "pic.times.input": {"from": "Each input keeps its own picture too. One that is already on a profile changes when you next watch it, even if the TV was off.", "text": "I svaki ulaz ima svoju sliku. Onaj koji već koristi profil menja se kada ga sledeći put gledate, čak i ako je televizor bio isključen."},
   "pic.times.hand": {"from": "A picture you have changed by hand is left alone until you press Use on a profile.", "text": "Slika koju ste ručno promenili ostaje kakva jeste dok ne pritisnete Koristi na nekom profilu."},
   "pic.new.greyed": {"from": "The TV has these greyed out right now, so they won\u2019t be saved: {settings}.", "text": "Ova podešavanja su sada nedostupna na televizoru, pa neće biti sačuvana: {settings}."},
+  "srv.testcard.white": {"from": "White level", "text": "Nivo bele"},
+  "srv.testcard.grey": {"from": "Greyscale", "text": "Skala sive"},
+  "srv.testcard.bars": {"from": "Bars at {bars} on {ground}", "text": "Trake na {bars}, pozadina {ground}"},
+  "srv.testcard.colour.holds": {"from": "Bars at 75%", "text": "Trake na 75%"},
+  "srv.testcard.grey.holds": {"from": "0 to 100% in steps of 10%, and a smooth ramp", "text": "Od 0 do 100% u koracima od 10% i ravnomeran prelaz"},
+  "srv.testcard.sharpness.holds": {"from": "Dark and light lines and rings on mid grey", "text": "Tamne i svetle linije i prstenovi na srednje sivoj"},
+  "srv.testcard.steps": {"from": "Highlights", "text": "Najsvetliji delovi"},
+  "srv.testcard.steps.holds": {"from": "Bars from 400 to 10,000 nits on black", "text": "Trake od 400 do 10.000 nita na crnoj"},
+  "srv.testcard.window": {"from": "{n}% window", "text": "Prozor {n}%"},
+  "srv.testcard.window.full": {"from": "10,000 nit white over the whole screen", "text": "Bela od 10.000 nita preko celog ekrana"},
+  "srv.testcard.window.holds": {"from": "10,000 nit white on black", "text": "Bela od 10.000 nita na crnoj"},
+  "srv.testcard.launch": {"from": "The TV could not open the test card.", "text": "Televizor nije mogao da otvori probnu sliku."},
+  "srv.testcard.off": {"from": "Turn the TV on first, then show the test card.", "text": "Prvo uključite televizor, pa prikažite probnu sliku."},
+  "srv.testcard.install": {"from": "The TV could not install the app that shows the test cards.", "text": "Televizor nije mogao da instalira aplikaciju koja prikazuje probne slike."},
+  "srv.testcard.key.card": {"from": "Change card", "text": "Promeni sliku"},
+  "srv.testcard.key.ok": {"from": "Show or hide text", "text": "Prikaži ili sakrij tekst"},
+  "pic.sub.cards": {"from": "Test cards", "text": "Probne slike"},
+  "pic.card.desc": {"from": "Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.", "text": "Slike preko celog ekrana sa tačnim nivoima video signala, na kojima napredni korisnici mogu da provere detalje u tamnim i svetlim delovima, nijanse sive i oštrinu."},
+  "pic.card.apart": {"from": "They play as an app, and the TV keeps separate picture settings for apps and for each input.", "text": "Prikazuju se kao aplikacija, a televizor čuva odvojena podešavanja slike za aplikacije i za svaki ulaz."},
+  "pic.card.on": {"from": "On the TV now", "text": "Sada na televizoru"},
+  "pic.card.close": {"from": "Close on the TV", "text": "Zatvori na televizoru"},
+  "tv.pic.cards.press": {"from": "Press OK to show the first card", "text": "Pritisnite OK da prikažete prvu sliku"},
+  "pic.step.set.desc": {"from": "Choose a picture mode and change any settings you want to keep.", "text": "Izaberite režim slike i promenite podešavanja koja želite da sačuvate."},
   "pic.sub.profiles": {"from": "Profiles", "text": "Profili"},
   "pic.day": {"from": "Schedule", "text": "Raspored"},
   "pic.day.until": {"from": "{name} until {time}", "text": "{name} do {time}"},
@@ -12550,9 +12573,34 @@
     "text": "Automatski instaliraj ažuriranja",
     "from": "Install updates automatically"
   },
-  "server.autoInstall.desc": {
-    "text": "Instalira izdanje tri dana nakon što izađe, dok je TV isključen ili odmah po uključivanju.",
-    "from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on."
+  "server.autoInstall.desc": {"from": "Installs a release once it has been out for three days, while the TV is off or just after it is switched on.", "text": "Instalira izdanje tri dana nakon što izađe, dok je TV isključen ili odmah po uključivanju."},
+  "server.autoInstall.desc.own": {
+    "text": "Instalira nova izdanja bez pitanja, dok je TV isključen ili odmah po uključivanju.",
+    "from": "Installs new releases without asking, while the TV is off or just after it is switched on."
+  },
+  "server.autoInstall.heading": {"from": "Automatic updates", "text": "Automatska ažuriranja"},
+  "server.autoInstall.delay": {
+    "text": "Sačekaj pre instalacije",
+    "from": "Wait before installing"
+  },
+  "server.autoInstall.delay.desc": {"from": "How long a release must be out before it is installed. 3 days is recommended.", "text": "Koliko dugo verzija mora da bude objavljena pre nego što se instalira. Preporučuju se 3 dana."},
+  "server.autoInstall.delay.immediate": {
+    "text": "Odmah",
+    "from": "Straight away"
+  },
+  "server.autoInstall.delay.oneDay": {
+    "text": "1 dan",
+    "from": "1 day"
+  },
+  "server.autoInstall.delay.days": {
+    "text": "{n} dana",
+    "one": "{n} dan",
+    "few": "{n} dana",
+    "from": "{n} days"
+  },
+  "srv.autoUpdate.badDelay": {
+    "text": "Kašnjenje automatskog ažuriranja prihvata ceo broj dana od 0 do {max}",
+    "from": "Automatic update delay takes a whole number of days from 0 to {max}"
   },
   "server.available": {
     "text": "Objavljena je v{version}. Instaliranjem se zamenjuje server i ponovo se pokreće.",

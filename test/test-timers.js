@@ -104,6 +104,11 @@ assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 
 assert.strictEqual(timers.sleepFromRemain({ returnValue: true, sleepTimeMinute: 180, sleepTimeSecond: 0 }), '120');
 assert.strictEqual(timers.sleepFromRemain({ returnValue: false }), null);
 assert.strictEqual(timers.sleepFromRemain(null), null);
+assert.strictEqual(timers.sleepLeft({ returnValue: true, sleepTimeMinute: 119, sleepTimeSecond: 58 }), 7198);
+assert.strictEqual(timers.sleepLeft({ returnValue: true, sleepTimeSecond: 45 }), 45);
+assert.strictEqual(timers.sleepLeft({ returnValue: true, sleepTimeSecond: 0 }), null);
+assert.strictEqual(timers.sleepLeft({ returnValue: false }), null);
+assert.strictEqual(timers.sleepLeft(null), null);
 
 var sleepCalls = [];
 function sleepLuna(agentOk, remainReply, fallbackVal) {

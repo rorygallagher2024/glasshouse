@@ -12,8 +12,8 @@ How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and sp
 The Picture tab gathers LG's picture settings in one place, grouped as LG's own
 Picture menu groups them. On the web dashboard it has three views: **Settings**
 (brightness, colour, clarity, motion and aspect ratio, with Reset and Export),
-**Profiles**, and **Advanced** (white balance and colour management, always
-open). The mode and input on screen head Settings and Advanced, since both
+**Profiles**, and **Advanced** (white balance, colour management and test cards,
+always open). The mode and input on screen head Settings and Advanced, since both
 change that mode. Advanced is left out when the TV offers neither section, and
 Profiles when there is nothing to list and changes are not allowed.
 `?tab=picture&open=profiles` or `open=advanced` opens one. The TV app has the
@@ -152,6 +152,53 @@ be a minute from today's own sunset once that has passed.
 
 It is the plan, not the picture on screen: an input that is not on one of the
 profiles is left alone.
+
+## Test cards
+
+`lib/testcards.js` shows full-screen cards for quick checks by advanced users:
+black level, white level, colour, greyscale and sharpness in SDR, and a
+highlights card and seven white windows in HDR10. They state what is on them
+and give no advice on the settings. They are not enough for a calibration, which
+measures one patch of grey or colour at a time: these show many at once.
+
+Each card is a 10 second video of a still picture, 1920x1080 at 30 frames a
+second, which loops: H.264 for SDR and HEVC Main 10 for HDR10. It is video
+because the TV's picture settings do not act on what a page draws
+([TV research](../tv-research/screensavers-and-display.md#picture-settings-act-on-video-not-on-pages-c2-webos-922-b8-webos-443)),
+and because only video puts the TV in HDR. The 13 take about 1.1 MB on the TV
+and about 50 KB of the download, being the same frame over and over.
+`scripts/testcards` draws and encodes them.
+
+A hidden app, `com.tvweb.testcard`, is installed the first time a card is shown
+and opens `assets/testcard.html` from the server. The page asks `/api/testcard`
+twice a second for the card and its words in the TV's language. Changing card
+does not open the app again. The same question is how the page learns to close,
+and how the server notices it has gone: after 4 seconds without one. Only the
+TV may ask.
+
+* **The text** on a card is dim and goes after 6 seconds, so that nothing else
+  lights the screen while it is measured. OK brings it back.
+* **The Picture tab** follows the card: with an HDR card up, it has the HDR
+  settings for apps.
+* **HDR cards** are listed only where the TV's `tv.model.supportHDR` is true.
+* **Closing** opens what was on the screen before, then the page closes itself.
+* **The screen saver** is never held back: a still card left up is a burn-in risk.
+  On a C2 and a B8 it comes on after two minutes without a button pressed.
+  Choosing a card on the dashboard ends it.
+* **A card left alone** closes after an hour, and an HDR card after 5 minutes.
+* **In standby** a card is refused, with the reason under the cards.
+
+SDR levels are BT.709 limited range, 8 bits. The black card's bars are at 17,
+18, 19, 20, 22, 24, 27 and 31 on 16; the white card's at 232, 229, 226, 222,
+217, 211, 204 and 196 on 235; the colour card has 75% bars.
+The videos were compared with their drawings, every pixel of every frame: the
+flat areas are exact, but for 14 pixels of the sharpness card's grey that are off
+by one level. A few pixels along the edges are not exact.
+HDR levels are PQ in BT.2020 limited range, 10 bits. The highlights card's bars
+are at 400, 600, 800, 1,000, 1,500, 2,000, 4,000 and 10,000 nits. The windows
+are code 940, which is 10,000 nits, on black, and match their share of the
+screen to within 0.05%. The metadata says 10,000 nits too, so the TV maps that
+white to the most it can show.
 
 ## LG's defaults, and Reset
 

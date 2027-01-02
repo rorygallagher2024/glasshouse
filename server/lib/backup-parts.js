@@ -625,7 +625,7 @@ var NOT_CARRIED = {
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
-  pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel', picturePlace: 'panel',
+  testCard: 'action', pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel', picturePlace: 'panel',
   screenShift: 'panel', logoDimming: 'panel', oledProtection: 'panel', serviceMenuLock: 'panel',
   // LG's sound section, carried as lgsettings.js's rows.
   sound_output: 'carried', soundOutput: 'carried',
@@ -650,7 +650,7 @@ var NOT_CARRIED = {
   // config.json's, in backup.js's GLASSHOUSE.
   // The adBlock part's control under its other names.
   adblock: 'carried', toggleAdBlock: 'carried',
-  updateAutoCheck: 'carried', updateAskOnTv: 'carried', updateAutoInstall: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
+  updateAutoCheck: 'carried', updateAskOnTv: 'carried', updateAutoInstall: 'carried', updateAutoInstallDelay: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
   setHistoryEnabled: 'carried', setBackupDaily: 'carried', setPageBrowser: 'carried',
   // One of lgsettings.js's rows: carried by its section.
   lgSetting: 'carried'

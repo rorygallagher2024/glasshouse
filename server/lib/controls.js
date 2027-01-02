@@ -154,11 +154,12 @@ var lgSettings = null;
 var btAudio = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPictures = null;
+var testCards = null;
 /** @type {typeof import('./updater')} */
 var updater = null;
 /** @type {typeof import('./updateask')} */
 var updateAsk = null;
-/** @type {any} */
+/** @type {typeof import('./autoupdate')} */
 var autoUpdate = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
@@ -1288,6 +1289,11 @@ function doControlNow(action, value, cb, verifyRouting) {
     case 'picturePlace':
       return savedPictures.setPlace(value, cb);
 
+    // A full-screen test card by its id (lib/testcards.js), or null to close it.
+    case 'testCard':
+      if (!testCards) return cb({ ok: false, error: 'test cards are unavailable' });
+      return testCards.show(value === null ? null : String(value), cb);
+
     // The white balance of the picture on screen back to LG's, as LG's own Reset.
     case 'whiteBalanceReset':
       return lgSettings.resetWhiteBalance(cb);
@@ -1731,6 +1737,13 @@ function doControlNow(action, value, cb, verifyRouting) {
         cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
       });
 
+    case 'updateAutoInstallDelay':
+      if (!autoUpdate) return cb({ ok: false, error: 'not available' });
+      return autoUpdate.setDelayDays(value, function (r) {
+        if (r && !r.ok) return cb(r);
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : updater.updateSummary());
+      });
+
     case 'updateAskOnTv':
       if (!updateAsk) return cb({ ok: false, error: 'not available' });
       return updateAsk.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
@@ -2131,6 +2144,7 @@ function init(opts) {
   if (opts.lgSettings) lgSettings = opts.lgSettings;
   if (opts.btAudio) btAudio = opts.btAudio;
   if (opts.savedPictures) savedPictures = opts.savedPictures;
+  if (opts.testCards) testCards = opts.testCards;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
   if (opts.autoUpdate) autoUpdate = opts.autoUpdate;

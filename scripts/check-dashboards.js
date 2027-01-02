@@ -990,16 +990,31 @@ async function visitServerTab(browser, base, problems) {
         /Private/.test(report.preview + report.copy) || ['model', 'webos', 'firmware', 'glasshouse'].some(k =>
           !report.preview.includes(expected[k]) || !report.copy.includes(expected[k]))) fail('TV compatibility report');
     for (const daily of [true, false]) {
-      await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true, autoInstall: false }), daily);
+      await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true, autoInstall: false, autoInstallDays: 3 }), daily);
       if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');
       if (await page.locator('#upd-autoinst').isVisible() !== daily) fail('Install updates automatically does not follow the daily check (' + daily + ')');
+      if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while automatic install is off');
     }
+    // The wait is on Advanced, and only while updates install themselves.
+    const auto = (days, daily = true) => page.evaluate(d => renderUpdate(Object.assign({ ok: true, version: '1.0.0', state: 'current', writable: true, askOnTv: false, autoInstall: true }, d)), { autoInstallDays: days, autoCheck: daily });
+    await auto(3);
+    if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should not be on General');
+    if (!await page.locator('#upd-autoinst-3').isVisible()) fail('General should name the three days');
+    await auto(7);
+    if (await page.locator('#upd-autoinst-3').isVisible() || !await page.locator('#upd-autoinst-own').isVisible()) fail('General still says three days with another wait');
+    await page.evaluate(() => setServerSubView('advanced', false));
+    for (const days of [3, 0, 14]) {
+      await auto(days);
+      if (!await page.locator('#upd-autodelay').isVisible() || await page.locator('#upd-autodelay').inputValue() !== String(days)) fail('Wait before installing should show ' + days);
+    }
+    await auto(14, false);
+    if (await page.locator('#upd-autodelay').isVisible()) fail('Wait before installing should stay hidden while the daily check is off');
     await page.evaluate(() => { setServerSubView('advanced', false); q('srv-touchpad').hidden = false; });
     await page.locator('#ssh-keys .ssh-key').nth(1).waitFor();
     const names = await page.locator('#ssh-keys .ssh-k > div:first-child').allTextContents();
     if (names[0] === 'ssh-ed25519' || !/1/.test(names[0]) || names[1] !== 'laptop') fail('key names: ' + names.join());
     const groups = await page.locator('#srv-adv .pv-g').evaluateAll(gs => gs.map(g => g.getAttribute('data-t')));
-    if (groups.join() !== 'server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
+    if (groups.join() !== 'server.autoInstall.heading,server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
     const debuggerCheck = await page.evaluate(async () => {
       const send = sendCommand, check = checkDebugger, sent = [];
       const button = q('srv-devtools'), rules = q('debug-rules');
@@ -2997,6 +3012,94 @@ async function visitAskCard(browser, base, problems) {
       await page.close();
     }
   }));
+}
+
+// A picture test card on the TV (testcard.html): its words, and the remote's keys.
+async function visitTestCard(browser, base, problems) {
+  const fail = what => problems.push('Test card: ' + what);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.addInitScript(() => { window.close = () => { window.__closed = true; }; });
+  let card = 'black', left = false;
+  const sent = [];
+  await page.route('**/api/testcard*', route => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      sent.push(body.show);
+      card = body.show;
+      return route.fulfill({ json: { ok: true } });
+    }
+    route.fulfill({ json: card === null ? { card: null } : { card, hdr: left, title: 'Black level', desc: 'Bars on 16', bars: [17, 18, 19, 20, 22, 24, 27, 31], next: 'white', previous: 'hdr-100',
+      keys: [{ key: 'card', label: 'Change card' }, { key: 'back', label: 'Close' }] } });
+  });
+  const press = keyCode => page.evaluate(k => document.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { keyCode: k })), keyCode);
+  const quiet = () => page.evaluate(() => document.body.classList.contains('quiet'));
+  try {
+    await page.goto(base + '/assets/testcard.html');
+    await page.waitForFunction(() => document.querySelectorAll('#nums span').length === 8);
+    if (await page.locator('#nums span').first().textContent() !== '17') fail('the bars are not named by level');
+    if (!await page.evaluate(() => document.getElementById('words').getBoundingClientRect().bottom <= 1080)) fail('the words run off the screen');
+    await press(13);
+    if (!await quiet()) fail('OK does not hide the text');
+    await press(13);
+    if (await quiet()) fail('OK does not bring the text back');
+    await page.waitForFunction(() => document.body.classList.contains('quiet'), null, { timeout: 9000 });
+    await press(39);
+    await page.waitForFunction(() => /white/.test(document.getElementById('v').src));
+    if (await quiet()) fail('a new card does not name itself');
+    await press(461);
+    await page.waitForFunction(() => window.__closed);
+    if (JSON.stringify(sent) !== JSON.stringify(['white', null])) fail('sent ' + JSON.stringify(sent));
+    // Left alone: an HDR card closes after five minutes, and any other stays then.
+    for (const hdr of [false, true]) {
+      card = 'black';
+      left = hdr;
+      sent.length = 0;
+      await page.goto(base + '/assets/testcard.html');
+      await page.waitForFunction(() => document.querySelectorAll('#nums span').length === 8);
+      await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 5.1 * 60 * 1000; });
+      if (hdr) await page.waitForFunction(() => window.__closed, null, { timeout: 5000 }).catch(() => fail('an HDR card left alone stays open'));
+      else await page.waitForTimeout(1500);
+      if (sent.length !== (hdr ? 1 : 0)) fail((hdr ? 'HDR' : 'SDR') + ' card left alone sent ' + JSON.stringify(sent));
+    }
+  } finally {
+    await page.close();
+  }
+}
+
+// Test cards on the Picture tab's Advanced view: what it sends, the card on the TV marked, and a refusal shown there.
+async function visitPictureCards(browser, base, problems) {
+  const fail = what => problems.push('Picture test cards: ' + what);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', e => fail(e.message));
+  const sent = [];
+  let showing = null;
+  await page.route(u => u.pathname === '/api/picture', route => route.fulfill({ json: { ok: true, available: true, writable: true, dimension: { input: 'default', dynamicRange: 'sdr' },
+    rows: [{ id: 'brightness', section: 'picture', group: 'brightness', type: 'number', title: 'Black level', desc: '', value: 50, min: 0, max: 100 }], saved: { pictures: [], undo: null },
+    testCards: { showing, cards: ['black', 'white', 'hdr-5'].map(id => ({ id, title: 'Card ' + id, desc: 'Bars', hdr: id === 'hdr-5' })) } } }));
+  await page.route('**/api/control', route => {
+    const body = route.request().postDataJSON();
+    sent.push(body.value);
+    if (body.value === 'white') return route.fulfill({ json: { ok: false, error: 'Turn the TV on first.' } });
+    showing = body.value;
+    route.fulfill({ json: { ok: true } });
+  });
+  try {
+    await page.goto(base + '/?tab=picture');
+    // This TV has neither white balance nor colour management, and Advanced is there for the cards alone.
+    await page.click('#pic-subnav [data-pic-view="advanced"]');
+    if (await page.locator('.tc-close').count()) fail('Close is offered with no card on the TV');
+    await page.locator('.tc-card').nth(2).click();
+    await page.waitForSelector('.tc-card[aria-current][data-pic-card="hdr-5"]');
+    await page.locator('.tc-card').nth(1).click();
+    await page.waitForFunction(() => /Turn the TV on/.test(document.getElementById('pic-card-err').textContent));
+    await page.click('.tc-close');
+    await page.waitForFunction(() => !document.querySelector('.tc-close'));
+    if (JSON.stringify(sent) !== JSON.stringify(['hdr-5', 'white', null])) fail('sent ' + JSON.stringify(sent));
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fail('the page scrolls sideways on a phone');
+  } finally {
+    await page.close();
+  }
 }
 
 async function visitHaBar(browser, base, problems) {
@@ -10347,17 +10450,64 @@ async function visitHaUseSwitch(browser, base, problems) {
       await route.fulfill({ json: { ok: true, enabled, url: '', tokenSet: false, tlsRejectUnauthorized: true, configured: false, status: null } });
     });
     await page.goto(base + '/?tab=mqtt');
+    await page.locator('#ha-goal-btn').click();
     await page.locator('#cfg-ha-enabled.good').waitFor();
     await page.locator('#cfg-ha-enabled').click();
     await page.locator('#cfg-ha-enabled:not(.good):enabled').waitFor();
     if (saves.length !== 1 || saves[0].enabled !== false) fail('switching it off with nothing set up was not saved: ' + JSON.stringify(saves));
     await page.reload();
+    await page.locator('#ha-goal-btn').click();
     await page.locator('#cfg-ha-enabled:not(.good):enabled').waitFor();
   } catch (e) {
     fail(e.message);
   } finally {
     await page.close();
   }
+}
+
+// Before anything is set up the tab is the two cards: each form waits for its Set up, a search or a failure to read.
+async function visitHaFirstUse(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('Home Assistant, not set up: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let host = '', broken = false;
+  const shown = () => page.evaluate(() => ['ha-api-section', 'mqtt-section', 'mqtt-gets'].filter(id => q(id).offsetParent).join());
+  const open = async () => {
+    await page.goto('about:blank');
+    await page.goto(base + '/?tab=mqtt');
+    await page.waitForFunction(() => q('mqtt-goal-btn').textContent.length > 1 || !q('mqtt-section').hidden);
+  };
+  const want = async (when, ids) => { const got = await shown(); if (got !== ids) fail(when + ' it shows: ' + (got || 'nothing')); };
+  try {
+    await page.route('**/api/settings', async route => {
+      if (broken) return route.fulfill({ json: { ok: false, error: 'No reading' } });
+      try {
+        const s = await (await route.fetch()).json();
+        Object.assign(s.mqtt, { enabled: false, host });
+        s.writable = true;
+        s.status = { state: 'disabled' };
+        s.homeAssistant = { enabled: false, url: '', tokenSet: false, tlsRejectUnauthorized: true, configured: false, status: null };
+        await route.fulfill({ json: s });
+      } catch (e) { /* closed */ }
+    });
+    await open();
+    await want('at first', '');
+    await page.locator('#ha-goal-btn').click();
+    await want('after Set up for the API', 'ha-api-section');
+    await page.locator('#mqtt-goal-btn').click();
+    await want('after Set up for MQTT', 'ha-api-section,mqtt-section');
+    await page.evaluate(() => loadSettings());
+    await want('after a fresh reading', 'ha-api-section,mqtt-section');
+    await open();
+    await page.evaluate(() => { showTab('control'); openHaSettings(); });
+    await want('from a link', 'ha-api-section');
+    host = '192.0.2.5';
+    await open();
+    await want('with a broker saved', 'mqtt-section,mqtt-gets');
+    broken = true;
+    await open();
+    if (!await page.locator('#cfg-msg').isVisible()) fail('a failure to read the settings is not shown');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
 // The MQTT half says what is saved and running. Moving its switch changes nothing until the save.
@@ -10695,6 +10845,43 @@ async function visitInputsAndRemote(browser, base, problems) {
   } finally {
     await page.close();
   }
+}
+
+// The sleep timer's line says when the TV switches off, steadily, and the header the minutes left. A TV that reports no
+// time left shows what was set.
+async function visitSleepTime(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('Sleep timer: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let set = '30', left = 23 * 60 + 10;
+  await page.route('**/api/stats*', async route => {
+    try {
+      const d = await (await route.fetch()).json();
+      await route.fulfill({ json: Object.assign(d, { sleepTimer: set, sleepLeft: left, clockHour12: false }) });
+    } catch (e) { /* closed */ }
+  });
+  const line = () => page.locator('#tl-cur').textContent();
+  const until = text => page.waitForFunction(text => q('tl-cur').textContent === text, text, { timeout: 8000 })
+    .catch(async () => fail('its line should say ' + text + ', not ' + await line()));
+  const at = seconds => page.evaluate(s => 'Off at ' + new Date(Date.now() + s * 1000).toTimeString().slice(0, 5), seconds);
+  try {
+    await page.goto(base + '/?tab=control');
+    await page.waitForFunction(() => /^Off at/.test(q('tl-cur').textContent));
+    const first = await line();
+    if (first !== await at(left) && first !== await at(left - 60)) fail('the time is wrong: ' + first);
+    const mins = await page.locator('#hdr-sleep span').textContent();
+    if (mins !== '24 min') fail('the header says ' + mins);
+    left += 14;   // A reading some seconds old: the same timer.
+    await page.evaluate(() => tick());
+    if (await line() !== first) fail('the time moved with an old reading, from ' + first + ' to ' + await line());
+    set = '120'; left = 7198;
+    await page.evaluate(() => tick());
+    if (await line() === first) fail('a timer set again keeps the old time');
+    left = null;
+    await until('120 min');
+    set = 'off';
+    await until('Off');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
 /*
@@ -12388,10 +12575,10 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDeclaredSettings, visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitHaFirstUse, visitMqttSavedState, visitUnsavedChanges, visitSettingsBarUnused, visitInputsAndRemote, visitUsbEject, visitKeyboardKeys, visitSleepTime, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitPictureCards, visitTvNonOled, visitTvHuesync, visitTvScreenshots, visitTvAppVpn] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitVolumeLevels, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitInputBarEject, visitPreviousInput, visitAppSwitcher, visitOverlayClicks, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarBluetooth, visitSettingsBarBluetoothNone, visitSettingsBarHeight, visitSettingsBarPresses, visitOverlayAnimations, visitHaCardAnimations, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitTestCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeBarOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSwitcherSettings, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitBluetoothPairing, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeRecentsChannel, visitHomeRecentsOff, visitHomeBackToLast, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitAppFade, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

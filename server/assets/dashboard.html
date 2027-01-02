@@ -2905,6 +2905,12 @@ function pictureRows(d) {
   });
   ls.forEach(function (g) { if (g.group === 'mode' && g.id !== 'pictureMode') r.push(lgRow(g)); });
   savedPictureRows(d, r);
+  // Full-screen cards at exact video levels, left and right going between them.
+  if (d.testCards) {
+    r.push({ label: t('pic.sub.cards', 'Test cards'), value: '', cls: 'act', act: 'testCard', key: d.testCards.cards[0].id,
+      press: t('tv.pic.cards.press', 'Press OK to show the first card'),
+      hint: t('pic.card.desc', 'Full-screen cards at exact video levels, for advanced users to check dark and bright detail, greyscale and sharpness.') });
+  }
   [['brightness', t('pic.brightness', 'Brightness')], ['colour', t('pic.colour', 'Colour')], ['clarity', t('pic.clarity', 'Clarity')],
    ['motion', t('pic.motion', 'Motion')], ['aspect', t('pic.aspect', 'Aspect ratio')], ['whiteBalance', t('pic.whiteBalance', 'White balance')],
    ['cms', t('pic.cms', 'Colour management')]].forEach(function (grp) {
@@ -4710,6 +4716,8 @@ function activate() {
     case 'muteDim':
       return send({ action: 'muteDim', value: !r.on },
                   r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
+    case 'testCard':
+      return send({ action: 'testCard', value: r.key }, t('pic.sub.cards', 'Test cards'));
     case 'pictureApply':
       return send({ action: 'pictureApply', value: r.key }, t('tv.pic.prof.done', 'Now using {name}', { name: r.label }));
     case 'pictureUndo':

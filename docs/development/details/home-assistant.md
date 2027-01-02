@@ -48,7 +48,7 @@ Connecting Glasshouse to Home Assistant takes only a few minutes.
 
 ### Setting it up from the dashboard
 
-Open the dashboard in a browser, go to the **Home Assistant** tab (`/?tab=mqtt`) and find **Let Home Assistant see this TV**. It takes three steps:
+Open the dashboard in a browser, go to the **Home Assistant** tab (`/?tab=mqtt`) and press **Set up** under **Let Home Assistant see and control this TV**. Each connection's form stays folded until its **Set up** is pressed, a search result in it is opened, or something is saved for it, and **What Home Assistant gets** until a broker is saved. It takes three steps:
 
 1. **A broker:** have one running, such as Home Assistant's Mosquitto add-on with the MQTT integration.
 2. **Where it is, and a login for it:** the broker address and credentials. If Home Assistant's address is already set above, the broker address is filled in from it, which is right for Mosquitto; change it if your broker runs elsewhere. The port is under **Advanced**: left blank, it is `1883`, or `8883` with TLS.

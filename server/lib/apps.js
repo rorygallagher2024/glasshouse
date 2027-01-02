@@ -259,6 +259,7 @@ var PROTECTED_APP_IDS = {
   'com.tvweb.dashboard': true,
   'com.tvweb.saverpreview': true,
   'com.tvweb.saverpreview.web': true,
+  'com.tvweb.testcard': true,
   'com.tvweb.home': true,
   'com.tvweb.homebar': true,
   'com.tvweb.inputbar': true,

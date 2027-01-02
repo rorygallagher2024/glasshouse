@@ -1,6 +1,6 @@
 # Picture
 
-LG's picture settings in one place. **Settings** has brightness, colour, clarity and motion, **Profiles** has the ones you have saved, and **Advanced** has white balance and colour management.
+LG's picture settings in one place. **Settings** has brightness, colour, clarity and motion, **Profiles** has the ones you have saved, and **Advanced** has white balance, colour management and test cards.
 
 ![Picture mode, input and SDR format with four changes from LG’s defaults](../screenshots/picture-overview.png)
 
@@ -21,7 +21,7 @@ A bright room and a dark one need different settings. Save each as a profile, th
 
 ![The day's schedule, with Day until 15:33, then Evening and Night, above the saved profiles](../screenshots/picture-profiles.png)
 
-1. On **Settings**, choose a mode and adjust it until it looks right.
+1. On **Settings**, choose a picture mode and change any settings you want to keep.
 2. On **Profiles**, type a name and press **Save**.
 3. Press **Use** to switch to it later.
 
@@ -91,6 +91,34 @@ These are on **Advanced**, which appears only if your TV has them. They belong t
 * **Method** chooses between two points and 10, 20 or 22, where your TV has them. The table of points is on the web dashboard only.
 * **Reset white balance** puts back white balance and nothing else.
 * **Colour management** may need LG's **Colour adjustment** set to **User Selection** first. It has no effect in game modes.
+
+## Test cards
+
+For advanced users. **Advanced** has full-screen cards at exact video levels, to check dark and bright detail, greyscale and sharpness, or to measure HDR peak brightness with a meter.
+
+![The test cards, five in SDR and eight in HDR10](../screenshots/picture-test-cards.png)
+
+Press a card to show it on the TV. With the remote, left and right change the card, **OK** shows or hides the text, and **Back** closes. In the TV app, **Test cards** is in the Picture list.
+
+| Card | What is on it |
+|---|---|
+| Black level | Bars at 17 to 31, on black at 16 |
+| White level | Bars at 232 down to 196, on white at 235 |
+| Colour | 75% colour bars |
+| Greyscale | Steps of 10%, and a smooth ramp |
+| Sharpness | Dark and light lines and rings on mid grey |
+| Highlights (HDR10) | Bars from 400 to 10,000 nits |
+| 1% to 100% window (HDR10) | 10,000 nit white over that share of the screen, for measuring peak brightness |
+
+The TV keeps separate picture settings for apps, for each input, and for SDR and HDR. The cards play as an app, so what they show is the app's picture. To use the same settings on an input, save them as a [profile](#picture-profiles) and press **Use** there.
+
+??? note "Good to know"
+
+    * SDR cards are 8-bit BT.709 in limited range. HDR cards are 10-bit HDR10, with BT.2020 and 10,000 nits in their metadata.
+    * The HDR cards are there only on a TV that says it has HDR.
+    * The first card takes a little longer, as the TV installs the small app that shows them.
+    * To look after the panel, the TV's screen saver comes on over a card as usual. Press a button on the remote to see the card again.
+    * A card also closes by itself: an HDR card after 5 minutes, an SDR card after an hour. Changing card or pressing **OK** starts the time again.
 
 ## On the TV
 
