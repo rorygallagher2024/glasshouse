@@ -834,10 +834,10 @@ function iptvRadioLookSvg(id) {
 
 function renderIptvRadioScreen() {
   const now = iptvRadioLookNow();
+  const names = Object.fromEntries(iptvRadioLooks());
   document.querySelectorAll('.radio-looks [data-look]').forEach(b => {
-    b.classList.toggle('picked', b.dataset.look === now);
-    b.setAttribute('aria-pressed', b.dataset.look === now);
-    b.disabled = !iptvWritable();
+    const id = b.dataset.look;
+    setPickCard(b, { picture: iptvRadioLookSvg(id), name: names[id], on: id === now, disabled: !iptvWritable() });
   });
 }
 
@@ -857,6 +857,11 @@ async function homeRadioSaver() {
     if (r && r.layout) homeLayout = r.layout;
   } catch (e) { showErr(e.message); }
   renderIptvRadioSaver();
+}
+
+function iptvRadioLookPick(e) {
+  const card = e.target.closest('[data-look]');
+  if (card && !card.disabled) homeSetRadioScreen(card.dataset.look);
 }
 
 async function homeSetRadioScreen(val) {
@@ -889,7 +894,7 @@ async function homeTvLoad() {
   try {
     const rk = await homeGet('/api/remotekeys');
     const key = rk.supported && (rk.keys || []).find(k => k.key === 'guide');
-    homeGuideKey = key ? { key, offered: (rk.choices || []).some(c => c.id === 'action:homeGuide'), patch: !!key.homeGuide } : null;
+    homeGuideKey = key ? { key, offered: (rk.choices || []).some(c => c.id === 'action:homeGuide') } : null;
   } catch (e) { homeGuideKey = null; }
   // While a playlist is being read, the section follows it.
   clearTimeout(homeTvPoll);
@@ -1137,9 +1142,8 @@ function homeTvRadioScreenHtml() {
   return `<div class="prot-row radio-looks-row">
     <div class="prot-main"><div class="prot-title" id="home-radio-screen-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
       <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.'))}</div></div>
-    <div class="radio-looks" id="home-radio-screen" role="group" aria-labelledby="home-radio-screen-title">${iptvRadioLooks().map(([id, name]) =>
-      `<button type="button" class="home-look${id === cur ? ' picked' : ''}" data-look="${id}" aria-pressed="${id === cur}" ${iptvWritable() ? '' : 'disabled'} onclick="homeSetRadioScreen(this.dataset.look)">
-        <span class="home-look-screen">${iptvRadioLookSvg(id)}</span><span class="home-look-name">${esc(name)}</span></button>`).join('')}</div>
+    <div class="ss-grid radio-looks" id="home-radio-screen" role="group" aria-labelledby="home-radio-screen-title" onclick="iptvRadioLookPick(event)">${iptvRadioLooks().map(([id, name]) =>
+      galleryCardHtml({ attr: 'look', id, picture: iptvRadioLookSvg(id), name, on: id === cur, disabled: !iptvWritable() })).join('')}</div>
   </div>
   <div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}</div>
@@ -1733,6 +1737,7 @@ function homeTvFormHtml() {
           </select></label>
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…') +
+        `<div class="sub">${esc(t('home.tv.urlNote', 'A link to a single stream (.m3u8) works too. It becomes one channel, with the name above.'))}</div>` +
         `<label class="home-tv-field"><span>${esc(t('home.tv.readEvery', 'Read the playlist again'))}</span>
           <select id="home-tv-readhours" class="pill-sel">${[0, 12, 6, 3, 1].map(n =>
             `<option value="${n}"${(p && p.readHours || 0) === n ? ' selected' : ''}>${esc(!n ? t('home.tv.everyNight', 'Every night')
@@ -1915,8 +1920,7 @@ function homeGuideKeyHtml() {
     <div class="prot-main"><div class="prot-title"><label for="home-guide-key">${esc(t('home.tv.guideKey', 'The remote’s Guide button'))}</label></div>
       <div class="prot-desc">${esc(now === 'other'
         ? t('home.tv.guideKeyOther', 'Set on the Remote tab to open {name}.', { name: g.key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') })
-        : t('home.tv.guideKeyDesc', 'LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way.'))}</div>
-      ${g.patch ? `<div class="prot-desc">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}</div>
+        : t('home.tv.guideKeyDesc', 'LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way.'))}</div></div>
     <div class="prot-status"><select id="home-guide-key" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetGuideKey(this.value)">
       ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse IPTV guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}
     </select></div></div>`;

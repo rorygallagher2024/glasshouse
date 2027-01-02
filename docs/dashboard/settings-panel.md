@@ -1,12 +1,14 @@
 # Settings panel
 
-Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 10, webOS 2 with a [Magic Remote button](remote.md#webos-2), and webOS 11 on [known firmware builds](../features-by-version.md#why-some-versions-are-not-offered) (where changing the Settings key restarts the screen once, and holding Settings still opens LG’s Settings).
+Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 11, and webOS 2 with a [Magic Remote button](remote.md#webos-2).
 
 ![Glasshouse Settings panel over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
 
 On the **Settings panel** tab, choose what the remote's **Settings** button opens. Holding the button always opens LG's Settings. You can also open the panel with [another button](remote.md).
 
 ## Choose the controls
+
+These appear while a remote button opens Glasshouse Settings, including on a long press.
 
 ![The Settings panel tab: what the Settings key opens, and the controls in the panel each with a grip to drag it by and buttons to move and remove it](../screenshots/settings-panel.png)
 

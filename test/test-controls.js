@@ -552,6 +552,39 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   console.log('  ✓ updateCheck and updateAutoCheck return unified updateSummary including daemon');
 })();
 
+// updateAutoInstallDelay delegates to autoUpdate.setDelayDays and returns unified updateSummary or error
+(function testUpdateAutoInstallDelay() {
+  var savedDays = null;
+  var failNext = false;
+  controls.init({
+    config: { allowControl: true },
+    autoUpdate: {
+      setDelayDays: function (val, cb) {
+        if (failNext) return cb({ ok: false, error: 'bad delay' });
+        savedDays = val;
+        cb({ ok: true });
+      }
+    },
+    updater: { updateSummary: function () { return { ok: true, autoInstallDays: savedDays }; } },
+    updateSummary: function () { return { ok: true, autoInstallDays: savedDays, daemon: { uptime: 42 } }; }
+  });
+
+  controls.doControl('updateAutoInstallDelay', 2, function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(savedDays, 2);
+    assert.strictEqual(res.autoInstallDays, 2);
+    assert.deepEqual(res.daemon, { uptime: 42 });
+  });
+
+  failNext = true;
+  controls.doControl('updateAutoInstallDelay', 99, function (res) {
+    assert.strictEqual(res.ok, false);
+    assert.strictEqual(res.error, 'bad delay');
+  });
+
+  console.log('  ✓ updateAutoInstallDelay delegates to autoUpdate and returns summary or error');
+})();
+
 // homeAutoLaunch and quickBoot sync with Glasshouse Home when present
 (function testHomeAutoLaunchAndQuickBoot() {
   var lastCall = null;
@@ -761,6 +794,18 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
   assert.strictEqual(opened.id, 'com.tvweb.homebar');
   assert.strictEqual(opened.params.home, 'com.webos.app.home', 'the Home a further press opens');
+  // Where Glasshouse Home runs standalone, Home launches the key filter's target directly (#3172).
+  beside = '';
+  var homeTarget = 'com.tvweb.home';
+  controls.init({ remoteKeys: { homeApp: function () { return homeTarget; } } });
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.tvweb.home"}'], 'standalone Glasshouse Home launches directly');
+  homeTarget = null;
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.webos.app.home"}'], 'falls back to LG\'s Home');
+  controls.init({ remoteKeys: null });
   console.debug = debugBefore;
   console.log('  ✓ with Glasshouse Bar chosen, Home opens the Bar rather than LG\'s Home');
 })();

@@ -51,7 +51,7 @@ function lgsControl(r) {
   if (r.type === 'choice') {
     return '<select class="pill-sel"' + id + '>' +
       r.choices.map(c => '<option value="' + esc(c.value) + '"' + (c.value === r.value ? ' selected' : '') +
-        (c.active === false ? ' disabled' : '') + '>' + esc(c.label) + '</option>').join('') +
+        (c.active === false ? ' disabled' : '') + '>' + esc(r.id === 'soundOutput' ? soundOutputLabel(c.value, c.label) : c.label) + '</option>').join('') +
       '</select>';
   }
   if (r.type === 'number') {
@@ -203,6 +203,7 @@ var advLgsDevices = false;   // read by tick(), which can run before this line o
 var advLgsTimers = false;    // as advLgsDevices, for the Timers section
 const SETTINGS_BAR = 'com.tvweb.settingsbar';
 let settingsBarInfo = null;
+let settingsBarUsed = false;   // whether a remote button opens it: its controls show only then
 
 function renderSettingsBarPreview(kind) {
   if (kind === 'setlg') {
@@ -238,11 +239,9 @@ function renderSettingsBar() {
   showSettingsPanelTab(offered);
   if (!offered) return;
   const writable = !!(appsData.writable && settingsBarInfo.writable);
-  q('settings-bar-compat').innerHTML = (bar.standing === 'untried' && bar.report
+  q('settings-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
     ? homeCompatNote(t('adv.settingsBar.untried', 'Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG\u2019s Settings.', { version: bar.webos || '?' }), bar.report)
-    : '') + (key.nativeSettings
-    ? `<div class="pv-note">${esc(t('apps.remoteKeys.settingsNative', 'On this TV the Settings key needs a change to LG’s key handler. Setting it, or setting it back to LG’s Settings, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`
-    : '');
+    : '';
   const ours = opens(key), lg = key.action === 'lg';
   setSettingsBarCard(q('settings-bar-lg'), 'setlg', t('adv.settingsBar.lg', 'LG\u2019s Settings'),
     t('adv.settingsBar.isLg', 'LG\u2019s own quick settings menu, as the TV came.'), lg, !writable);
@@ -252,6 +251,10 @@ function renderSettingsBar() {
   note.hidden = lg || ours;
   note.textContent = lg || ours ? ''
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
+  const used = remoteOpens(rk, SETTINGS_BAR);
+  if (used === settingsBarUsed) return;
+  settingsBarUsed = used;
+  renderSettingsBarControls();
 }
 
 // Whether the TV can have it, asked once as the page loads, without the rest.
@@ -328,7 +331,7 @@ function renderSettingsPreview(c) {
     const control = c.controls.find(x => x.id === id);
     const name = id === 'lgSettings' ? t('settingsbar.lgSettings', 'LG Settings') : control?.title || id;
     const item = info.values?.[id] || {};
-    const label = id === 'sleepTimer' ? q('tl-cur').textContent || '…' : item.label;
+    const label = id === 'sleepTimer' ? q('tl-cur').dataset.set || '…' : item.label;
     const percent = item.percent;
     const meter = Number.isFinite(percent);
     const icon = settingsPreviewIcons[id] || settingsPreviewIcons[control?.section === 'sound' ? 'soundOutput' : 'picture'];
@@ -348,7 +351,7 @@ function refreshSettingsPreviewTime() {
   const time = clockTime(new Date().toTimeString().slice(0, 5));
   if (clock.textContent !== time) clock.textContent = time;
   const timer = q('sb-sample').querySelector('[data-control="sleepTimer"] .sb-value');
-  const label = q('tl-cur').textContent;
+  const label = q('tl-cur').dataset.set;
   if (timer && label && timer.textContent !== label) timer.textContent = label;
 }
 
@@ -360,7 +363,7 @@ function settingsPreviewTarget(event) {
 function renderSettingsBarControls() {
   const box = q('settings-bar-controls');
   if (!box) return;
-  const c = settingsBarChoice;
+  const c = settingsBarUsed ? settingsBarChoice : null;
   box.hidden = !c;
   renderSettingsPreview(c);
   if (!c) return;

@@ -113,7 +113,7 @@ A compact layout featuring rounded translucent tiles, a smaller clock on the rig
 
 ### Animations
 
-Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, sliding panels, and smooth fade transitions when opening apps or inputs. See [Animations](#animations).
+Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, and sliding panels. See [Animations](#animations).
 
 ### Colours & themes
 
@@ -307,7 +307,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, App icons fill the tile, Card transparency, Pulse on the app in focus, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
     * **Search.**
-    * **Animations:** Fade in and out, Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
+    * **Animations:** Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
 * While LG's Home is: **Home screen layout** and **Hide home screen system apps** (with **Open Home at power-on** in **Starting up** above).
 
 Each appears where the TV has it. A TV Glasshouse Home is not offered on still has the Home tab for these; there it holds Open Home at power-on and whichever of LG's Home options the TV has. The TV app's Home section has the same rows.
@@ -362,7 +362,6 @@ Colours and the [background](#background) are set here too.
 
 Each kind of motion has its own switch:
 
-* **Fade in and out (off by default):** Fades Glasshouse Home out before an app, input, channel, or recent app opens, and back in when returning. **Notifications** and **Search** open over Home without fading. Switching the TV off and on does not fade: Home is back as it was left.
 * **Wallpaper drift (on by default):** The picture shifts sideways by one display pixel every 3.75 seconds without zooming, to reduce image retention on OLED panels.
 * **Wallpaper cross-fade (on by default):** Cross-fades smoothly from one part of the day's background to the next.
 * **Smooth scrolling (on by default):** Rows glide to the focused tile. Turning the wheel up or down changes direction mid-glide. The fade at the top returns when the wheel stops. Turn this off to move straight to the focused tile. It also applies to Glasshouse Bar and the [Home Assistant bar](../../HOME-ASSISTANT.md#home-assistant-control-bar).
@@ -423,7 +422,7 @@ The list is there on webOS 2 to 6, where the Home key opens it, and on any TV wi
 #### Navigation
 
 * **Return to the last input when an app closes:** Off by default, and offered on webOS 5 and 6. There Glasshouse Home opens when an app closes; on, the TV goes back to its last input, such as Live TV or HDMI, as it does on webOS 4. **Home** still opens Glasshouse Home, and it applies to a launcher chosen in its place too. With **Start on Glasshouse Home** on, Glasshouse Home is the last input until another input is opened. [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) as the launcher does this by itself. An app opened over a channel in Glasshouse IPTV, straight from it or from a launcher or bar over it within a minute, goes back to that channel, on webOS 5 and 6 only. So does one opened from Glasshouse Home within a minute of a channel played there. One that stays running as it is left (YouTube on **Back**, Netflix) goes back too: while it is in front, Glasshouse IPTV is the TV's last input. Netflix left with **Exit** shows the last input for about a second first. Glasshouse IPTV left with **Exit** or **Back** stays closed.
-* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default, and switched off when another launcher is chosen in place of Glasshouse Bar, so **Home** opens the one chosen; offered on webOS 4 to 10, and on the webOS 11 TVs where Glasshouse Bar can be the launcher ([which ones](launchers.md)).
+* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default, and switched off when another launcher is chosen in place of Glasshouse Bar, so **Home** opens the one chosen; offered on webOS 4 to 11.
 * **Magic Remote pointer:** On the [Appearance tab](../../dashboard/appearance.md), as it applies to TV & Radio with any launcher. On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and in TV & Radio, and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs, LG's menus and Glasshouse's bars keep the pointer.
 * **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.

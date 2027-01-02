@@ -29,7 +29,7 @@ It shows only while **Energy saving** is on **Auto**, and some TVs never report 
 
 ## Refresh rate
 
-How often the screen is refreshing now. A 120 Hz TV often shows 100 on a 50 Hz channel, and 120 on most other things.
+How often the screen is refreshing now. A 120 Hz TV often shows 100 on a 50 Hz channel, and 120 on most other things. The screens in the drawing stand closer together as the rate goes up.
 
 ![Refresh rate: 100 Hz while a 50 Hz channel plays](../screenshots/metrics-refresh-rate.png){ width="380" }
 
@@ -57,9 +57,9 @@ Some of it is LG's own and can't be removed, such as the shop demo videos. You c
 
 ## System info
 
-Look here for the model, firmware, panel hours, network addresses, and what last switched the TV on.
+Look here for the model, firmware, panel hours, how much has been written to the TV's flash, network addresses, the Magic Remote's details, and what last switched the TV on.
 
-![System info: this TV, its software and hardware, power, what has switched it on, and the network](../screenshots/metrics-system-info.png)
+![System info: this TV, its software and hardware, power, what has switched it on, the network and the Magic Remote](../screenshots/metrics-system-info.png)
 
 [Wake-on-LAN](advanced.md#wake-on-lan) needs the MAC address marked as in use.
 

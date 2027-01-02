@@ -93,6 +93,8 @@ the compositor (below). Tried on an OLED42C24LA.
   and the slide, so those stay LG's. The Appearance tab offers this
   as a switch. Not tried after a restart of the TV, on webOS 4, or on webOS 11,
   whose key filters are native.
+- **Light toast shadows on webOS 5.6.2:** `Toast.qml` draws three fixed image slices over the background. They retain LG’s original shape when the background radius changes. The filter clears their image paths while restyling and restores them with LG’s other values.
+- **Dolby Vision opacity on webOS 5.6.2:** The audio service sends its light toast with `opacity: 0.7`. `ToastView.qml` applies that opacity to the whole toast, independently of the background style. While restyling is on, the filter sets the model opacity to 1 so the chosen background transparency takes effect; it restores the original value when switched off.
 - **The HDR and Dolby Vision notices look like ordinary light toasts.**
   `/usr/sbin/pqcontroller` names `createToast` and `light_toast_icon_hdr.png`,
   and `/usr/share/pqcontroller/images` has that picture and

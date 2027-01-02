@@ -1,4 +1,5 @@
 // Strict ES5 - node v0.12.2 on webOS 4 (LG OLED B8) has no ES6 support.
+var autoUpdate = require('./autoupdate');
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
@@ -102,6 +103,7 @@ var localConnectivityModule = null;
 var lgSettingsModule = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPicturesModule = null;
+var testCardsModule = null;
 /** @type {typeof import('./audio')} */
 var audioModule = null;
 var signalModule = null;
@@ -213,6 +215,8 @@ var sshKeysModule = null;
 /** @type {typeof import('./screentime')} */
 var screentimeModule = null;
 var idlePowerOffModule = null;
+/** @type {typeof import('./chime') | null} */
+var chimeModule = null;
 /** @type {typeof import('./backup')} */
 var backupModule = null;
 /** @type {typeof import('./screenshots')} */
@@ -901,11 +905,6 @@ function lanOrigin() {
   return ip4 ? 'http://' + hostPort(ip4, config.port) : null;
 }
 
-// Off only where switched off on the Server tab.
-function screenGlowAllowed() {
-  return !(config.screenGlow && config.screenGlow.allowed === false);
-}
-
 function prometheusEnabled() {
   return !!(config.prometheus && config.prometheus.enabled === true);
 }
@@ -1352,6 +1351,7 @@ function loadUI(now) {
 // with whether the web app debugger is closed to the network.
 function updateSummary() {
   var s = updaterModule.updateSummary();
+  s.autoInstallNext = autoUpdate.next();
   s.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
   // Whether LG's updater itself is held down; null where the TV has none to hold.
   s.tvUpdaterStopped = servicesModule && servicesModule.available && servicesModule.available('lgupdater') ? servicesModule.isDisabled('lgupdater') : null;
@@ -1367,10 +1367,8 @@ function updateSummary() {
   s.allowTileHiding = tileHidingNoSwitch ? null
     : !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
-  // null where the native key filter cannot run on this TV, and the switch is left out.
-  s.allowNativeKeyFilter = remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()
-    ? !!(config && config.allowNativeKeyFilter === true)
-    : null;
+  // undefined where the TV has no native key filter, and the switch is left out.
+  if (remoteKeysModule && remoteKeysModule.nativeFilterPossible && remoteKeysModule.nativeFilterPossible()) s.allowNativeKeyFilter = config.allowNativeKeyFilter !== false;
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
   s.screen120 = fastscreen.status();
   s.fastFullscreen = fullscreen.status();
@@ -1386,7 +1384,6 @@ function updateSummary() {
   s.isWebos10 = !!(screensaversModule && screensaversModule.experimental && screensaversModule.experimental());
   s.homeLayout = homeScreenModule ? homeScreenModule.experimental() : null;
   s.prometheusEnabled = prometheusEnabled();
-  s.screenGlowAllowed = screenGlowAllowed();
   // Where the TV has no capture service, the glow is not offered; null while unknown.
   s.screenGlowSupported = screenColourModule ? screenColourModule.supported() : false;
   s.clockHour12 = clockHour12();
@@ -2442,6 +2439,7 @@ function init(opts) {
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
   if (opts.lgSettings) lgSettingsModule = opts.lgSettings;
   if (opts.savedPictures) savedPicturesModule = opts.savedPictures;
+  if (opts.testCards) testCardsModule = opts.testCards;
   if (opts.audio) audioModule = opts.audio;
   if (opts.signal) signalModule = opts.signal;
   if (opts.scopes) scopesModule = opts.scopes;
@@ -2506,6 +2504,7 @@ function init(opts) {
   if (opts.sshKeys) sshKeysModule = opts.sshKeys;
   if (opts.screentime) screentimeModule = opts.screentime;
   if (opts.idlePowerOff) idlePowerOffModule = opts.idlePowerOff;
+  if (opts.chime) chimeModule = opts.chime;
   if (opts.backup) backupModule = opts.backup;
   if (opts.fromHomebrewChannel) fromHbcFn = opts.fromHomebrewChannel;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
@@ -2582,6 +2581,7 @@ function init(opts) {
     hostPort: hostPort,
     huesyncStatusFn: huesyncStatusFn,
     idlePowerOffModule: idlePowerOffModule,
+    chimeModule: chimeModule,
     inputBannerModule: inputBannerModule,
     inputAppsModule: inputAppsModule,
     inputBarModule: inputBarModule,
@@ -2597,6 +2597,7 @@ function init(opts) {
     lgHomeOptions: lgHomeOptions,
     lgSettingsModule: lgSettingsModule,
     savedPicturesModule: savedPicturesModule,
+    testCardsModule: testCardsModule,
     localAddress4: localAddress4,
     localConnectivityModule: localConnectivityModule,
     logsModule: logsModule,
@@ -2631,7 +2632,6 @@ function init(opts) {
     restartSoon: restartSoon,
     scopesModule: scopesModule,
     screenColourModule: screenColourModule,
-    screenGlowAllowed: screenGlowAllowed,
     screensaversModule: screensaversModule,
     screenshotsModule: screenshotsModule,
     screentimeModule: screentimeModule,

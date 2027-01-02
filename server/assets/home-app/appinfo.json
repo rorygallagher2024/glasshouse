@@ -14,5 +14,16 @@
   "bgColor": "#000000",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true,
-  "appCategory": ["home"]
+  "appCategory": ["home"],
+  "windowGroup": {
+    "name": "com.tvweb.home",
+    "owner": true,
+    "ownerInfo": {
+      "allowAnonymous": false,
+      "layers": [
+        { "name": "ttxSubtitleLayer", "z": 2 },
+        { "name": "subtitleLayer", "z": 1 }
+      ]
+    }
+  }
 }

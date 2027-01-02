@@ -12,6 +12,7 @@ var parseDf = require('./installer').parseDf;
 var fetch = require('./fetch');
 var hashFile = require('./installer').hashFile;
 var probeFetch = fetch.probeFetch;
+var autoUpdate = require('./autoupdate');
 
 var UPDATE_REPO = 'rorygallagher2024/glasshouse';
 // The recent releases rather than only the latest, for what each one since
@@ -40,6 +41,7 @@ var UPDATE = {
   whatsNew: [],
   whatsNewMore: 0,
   recent: [],
+  releases: [],     // those newer than the installed one, newest first: { version, published }
   checked: 0,       // last check that got an answer
   attempted: 0,     // last check, answered or not
   error: null,
@@ -138,6 +140,8 @@ function updateSummary() {
     client: fetch.client(),
     autoCheck: !!(config.update && config.update.check),
     askOnTv: !!(config.update && config.update.askOnTv),
+    autoInstall: !!(config.update && config.update.auto),
+    autoInstallDays: autoUpdate.delayDaysFor(config.update),
     rollbackTo: viaHomebrewChannel() ? null : rollbackVersion(),
     writable: config.allowControl,
     viaHomebrewChannel: viaHomebrewChannel(),
@@ -190,6 +194,7 @@ function checkForUpdate(force, cb) {
     UPDATE.whatsNew = found.whatsNew;
     UPDATE.whatsNewMore = found.more;
     UPDATE.recent = found.recent;
+    UPDATE.releases = found.releases;
     UPDATE.checked = Date.now();
     setUpdateState(verNewer(UPDATE.latest, currentVersion) ? 'available' : 'current');
     console.log('update: installed v' + shownVersion + ', latest v' + UPDATE.latest +
@@ -235,12 +240,14 @@ function readReleases(list, installed) {
     return r && /^v?\d+\.\d+/.test(String(r.tag_name || '')) && !r.draft && !r.prerelease;
   });
   if (!stable.length) return null;
-  var newer = [], recent = [];
+  var newer = [], recent = [], releases = [];
   stable.forEach(function (r) {
     var v = String(r.tag_name).replace(/^v/i, '');
     var entry = { version: v, summary: releaseSummary(r.body), url: linkOf(r) };
-    if (verNewer(v, installed)) newer.push(entry);
-    else if (entry.summary && recent.length < RECENT_MAX) recent.push(entry);
+    if (verNewer(v, installed)) {
+      newer.push(entry);
+      releases.push({ version: v, published: Date.parse(r.published_at) || 0 });
+    } else if (entry.summary && recent.length < RECENT_MAX) recent.push(entry);
   });
   var shown = newer.filter(function (r) { return r.summary; }).slice(0, WHATS_NEW_MAX);
   return {
@@ -249,8 +256,42 @@ function readReleases(list, installed) {
     notes: releaseSummary(stable[0].body),
     whatsNew: shown,
     more: newer.length - shown.length,
-    recent: recent
+    recent: recent,
+    releases: releases
   };
+}
+
+/*
+ * The newest release that has been out for minAgeMs, or null: the one to
+ * install without asking (lib/autoupdate). One withdrawn, or made a
+ * pre-release, is no longer among them. When minAgeMs is 0 or less, returns
+ * the newest stable release immediately without requiring a published timestamp
+ * or TV clock alignment.
+ */
+function settledRelease(minAgeMs, now) {
+  for (var i = 0; i < UPDATE.releases.length; i++) {
+    var r = UPDATE.releases[i];
+    if (!verNewer(r.version, currentVersion)) continue;
+    if (minAgeMs <= 0 || (r.published && now - r.published >= minAgeMs)) return r.version;
+  }
+  return null;
+}
+
+// The releases newer than the installed one: { version, published }, newest first.
+function newerReleases() {
+  return UPDATE.releases.filter(function (r) { return verNewer(r.version, currentVersion); });
+}
+
+/*
+ * Checks unless there is an answer from the last day, by the clock on the
+ * wall. The daily check's timer stands still while a TV sleeps and starts
+ * over when it restarts, so on many TVs it is days late, or has not run yet
+ * when the TV is switched on.
+ */
+var FRESH_MS = 20 * 3600 * 1000;
+function freshen(cb) {
+  if (UPDATE.latest && Date.now() - UPDATE.checked < FRESH_MS) return cb(null);
+  checkForUpdate(true, function (err) { cb(err || null); });
 }
 
 function scheduleUpdateChecks(firstMs) {
@@ -506,6 +547,8 @@ function installUpdate(opts, cb) {
   checkForUpdate(true, function (err) {
     if (err) return done({ ok: false, error: err.message });
     var ver = UPDATE.latest;
+    // One release in particular, as long as it is still offered.
+    if (opts.version) ver = UPDATE.releases.filter(function (r) { return r.version === opts.version; }).length ? opts.version : null;
     if (!ver) return done({ ok: false, error: msg('srv.update.noInfo', 'no release information yet - check first') });
     if (!verNewer(ver, currentVersion) && !opts.force) {
       return done({ ok: true, updated: false, installed: currentVersion, latest: ver,
@@ -652,10 +695,13 @@ function setPublishHandler(pubUpdate, pubDiscovery) {
 }
 
 module.exports = {
+  settledRelease: settledRelease,
+  freshen: freshen,
   init: init,
   UPDATE: UPDATE,
   setPublishHandler: setPublishHandler,
   updateSummary: updateSummary,
+  newerReleases: newerReleases,
   checkForUpdate: checkForUpdate,
   installUpdate: installUpdate,
   isBusy: isBusy,

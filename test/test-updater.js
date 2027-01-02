@@ -33,7 +33,13 @@ console.log('Running test-updater.js ...');
   assert.strictEqual(typeof s.state, 'string');
   assert.strictEqual(typeof s.available, 'boolean');
   assert.strictEqual(s.autoCheck, true);
+  assert.strictEqual(s.autoInstallDays, 3);
   assert.strictEqual(s.writable, true);
+  updater.init({ config: { allowControl: true, update: { check: true, auto: true, autoDelayDays: 0 } }, version: '0.50.0' });
+  assert.strictEqual(updater.updateSummary().autoInstallDays, 0);
+  updater.init({ config: { allowControl: true, update: { check: true, auto: true, autoDelayDays: 5 } }, version: '0.50.0' });
+  assert.strictEqual(updater.updateSummary().autoInstallDays, 5);
+  updater.init({ config: { allowControl: true, update: { check: true } }, version: '0.50.0' });
   assert.strictEqual('latest' in s, true);
   assert.strictEqual('client' in s, true);
   assert.strictEqual('rollbackTo' in s, true);
@@ -308,7 +314,8 @@ console.log('Running test-updater.js ...');
           'var out = a[a.indexOf("-o") + 1];',
           'function write(d) { if (out === "-") process.stdout.write(d); else fs.writeFileSync(out, d); }',
           'if (/api\\.github\\.com/.test(url)) {',
-          '  write(JSON.stringify([{ tag_name: "v9.9.9", html_url: "https://example.invalid/", body: "ok" }]));',
+          '  write(JSON.stringify([{ tag_name: "v9.9.10", html_url: "https://example.invalid/", body: "ok", published_at: "2026-01-09T00:00:00Z" },',
+          '    { tag_name: "v9.9.9", html_url: "https://example.invalid/", body: "ok", published_at: "2026-01-01T00:00:00Z" }]));',
           '} else if (/glasshouse-server-9\\.9\\.9\\.json$/.test(url)) {',
           '  var mode = process.env.UPD_TEST_MODE;',
           '  if (mode === "404") { process.exit(22); }',
@@ -335,16 +342,20 @@ console.log('Running test-updater.js ...');
             process.env.UPD_SOURCE_GZ = sourceGz;
             var cfg = { allowControl: true, update: { check: true, client: fakeCurl } };
             fetch.init({ config: cfg, clientDirs: [bin] });
-            updater.init({ config: cfg, version: '1.0.0', installDir: inst, df: function (d, cb) { cb(null); } });
+            updater.init({ config: cfg, version: '1.0.0', installDir: inst, df: function (d, cb) { cb(null); }, viaHomebrewChannel: function () { return false; } });
             updater.UPDATE.latest = null;
             updater.UPDATE.checked = 0;
             updater.UPDATE.attempted = 0;
             updater.UPDATE.state = 'idle';
-            updater.installUpdate({ force: true }, function (r) {
+            updater.installUpdate({ version: '9.9.9' }, function (r) {
               assert.ok(r && r.ok && r.updated, mode + ': update failed ' + JSON.stringify(r));
               var got = fs.readFileSync(path.join(inst, 'tvweb.js'), 'utf8');
               assert.ok(got.indexOf(wantMarker) !== -1, mode + ': expected ' + wantMarker + ', got ' + got);
-              next();
+              assert.strictEqual(r.latest, '9.9.9', 'the one asked for, not the newest');
+              updater.installUpdate({ version: '9.9.8' }, function (r2) {
+                assert.strictEqual(r2.ok, false, 'one no longer offered is refused');
+                next();
+              });
             });
           }
 

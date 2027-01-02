@@ -198,7 +198,8 @@ function launch(s, url, client) {
     var child;
     var stdio = /** @type {any} */ (s.input ? ['pipe', 'pipe', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe']);
     try {
-      child = spawn(nodePath, ['--max_old_space_size=' + HEAP_MB, workerPath], { detached: true, stdio: stdio });
+      var run = require('./children').withoutInherited(nodePath, ['--max_old_space_size=' + HEAP_MB, workerPath], stdio.length);
+      child = spawn(run.cmd, run.args, { detached: true, stdio: stdio });
     } catch (e) { return end(s, 'spawn'); }
     s.proc = child;
     var rest = '';

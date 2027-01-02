@@ -22,6 +22,8 @@ function renewals(states) {
   var changed = vm.runInNewContext(source.slice(from, to + 2) + '\npictureOnChanged', {
     power: require('../server/lib/power'),
     updateAsk: {onWake: nothing},
+    autoUpdate: {onWake: nothing, onOff: nothing},
+    os: {uptime: function () { return 9999; }},
     boseNotice: {onWake: nothing},
     boseSetup: {target: function () { return {onWake: function () { count++; }}; }},
     networkVolume: {woke: nothing},

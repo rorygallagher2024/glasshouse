@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glasshouse test card</title>
+<style>
+@font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-Regular.ttf') format('truetype');font-weight:400}
+@font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600}
+*{margin:0;padding:0;box-sizing:border-box}
+/* See-through over the video: what is drawn here is not changed by the picture settings. */
+html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#9aa0a8;cursor:none}
+/* A TV that is not 4K draws this page at 1280x720 (lib/appsize.js). */
+@media (width:1280px){html{width:1280px;height:720px}body{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}
+video{position:absolute;left:0;top:0;width:1920px;height:1080px}
+/* Dim, and gone after a few seconds, so that nothing but the card is on the screen. */
+#words{position:absolute;left:190px;right:190px;top:912px;-webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+.quiet #words,.quiet #nums{opacity:0}
+#nums{position:absolute;left:0;top:764px;width:1920px;font-size:24px;-webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+#nums span{position:absolute;width:80px;margin-left:-40px;text-align:center}
+#title{font-size:30px;font-weight:600;color:#d6d9dd}
+#title small{font-size:24px;font-weight:400;color:#9aa0a8;margin-left:18px}
+#keys{margin-top:12px;font-size:21px}
+#keys span{margin-right:34px;white-space:nowrap}
+#keys svg{width:22px;height:22px;margin-right:9px;vertical-align:-4px}
+/* On the sharpness card's mid grey and the full white window. */
+.onGrey,.onGrey #title,.onGrey #title small{color:#0b0d10}
+</style>
+</head>
+<body>
+<video id="v" muted autoplay loop></video>
+<div id="nums"></div>
+<div id="words"><div id="title"></div><div id="keys"></div></div>
+<script>
+/*
+ * A test card over the whole screen (lib/testcards.js): the card is a short
+ * still video, as the TV's picture settings act on video and not on a page.
+ * The page asks twice a second what to show, so a card changed on the dashboard
+ * shows here at once. Strict ES5: the TV's own browser runs it.
+ */
+(function () {
+  var POLL_MS = 500, CLOSE_MS = 60 * 60 * 1000, HDR_CLOSE_MS = 5 * 60 * 1000, TEXT_MS = 6000;
+  var KEY = { left: 37, right: 39, ok: 13, back: 461 };
+  // Where the numbers go: the middle of the first bar and the distance to the next.
+  var BARS = { black: [295, 190], white: [540, 120], 'hdr-steps': [295, 190] };
+  var ICONS = {
+    card: 'M10 7l-5 5 5 5M14 7l5 5-5 5',
+    ok: 'M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14', back: 'M9 7l-4 4 4 4M5 11h9a4 4 0 0 1 0 8h-3'
+  };
+  function $(id) { return document.getElementById(id); }
+  var v = $('v'), now = null, drawn = '', timer = null, misses = 0, touchedAt = Date.now();
+  var textTimer = null;
+
+  function escaped(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  function call(body, cb) {
+    var x = new XMLHttpRequest();
+    x.open(body ? 'POST' : 'GET', '/api/testcard' + (body ? '' : '?t=' + Date.now()), true);
+    x.timeout = 4000;
+    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} cb(j); };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+
+  function words(on) {
+    clearTimeout(textTimer);
+    document.body.classList[on ? 'remove' : 'add']('quiet');
+    if (on) textTimer = setTimeout(function () { words(false); }, TEXT_MS);
+  }
+
+  function draw() {
+    if (drawn === now.card) return;
+    drawn = now.card;
+    touchedAt = Date.now();
+    document.body.className = now.card === 'sharpness' || now.card === 'hdr-100' ? 'onGrey' : '';
+    v.src = '/assets/testcards/' + now.card + '.mp4';
+    var p = v.play();
+    if (p && p.then) p.then(null, function () {});
+    var at = BARS[now.card];
+    $('nums').innerHTML = (at && now.bars || []).map(function (level, i) {
+      return '<span style="left:' + (at[0] + i * at[1]) + 'px">' + Number(level) + '</span>';
+    }).join('');
+    $('title').innerHTML = escaped(now.title) + '<small>' + escaped(now.desc) + '</small>';
+    $('keys').innerHTML = now.keys.map(function (k) {
+      return '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+        ICONS[k.key] + '"/></svg>' + escaped(k.label) + '</span>';
+    }).join('');
+    words(true);
+  }
+
+  function poll() {
+    clearTimeout(timer);
+    // Left on by mistake, a still card is not good for the panel, and one at full brightness least of all.
+    if (Date.now() - touchedAt > (now && now.hdr ? HDR_CLOSE_MS : CLOSE_MS)) {
+      // Asked once; the next answer is the one that closes the page.
+      touchedAt = Date.now();
+      return show(null);
+    }
+    call(null, function (j) {
+      if (j && j.card) {
+        misses = 0;
+        now = j;
+        draw();
+      } else if (j || ++misses > 6) return window.close();
+      timer = setTimeout(poll, POLL_MS);
+    });
+  }
+
+  function show(id) { call({ show: id }, function () { poll(); }); }
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k === KEY.back) { e.preventDefault(); return show(null); }
+    if (!now) return;
+    if (k === KEY.left) show(now.previous);
+    else if (k === KEY.right) show(now.next);
+    else if (k === KEY.ok) { touchedAt = Date.now(); words(document.body.classList.contains('quiet')); }
+    else return;
+    e.preventDefault();
+  });
+  poll();
+})();
+</script>
+</body>
+</html>

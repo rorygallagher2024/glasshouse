@@ -94,6 +94,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--w06);padding:16
   </details>
 </div>
 </section>
+<section>
+<h2 class="pv-sec">Errors</h2>
+<div class="example">
+  <p class="sub">What did not happen, then why, where the owner pressed.</p>
+  <div class="pv-note-acts"><button type="button" class="pill idle" id="install">Install</button></div>
+  <div class="sub" role="status" id="install-note"></div>
+</div>
+</section>
 <script src="/assets/ui/format.js"></script>
 <script>
 const el = id => document.getElementById(id);
@@ -104,6 +112,11 @@ el('preview').onclick = e => {
   updateToggle(button, { on, label: on ? 'On' : 'Off', cls: on ? 'good' : 'idle' });
   button.setAttribute('aria-pressed', String(on));
 };
+el('install').onclick = () => {
+  el('install-note').textContent = 'Installing…';
+  setTimeout(() => noteError(el('install-note'), 'not enough free space: 12 MB needed, 4 MB free', 'Clock was not installed.'), 800);
+};
+noteError(el('install-note'), 'not enough free space: 12 MB needed, 4 MB free', 'Clock was not installed.');
 el('level').oninput = e => {
   el('value').value = el('fill').style.width = e.target.value + '%';
 };

@@ -220,6 +220,12 @@ var provider = http.createServer(function (req, res) {
     return res.end('#EXTM3U\n#EXTINF:-1 group-title="Locked",Locked One\n' + base + '/locked/master.m3u8\n' +
       '#EXTINF:-1 group-title="Locked",Open One\n' + base + '/open/master.m3u8\n');
   }
+  // An Xtream channel as HLS, in two languages.
+  if (u === '/live/canary-user/canary-pass/101.m3u8') {
+    res.writeHead(200);
+    return res.end('#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="English",LANGUAGE="en",DEFAULT=YES,URI="en.m3u8"\n' +
+      '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="Svenska",LANGUAGE="sv",URI="sv.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,AUDIO="a"\nvideo.m3u8\n');
+  }
   if (/^\/(locked|open)\/master\.m3u8$/.test(u)) {
     res.writeHead(200);
     return res.end('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nvideo.m3u8?w=30\n');
@@ -1460,6 +1466,21 @@ step('Tvheadend channel playback relays the playlist login without passing it on
       });
     });
   });
+});
+
+step('an HLS channel opens in the sound track chosen for it, and as it is where it has no such track', function (done) {
+  var plain = base + '/live/canary-user/canary-pass/101.m3u8';
+  iptv.playUrl(xc, 'x101', false, function (stream) {
+    assert.ok(/^\/api\/iptv\/hls\/\d+\.m3u8$/.test(stream.url), stream.url);
+    assert.deepEqual([stream.format, stream.sounds, stream.sound], ['hls', [{ name: 'English', lang: 'en', short: 'en' }, { name: 'Svenska', lang: 'sv', short: 'sv' }], 1]);
+    iptv.playUrl(xc, 'x101', false, function (other) {
+      assert.deepEqual([other.url, other.sounds], [plain, undefined]);
+      iptv.playUrl(xc, 'x101', false, function (unasked) {
+        assert.strictEqual(unasked.url, plain, 'a language alone, as every stream is asked for with, changes nothing');
+        done();
+      }, 'hls', { lang: 'sv' });
+    }, 'hls', { sounds: true, lang: 'fi' });
+  }, 'hls', { sounds: true, lang: 'sv' });
 });
 
 step('an MPEG-TS channel is relayed for Home\'s own player, following the panel\'s redirect; an HLS one is not', function (done) {

@@ -219,7 +219,7 @@ var WAKE_FOCUS_MS = 250;
 // Loaded, its window showed 46 to 115 ms after the launch.
 var WAKE_FOCUS_HOLD_MS = 250;
 var WAKE_FOCUS_RELAUNCH_MS = 1000;
-// After the compositor restarted (lib/guidepatch), how long before the view is closed and opened again: the compositor is up by then.
+// After the compositor restarted (legacy key handler cleanup), how long before the view is closed and opened again: the compositor is up by then.
 var COMPOSITOR_UP_MS = 8000;
 var compositorUpMs = COMPOSITOR_UP_MS;
 var compositorTimer = null;
@@ -619,7 +619,7 @@ var lastSource = null;
 var SKIP_CARD_APPS = {
   'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.homebar': true,
   'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true, 'com.tvweb.ask': true, 'com.tvweb.hacamera': true,
-  'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true
+  'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true, 'com.tvweb.testcard': true
 };
 var lastCard = '';
 var BACK_ACTIONS = ['switcher', 'last', 'none'];
@@ -1582,7 +1582,7 @@ function setLayout(body, cb) {
   if (!config.inputBarPrevious) previousCard = '';
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
-  if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
+  if (c.surfaceTone !== config.surfaceTone || (config.styleNotices && c.inputBarTransparent !== config.inputBarTransparent)) onSurfaceToneFn();
   if (c.styleNotices !== config.styleNotices) onNoticesFn();
   if (c.inputBarPressCloses !== config.inputBarPressCloses) onInputBarPressFn();
   if (c.enabled && c.homeOpensBar !== config.homeOpensBar) onHomeOpensBarFn();
@@ -3460,6 +3460,13 @@ function weatherPlaceOf(v) {
     lat: Math.round(lat * 10000) / 10000,
     lon: Math.round(lon * 10000) / 10000
   };
+}
+
+// The weather's place for following the sun elsewhere, or null. live while the
+// weather is shown for it.
+function sunPlace() {
+  var c = readConfig(), p = c.weatherPlace;
+  return p && { latitude: p.lat, longitude: p.lon, name: p.name, live: c.weather === 'internet' };
 }
 
 function placeKey(place) { return place ? place.lat + ',' + place.lon : ''; }
@@ -6419,8 +6426,7 @@ function remoteWakeFixNow(fix) {
 }
 
 /*
- * The compositor was restarted under the open view (lib/guidepatch changing
- * LG's key handler): the view's window went with it, sam still counts it as
+ * The compositor was restarted under the open view (legacy key handler cleanup): the view's window went with it, sam still counts it as
  * running, and a launch only brings it to the front, so the view never
  * answers and LG's Home is given the place. Wait for the compositor to settle,
  * and reopen Home only if Home is still in front or no app/input is; leave an
@@ -6503,7 +6509,7 @@ function watchNothingInFront() {
   }, nothingFrontMs);
 }
 
-// Just before lib/guidepatch restarts the compositor: the input in front, to go back to.
+// Just before legacy key handler cleanup restarts the compositor: the input in front, to go back to.
 function compositorRestarting() {
   cancelPreloadRetry();
   inputBeforeRestart = isInputApp(foreground) && foreground !== LIVE_TV ? foreground : '';
@@ -7430,6 +7436,7 @@ module.exports = {
   setHomeBoard: setHomeBoard,
   info: info,
   weatherPlaces: weatherPlaces,
+  sunPlace: sunPlace,
   weather: weather,
   open: open,
   ejectDrive: ejectDrive,

@@ -5,7 +5,7 @@
  *
  * Eligible only for a fresh, uncustomised install that has not applied or
  * dismissed the prompt. Each item is included only where this TV's webOS
- * version supports it cleanly (no fragile native binary patches during setup).
+ * version supports it cleanly.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -64,8 +64,7 @@ function init(opts) {
 function availableItems(hasAlwaysOn) {
   var out = [];
   var hb = homebarModule ? homebarModule.status() : null;
-  // Exclude native webOS 11 binary patches from one-click onboarding (35 s compositor restart).
-  if (hb && hb.offered && !hb.native) {
+  if (hb && hb.offered) {
     out.push({
       id: 'homeBar',
       title: msg('setup.rec.homeBar', 'Glasshouse Bar'),

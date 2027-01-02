@@ -62,7 +62,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | **Switch-off picture** | Shows Glasshouse's picture in place of LG's logo |
     | **Hidden input banner** | Stops LG's banner showing when you change input |
     | **120 frames a second** | [Experimental](120hz.md). Changes the running system's memory. |
-    | **Remote buttons on webOS 11** | When **Full remote keys (webOS 11)** is switched on, uses Glasshouse's native key filter plugin with its config and socket in `/run/tvweb/keyfilter` (otherwise, a changed copy of an LG library on a few TVs) |
+    | **Remote buttons on webOS 11** | Uses Glasshouse's native key filter plugin with its config and socket in `/run/tvweb/keyfilter` |
 
 ## Settings you change
 
@@ -93,6 +93,7 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
 | **Home Assistant** | Your broker and your Home Assistant | All the time |
 | **IPTV** | Your provider | Every night, and every six hours for the guide |
 | **Missing logos for the TV's own channels** | GitHub | When you switch it on, and for new channels |
+| **Receiver volume add-on** | The local address entered in the add-on | When enabled on HDMI ARC, at start and after TV volume events. With separate permission and control switched on, sends volume and mute commands on remote presses |
 | **Bose soundbar** | Bose, for the sign-in | Only while Bose is selected, at startup, on wake and every few hours |
 | **Weather from the internet** | Open-Meteo, with your place's coordinates | Every 30 minutes, while the screen is on |
 | **News** | The feeds you add | Every 10 minutes, while they show |

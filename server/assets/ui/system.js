@@ -121,7 +121,7 @@ async function loadHdmi() {
     hdmiGridHtml = '';
     currentHdmiInputs = hdmiLast = null;
     q('hdmi-cur').textContent = q('hdmi-links').textContent = '';
-    q('hdmi-grid').innerHTML = `<div class="sub">${esc(t('metrics.hdmi.failed', 'Could not read HDMI state \u2014 {error}', { error: e.message }))}</div>`;
+    q('hdmi-grid').innerHTML = errorBox(t('metrics.hdmi.failed', 'Could not read HDMI state \u2014 {error}', { error: e.message }));
   }
 }
 
@@ -160,7 +160,7 @@ async function loadProcesses() {
     }).join('');
   } catch (e) {
     q('proc-list').innerHTML =
-      `<div class="sub">${esc(t('metrics.processes.failed', 'Could not read the process list \u2014 {error}', { error: e.message }))}</div>`;
+      errorBox(t('metrics.processes.failed', 'Could not read the process list \u2014 {error}', { error: e.message }));
   }
 }
 
@@ -185,7 +185,7 @@ async function loadCpu() {
       : `<div class="sub">${esc(t('metrics.cpu.idle', 'Nothing used any CPU over the sample.'))}</div>`;
   } catch (e) {
     q('cpu-list').innerHTML =
-      `<div class="sub">${esc(t('metrics.cpu.failed', 'Could not measure CPU usage \u2014 {error}', { error: e.message }))}</div>`;
+      errorBox(t('metrics.cpu.failed', 'Could not measure CPU usage \u2014 {error}', { error: e.message }));
   } finally {
     cpuInFlight = false;
   }

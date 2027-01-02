@@ -15,7 +15,7 @@ only, never from a link or a file.
 Each installed add-on has an **Open** button, and a button for each of the
 ways it can be opened, such as a compact view. It also opens from the TV's
 apps like any other app, and a button on the remote can open it, or one of its
-ways, on webOS 4 to 10 ([Remote keys](remote.md#available-actions)). Its settings are below it, and are saved as soon as
+ways, on webOS 4 to 11 ([Remote keys](remote.md#available-actions)). Its settings are below it, and are saved as soon as
 they are changed; **Reset to defaults** puts them all back. An add-on that is
 open when its settings change reads them the next time it is opened.
 

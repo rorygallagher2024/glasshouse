@@ -332,6 +332,39 @@ method, `whiteBalancePoint`, the gain and offset keys, `whiteBalanceCodeValue`,
 `whiteBalanceIre`, `whiteBalanceLuminance` and the four point lists; the C2
 adds the `10pt` keys and `colorTemperature`.
 
+### Picture settings act on video, not on pages (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Measured on 2 January 2027 on an OLED42C24LA and an OLED65B8SLC. A web app
+showed the same colours twice: on the left in a 1080p H.264 video, on the right
+drawn by the page over it. LG's capture service was read with `method: VIDEO`
+and, for the page, `GRAPHIC`, while one setting at a time was changed in the
+app's picture mode (Expert, Dark Room).
+
+| Setting | Video, mid grey (C2 / B8) | Page, mid grey |
+|---|---|---|
+| Contrast 85, Black level 50 | 117 / 117 | 128 |
+| Contrast 60 | 95 / 89 | 128 |
+| Black level 60 | 123 / 123 | 128 |
+
+Colour depth at 20 took the red of the video from 147 to 77 on the C2, and from
+166 to 85 on the B8, and left the page's at 191. So a test picture drawn on a
+page says nothing about these settings. Changes to sharpness do not show in
+these flat areas. With `DISPLAY`, the C2's capture has both layers and the B8's
+only the page.
+
+About still pictures as video, on both TVs:
+
+- An H.264 file made by macOS's VideoToolbox at quality 1.0 played as a broken
+  grey picture, though it decoded correctly on a Mac. At 0.95 it was right.
+- A looping 10 second clip restarts in 45 to 70 ms with no gap in the captures,
+  and does not keep the screen saver away: it came on after two minutes.
+- HEVC Main 10 with PQ, BT.2020 and HDR10 metadata in a page's `<video>` puts
+  the TV in HDR, with LG's HDR badge. `getSystemSettings` for the picture then
+  answers for input `default`, dynamic range `hdr`, in the mode last used there,
+  and goes back to `sdr` with the next SDR clip.
+- `tv.model.supportHDR` in `com.webos.service.config/getConfigs` is `true` on
+  both.
+
 ### Driver files that must not be read (B8, webOS 4.4.3)
 
 On an OLED65B8SLC, reading `/proc/lg/de/win0/status` while the picture mode
@@ -489,6 +522,16 @@ deploys, sam rereads after hiding and showing tiles, a remote keys filter
 reload and a screen saver switch; none of these, repeated, lost it again, so
 the cause is not known. Start screensaver now checks `getAppInfo` first and
 rereads the apps where sam has lost it.
+
+## A second request during a direct launch (C1)
+
+In the [C1 log from #3017](https://github.com/rorygallagher2024/glasshouse/issues/3017)
+on 0.202.92, tvpower returned to Screen On and Glasshouse launched the saver
+app directly at 09:28:06 UTC. At 09:30:08 tvpower reported Request Screen Saver.
+There was no observed transition to Screen Saver before a key closed the app
+at 09:31:42. Both subsequent starts found Screen Saver Ready, still there after
+three seconds. This is consistent with a second idle start while the app is
+already showing. The log cannot establish when Ready began or what blocked it.
 
 ## tvpower dropping a screen saver request (webOS 9.2.2, G3)
 
@@ -918,6 +961,21 @@ the speaker's clipped wave items 45 degrees around their bottom left corner
 terminated `qml-runner` with signal 11. Keep those clips axis-aligned.
 The OLED42C24LA (webOS 9.2.2) drew both versions. A preview sized to
 1366×768 on these TVs checks geometry but still uses their own pixel ratio.
+
+On an OLED55C14LB (webOS 6.5.3, firmware `03.53.45`, [#3160](https://github.com/rorygallagher2024/glasshouse/issues/3160)),
+rotating the clipped `overlayring.js` items inside `barspinner.js`'s
+`RotationAnimation` terminated `surface-manager-daemon.service` with signal 11
+3.4 to 3.9 s after pressing Settings while `com.apple.appletv` was playing
+(where `com.tvweb.settingsbar` takes ~2.1 s to appear, past the 400 ms spinner
+delay). Drawing the loading ring without `clip: true` showed the rotating
+spinner and opened `com.tvweb.settingsbar` over Apple TV with no crash.
+
+The volume dial also rotates a clipped item, but only when the level changes.
+In isolated `qml-runner` windows on the B8 and C2 above, a sweep from 0 to
+100 and back in half steps, including mute, completed without a crash. The
+dial drew correctly at 0, 37.5 and 100 in 1280×720, 1366×768 and 1920×1080
+previews. Neither TV runs the C1's Qt build. A successful standalone test
+cannot establish that the same geometry is safe in the compositor.
 
 ## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
 

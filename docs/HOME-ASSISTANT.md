@@ -79,12 +79,14 @@ This uses MQTT, a small messaging service that Home Assistant can run for you.
 2. Go to **Settings → Devices & services** and set up **MQTT** when it is offered.
 3. Make a [login just for the TV](SECURITY.md#hardening-the-mqtt-bridge).
 
-**In Glasshouse**, open the **Home Assistant** tab and find **Let Home Assistant see this TV**:
+**In Glasshouse**, open the **Home Assistant** tab and, under **Let Home Assistant see and control this TV**, press **Set up**:
 
 1. Enter the broker's address and the login. With the Mosquitto add-on, the address is Home Assistant's own.
 2. Press **Connect**. Glasshouse restarts.
 
 The TV appears in Home Assistant a few seconds later, under **Settings → Devices & services → MQTT**. **Try it** sends a test message to the TV.
+
+To stop or start sharing the TV later, use **Connect to the broker**, then **Save & restart**. While something isn't saved, the tab says **Unsaved changes**, and **Discard** puts it back. You can open other tabs without losing it.
 
 ??? failure "It doesn't connect"
 
@@ -95,13 +97,13 @@ The TV appears in Home Assistant a few seconds later, under **Settings → Devic
 
 ### Choose what Home Assistant gets {#entity-selection}
 
-Under **What Home Assistant gets**, switch whole groups on or off. **Advanced** has each one. The TV's picture, sound, input and other settings are off to begin with.
+Once the TV is connected, switch whole groups on or off under **What Home Assistant gets**. **Advanced** has each one. The TV's picture, sound, input and other settings are off to begin with.
 
 <span id="piccap-and-hue-sync"></span>With [PicCap](piccap.md) or [Hue Sync](huesync.md) installed, Home Assistant gets a switch for each.
 
 ## Show Home Assistant on the TV {#configuring-the-home-assistant-api}
 
-<span id="reading-home-assistant-entities"></span>On the **Home Assistant** tab, find **Connect to Home Assistant**:
+<span id="reading-home-assistant-entities"></span>On the **Home Assistant** tab, under **Show Home Assistant on the TV**, press **Set up**:
 
 1. Enter the address you open Home Assistant at, such as `http://homeassistant.local:8123`.
 2. Press **Open the token page**. Under **Long-lived access tokens**, create one named Glasshouse, and paste it in.

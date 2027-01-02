@@ -42,9 +42,20 @@ function cfgSyncEnabled() {
   // The 'on' class is the switch's state, kept through the pill's restyling.
   btn.className = 'pill pill-toggle ' + (on ? 'good on' : 'idle');
   btn.textContent = on ? t('common.on', 'On') : t('common.off', 'Off');
-  q('cfg-enabled-note').textContent = on
-    ? t('mqtt.use.on', 'Home Assistant sees the TV and can send it commands.')
-    : t('mqtt.use.off', 'Home Assistant does not see the TV. Nothing else is affected.');
+  renderMqttUseNote();
+}
+
+// What the TV is doing now, and that a switch moved since is not saved.
+function renderMqttUseNote() {
+  const on = q('cfg-enabled').classList.contains('on');
+  let text;
+  if (on !== cfgMqttSaved.enabled && !mqttConnecting) {
+    text = on ? t('mqtt.use.onUnsaved', 'Not saved yet. To switch it on, save at the bottom of this tab.')
+      : t('mqtt.use.offUnsaved', 'Not saved yet. To switch it off, save at the bottom of this tab.');
+  } else if (!on) text = t('mqtt.use.off', 'Home Assistant does not see the TV. Nothing else is affected.');
+  else if (cfgLastStatus && cfgLastStatus.state === 'connected') text = t('mqtt.use.on', 'Home Assistant sees the TV and can send it commands.');
+  else text = t('mqtt.use.waiting', 'Home Assistant sees the TV once the broker is connected.');
+  q('cfg-enabled-note').textContent = text;
 }
 
 // Certificate verification is meaningless without TLS, so it follows it.
@@ -153,7 +164,7 @@ function renderMqttBrokerNode(st, isEnabled) {
   }
   const tlsTag = q('mqtt-node-broker-tls');
   if (tlsTag) {
-    const isTls = !!(st.tls || cfgTls);
+    const isTls = !!(st.broker ? st.tls : cfgTls);
     tlsTag.hidden = !isTls;
   }
   const dotEl = q('mqtt-dot-broker');
@@ -168,7 +179,8 @@ function renderMqttTopology(st) {
   if (st) cfgLastStatus = st;
   st = cfgLastStatus || { state: 'disabled' };
 
-  const isEnabled = q('cfg-enabled') ? q('cfg-enabled').classList.contains('on') : (st.state !== 'disabled');
+  // What is saved, not the switch: moving that changes nothing until the save.
+  const isEnabled = cfgMqttSaved.enabled && !!cfgMqttSaved.host;
   const isErr = isEnabled && st.state === 'error';
   const netEl = q('mqtt-net');
   if (netEl) {
@@ -189,6 +201,7 @@ function renderMqttTopology(st) {
 
   renderMqttBrokerNode(st, isEnabled);
   renderMqttGoal(st, isEnabled);
+  renderMqttUseNote();
 }
 
 /*
@@ -198,7 +211,23 @@ function renderMqttTopology(st) {
  */
 const haEditing = { ha: false, mqtt: false };
 
+// A connection's form waits for Set up on its card, a search or a link, unless there is something saved.
+const haAsked = {};
+function haReveal(id) {
+  haAsked[id] = true;
+  q(id).hidden = false;
+}
+
+function haShowSections() {
+  const mqtt = cfgMqttSaved.enabled || !!cfgMqttSaved.host;
+  q('ha-api-section').hidden = !(cfgHaUrl || cfgHaTokenSet || haAsked['ha-api-section']);
+  q('mqtt-section').hidden = !(mqtt || haAsked['mqtt-section']);
+  // Nothing to choose until Home Assistant gets anything.
+  q('mqtt-gets').hidden = !(mqtt || haAsked['mqtt-gets']);
+}
+
 function haGoTo(id) {
+  haReveal(id);
   const el = q(id);
   if (el && el.scrollIntoView) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
@@ -225,26 +254,29 @@ function setGoal(prefix, dot, text, configured) {
 // Saved settings, as loadSettings last read them: the switch on the page means nothing until saved.
 let cfgMqttSaved = { enabled: false, host: '' };
 
-function renderMqttGoal(st, isEnabled) {
-  const saved = cfgMqttSaved.enabled && !!cfgMqttSaved.host;
+// The doorbell camera's picture comes through the other connection, so that has to be on too.
+function renderMqttCameraNote() {
+  const note = q('mqtt-try-cam-note');
+  if (!note) return;
+  const ready = cfgHaEnabled && !!cfgHaUrl && cfgHaTokenSet;
+  note.hidden = ready;
+  note.textContent = ready ? '' : t('mqtt.try.camera.needsHa', 'Needs Connect to Home Assistant above, which the picture comes through.');
+}
+
+function renderMqttGoal(st, saved) {
   const state = st && st.state;
   if (!saved) setGoal('mqtt', 'idle', cfgMqttSaved.host ? t('ha.goal.off', 'Turned off') : t('ha.goal.notSet', 'Not set up'), !!cfgMqttSaved.host);
   else if (state === 'connected') setGoal('mqtt', 'good', t('mqtt.state.connected', 'Connected'), true);
   else if (state === 'error') setGoal('mqtt', 'bad', t('ha.goal.brokerError', 'Cannot reach the broker'), true);
   else setGoal('mqtt', 'warn', t('mqtt.state.connecting', 'Connecting'), true);
 
-  const works = saved && isEnabled && state === 'connected' && !haEditing.mqtt;
+  const works = saved && state === 'connected' && !haEditing.mqtt;
   const done = q('mqtt-done'), form = q('mqtt-form');
   if (done) done.hidden = !works;
   if (form) form.hidden = works;
   const tryEl = q('mqtt-try');
   if (tryEl) tryEl.hidden = !works;
-  const camNote = q('mqtt-try-cam-note');
-  if (camNote) {
-    const haSet = !!(cfgHaUrl && cfgHaTokenSet);
-    camNote.hidden = haSet;
-    camNote.textContent = haSet ? '' : t('mqtt.try.camera.needsHa', 'Needs Connect to Home Assistant above, which the picture comes through.');
-  }
+  renderMqttCameraNote();
   const msgEl = q('mqtt-done-msg');
   if (msgEl && works) {
     msgEl.textContent = t('mqtt.done.connected', 'Connected to the broker at {broker}. Home Assistant finds the TV as {name}.', {
@@ -299,8 +331,8 @@ function mqttConnect() {
     return;
   }
   q('cfg-enabled').classList.add('on');
-  cfgSyncEnabled();
   mqttConnecting = true;
+  cfgSyncEnabled();
   saveSettings().finally(function () { mqttConnecting = false; });
 }
 
@@ -518,8 +550,7 @@ async function mqttTry(kind) {
     });
     const j = await r.json();
     if (!j.ok) {
-      m.className = 'cfg-msg ha-try-msg bad';
-      m.textContent = j.error || t('mqtt.try.failed', 'Could not send it.');
+      noteError(m, j.error || t('mqtt.try.failed', 'Could not send it.'));
       return;
     }
     m.className = 'cfg-msg ha-try-msg good';
@@ -527,8 +558,7 @@ async function mqttTry(kind) {
       ? t('mqtt.try.sentAsk', 'Sent. Look at the TV and answer it with the remote; Home Assistant gets the answer.')
       : t('mqtt.try.sentNotify', 'Sent. Look at the TV.');
   } catch (e) {
-    m.className = 'cfg-msg ha-try-msg bad';
-    m.textContent = e.message;
+    noteError(m, e.message);
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -640,7 +670,7 @@ async function loadSettings(keepMsg) {
   try {
     const r = await fetch(api('/api/settings'));
     const j = await r.json();
-    if (!j.ok) { cfgMsg(j.error || t('mqtt.readFailed', 'Could not read settings'), 'bad'); return; }
+    if (!j.ok) throw new Error(j.error || t('mqtt.readFailed', 'Could not read settings'));
     if (j.status) renderCfgStatus(j.status);
     const m = j.mqtt, d = j.device;
     cfgDevice = d;
@@ -703,6 +733,7 @@ async function loadSettings(keepMsg) {
     if (haTokenHint) {
       haTokenHint.textContent = cfgHaTokenSet ? t('ha.token.set', 'A token is set. Leave blank to keep it.') : '';
     }
+    haShowSections();
     renderHaSteps();
     if (!m.host) prefillBrokerHost();
     const haSaveBtn = q('cfg-ha-save-btn');
@@ -724,6 +755,8 @@ async function loadSettings(keepMsg) {
     if (m.entityCatalogue) cfgCatalogue = m.entityCatalogue;
     renderEntitiesUI();
     renderMqttTopology(j.status);
+    mqttFormSaved = JSON.stringify(mqttFormBody());
+    renderUnsaved();
 
     ['cfg-host', 'cfg-port', 'cfg-user', 'cfg-pass'].forEach(id => {
       const input = q(id);
@@ -751,7 +784,10 @@ async function loadSettings(keepMsg) {
         ? t('mqtt.save.note', 'Saving restarts the server. The dashboard reconnects on its own.')
         : t('mqtt.controlsOff', 'Controls are disabled in config.json, so settings cannot be changed from here.'));
     }
-  } catch (e) { cfgMsg(e.message, 'bad'); }
+  } catch (e) {
+    haReveal('mqtt-section');
+    cfgMsg(e.message, 'bad');
+  }
 }
 
 // The interval field is in seconds; a blank one keeps the default.
@@ -760,7 +796,8 @@ function cfgIntervalMs(v) {
   return sec > 0 ? Math.round(sec * 1000) : 10000;
 }
 
-async function saveSettings() {
+// What Save & restart sends for the broker and what Home Assistant gets.
+function mqttFormBody() {
   const enabled = q('cfg-enabled').classList.contains('on');
   const hostEl = q('cfg-host');
   const body = {
@@ -780,7 +817,7 @@ async function saveSettings() {
         // Every category the server knows: the new settings ones start off, the rest on.
         const ents = {};
         for (const c of cfgCategories) ents[c.id] = cfgCatOn(c);
-        ents.disabled = cfgEntities.disabled || [];
+        ents.disabled = (cfgEntities.disabled || []).slice().sort();
         return ents;
       })()
     },
@@ -790,6 +827,72 @@ async function saveSettings() {
   // An untouched password field means "keep the stored one", not "clear it".
   const pass = q('cfg-pass').value;
   if (pass !== '' || !cfgPasswordSet) body.mqtt.password = pass;
+  return body;
+}
+
+/*
+ * Changes not saved yet. The broker's half is compared with the form as it was
+ * read, so a change put back is no longer one. They are kept while another tab
+ * is open, and only closing or reloading the page loses them, which asks first.
+ */
+let mqttFormSaved = null;   // null until the settings are read
+
+function mqttUnsaved() {
+  return mqttFormSaved !== null && JSON.stringify(mqttFormBody()) !== mqttFormSaved;
+}
+
+function haUnsaved() {
+  const url = q('cfg-ha-url'), token = q('cfg-ha-token');
+  return mqttFormSaved !== null && ((!!url && url.value.trim() !== cfgHaUrl) || (!!token && token.value.trim() !== '') || cfgHaVerify !== cfgHaSavedVerify);
+}
+
+function renderUnsaved() {
+  const mqtt = mqttUnsaved(), ha = haUnsaved();
+  q('cfg-unsaved').hidden = !mqtt;
+  q('cfg-ha-unsaved').hidden = !ha;
+  // In view from anywhere in the section, except while the steps' own Connect is the way to save.
+  q('cfg-save').classList.toggle('stick', mqtt && (cfgMqttSaved.enabled || q('cfg-enabled').classList.contains('on')));
+  q('mqtt-tab-unsaved').hidden = !(mqtt || ha);
+}
+
+// Puts the broker's half back as saved, and leaves what is typed for the other connection.
+async function discardMqttChanges() {
+  const typed = { url: q('cfg-ha-url').value, token: q('cfg-ha-token').value, verify: cfgHaVerify, unsaved: haUnsaved() };
+  await loadSettings();
+  if (!typed.unsaved) return;
+  q('cfg-ha-url').value = typed.url;
+  q('cfg-ha-token').value = typed.token;
+  cfgHaVerify = typed.verify;
+  renderHaVerifyToggle();
+  renderHaSteps();
+  renderUnsaved();
+}
+
+function discardHaChanges() {
+  q('cfg-ha-url').value = cfgHaUrl;
+  q('cfg-ha-token').value = '';
+  cfgHaVerify = cfgHaSavedVerify;
+  setHaFeedback('');
+  renderHaVerifyToggle();
+  renderHaSteps();
+  prefillBrokerHost();
+  renderUnsaved();
+}
+
+// Every control in the tab, after its own handler has run.
+['input', 'change', 'click'].forEach(type => {
+  q('mqttpane').addEventListener(type, () => setTimeout(renderUnsaved, 0));
+});
+
+window.addEventListener('beforeunload', e => {
+  if (!mqttUnsaved() && !haUnsaved()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
+async function saveSettings() {
+  const body = mqttFormBody();
+  const sent = JSON.stringify(body);
 
   const haUrlEl = q('cfg-ha-url');
   const haTokenEl = q('cfg-ha-token');
@@ -814,6 +917,14 @@ async function saveSettings() {
       if (saveBtn) saveBtn.disabled = false;
       return;
     }
+    mqttFormSaved = sent;
+    if (body.homeAssistant) {
+      // Saved with it, and read back once the server is up.
+      cfgHaUrl = haUrl;
+      cfgHaSavedVerify = cfgHaVerify;
+      if (haToken !== '') { cfgHaTokenSet = true; haTokenEl.value = ''; }
+    }
+    renderUnsaved();
     cfgMsg(t('mqtt.restarting', 'Saved. Restarting...'));
     await waitForServer();
   } catch (e) {
@@ -826,8 +937,7 @@ async function saveSettings() {
 
 function openHaSettings() {
   showTab('mqtt');
-  const sec = q('ha-api-section');
-  if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  haGoTo('ha-api-section');
 }
 
 function renderHaEnabledToggle() {
@@ -975,6 +1085,7 @@ function updateHaReadPulse(st, statusObj) {
 }
 
 function renderHaStatus(statusObj) {
+  renderMqttCameraNote();
   if (statusObj) haLastStatus = statusObj;
   else statusObj = haLastStatus;
   const st = !cfgHaEnabled ? 'disabled'
@@ -1103,8 +1214,11 @@ async function saveHaSettings() {
     cfgHaSavedVerify = cfgHaVerify;
     renderHaEnabledToggle();
     renderHaVerifyToggle();
+    const urlInput = q('cfg-ha-url');
+    if (urlInput) urlInput.value = cfgHaUrl;
     const tokenInput = q('cfg-ha-token');
     if (tokenInput) tokenInput.value = '';
+    renderUnsaved();
     const tokenHint = q('cfg-ha-token-hint');
     if (tokenHint) {
       tokenHint.textContent = cfgHaTokenSet ? t('ha.token.set', 'A token is set. Leave blank to keep it.') : '';
@@ -1163,7 +1277,7 @@ async function testHaConnection() {
       body: JSON.stringify({ url: url, token: token || undefined, tlsRejectUnauthorized: cfgHaVerify })
     });
     const j = await r.json();
-    const unsaved = (url !== cfgHaUrl) || (token !== '') || (cfgHaVerify !== cfgHaSavedVerify);
+    const unsaved = haUnsaved();
     if (j.ok) {
       if (!unsaved && cfgHaEnabled) renderHaStatus({ state: 'connected', message: j.message });
       setHaFeedback(unsaved

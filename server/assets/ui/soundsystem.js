@@ -96,7 +96,7 @@ function soundSystemViewChanged() {
     soundSystemPreview = null;
   }
   if (activeTab !== 'audio') soundSystemData = null;
-  if (!soundSystemBusy && !document.hidden && make && make !== 'none' && !soundSystemPreview) {
+  if (!soundSystemBusy && !document.hidden && q('audio-system').open && make && make !== 'none' && !soundSystemPreview) {
     soundSystemPreload(make);
   }
   soundbarViewChanged();

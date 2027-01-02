@@ -35,7 +35,7 @@ The **Metrics** tab (`/?tab=metrics`) exposes live hardware and software telemet
 
     ---
 
-    Battery level and when it was last read (from LG's remote service where it reports a percentage or step, and over Bluetooth on webOS 9, 10 and 11), live Bluetooth status (`Connected` / `Standby`), signal strength, remote model, and firmware version, retained across server restarts.
+    Battery level (from LG's remote service where it reports a percentage or step, and over Bluetooth on webOS 9, 10 and 11), live Bluetooth status (`Connected` / `Standby`) and signal strength, retained across server restarts. The drawing is the paired remote's body, or a plain one where the model is not known; hover over it for the model. [System info](#system-info) has its firmware and when the battery was last read.
 
 -   **Hardware & firmware**
 
@@ -58,6 +58,8 @@ Home Assistant gets the same figure as [Ambient Light](../../HOME-ASSISTANT-ENTI
 ## Refresh rate
 
 How often the screen is being refreshed now, whatever is on it: a channel, an app, an HDMI input, or Glasshouse's own pages. It follows what plays. An OLED42C24LA and an OLED65B8SLC, both 120 Hz TVs, show 100 on a 50 Hz channel and 120 on most other things, and the TV stays at the last rate until something else plays.
+
+The drawing has one screen for every 10 Hz, always over the same depth. Hovering over the box says what the rate means.
 
 It is not the frame rate of a game or the rate an HDMI device sends, which are on [Game](../../dashboard/game.md) and [Inputs → Connections](inputs.md#connections). It is hidden while the screen is off, and on a TV that does not count its refreshes.
 
@@ -96,14 +98,18 @@ Glasshouse looks through the storage when you open the view, at most every ten m
 
 ## System info
 
-The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in six groups. A row appears only when the TV reports its value, so an older TV shows fewer rows, and a group with none is left out.
+The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in seven groups. A row appears only when the TV reports its value, so an older TV shows fewer rows, and a group with none is left out.
 
-* **This TV:** model, main board, serial number, built-in storage, and memory (with the compressed swap). The serial number stays hidden until you select **Show**.
+* **This TV:** model, main board, serial number, built-in storage, how much has been written to it, and memory (with the compressed swap). The serial number stays hidden until you select **Show**.
+    * **Written to flash** adds up the count that each of the TV's own partitions keeps. It leaves out LG's firmware updates and any USB drive. The count belongs to the partition's file system, so it would start again if that were made anew. Sizes are counted as in the **Storage** view, 1,024 MB to a GB.
+    * **Written a day, on average** divides that by the days since the month the storage chip was made. It is left out where the chip gives no believable date.
+    * How worn the flash is, by the chip's own estimate, is **Flash wear** on the **Overview**.
 * **Software:** webOS, firmware, Glasshouse, the Homebrew Channel, the Linux kernel, and the Node.js version Glasshouse runs on.
 * **Hardware:** processor (with its cores and top clock speed), panel refresh rate, OLED cell, TCON firmware, and panel hours. [OLED Care](../../dashboard/oled-care.md) has the panel's upkeep.
 * **Power:** when the TV last started (standby counts as running), what last switched it on and when, and whether Quick Boot, Stay connected when off, Always Ready and Wake-on-LAN are on.
 * **Switched on by:** how many times the TV has been switched on each way, such as the remote, HDMI-CEC from another device, the button on the TV, or Wake-on-LAN. Glasshouse counts each power-on once, and keeps the counts on the TV in `/var/lib/tvweb/power-ons.json`. The first counts come from Glasshouse's own log, so they start a few days back.
 * **Network:** hostname, IPv4 and IPv6 addresses, the Wi-Fi network and signal, and both MAC addresses, with the one in use marked. A [Wake-on-LAN](../../dashboard/advanced.md#wake-on-lan) packet has to go to the MAC address in use.
+* **Magic Remote:** the paired remote's model, firmware, signal strength and battery level, with when the battery was last read.
 
 ## TV activity
 

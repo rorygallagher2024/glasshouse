@@ -82,6 +82,26 @@ A 55SJ800V-ZB (webOS 3.9.3) answered the same way, with nothing, for
   Glasshouse app's page; key events written to the remote's input device
   (`LGE RCU`) did.
 
+## "ipk verified failed" (webOS 5)
+
+- webOS 5's `appinstalld` passes a package to
+  `com.webos.service.pkgverifier/verifyIpk`, which unpacks `control.tar.gz`
+  with `tar` and takes any warning as a failure. The install then ends with
+  `errorCode` -5, "ipk verified failed".
+- GNU tar 1.17 warns of a file dated 1970 ("implausibly old time stamp") or
+  later than the TV's clock ("time stamp ... is ... s in the future"). So a
+  package with files dated 0 fails on every try, and a good one fails on a TV
+  whose clock is behind. The log is in
+  [lginputhook issue 38](https://github.com/Simon34545/lginputhook/issues/38)
+  (webOS 5.3.0); a wrong clock was the cause in
+  [SlopBro issue 87](https://github.com/throwaway96/slopbro/issues/87)
+  (webOS 5.6.1).
+- A C2 (webOS 9.2.2) has the same checker, but its `tar` is BusyBox 1.35.0,
+  which gives neither warning: packages dated 1970 and 2030 both installed. A
+  package cut short fails there with "IPK Extraction Failure".
+- A B8 (webOS 4.4.3) has GNU tar 1.17, which warns in the same words, but no
+  `pkgverifier`, so the packages install.
+
 ## Palmbus across webOS versions
 
 Reports collected from the Server tab's compatibility prompts:

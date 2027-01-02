@@ -343,6 +343,14 @@ function logoAllowed(f) {
 // A channel's logo as the pages ask for it: its key, or its key after FOUND for one that is not the TV's own.
 var FOUND = 'f';
 function logoId(c) { return c.logo ? c.key : !c.radio && logoFor(c.name) ? FOUND + c.key : ''; }
+// The TV's own logos are colour pictures, as a receiver's picons are. One found for it is drawn as the owner's choice of logo colours says.
+function logoUrl(id) { return '/api/iptv/logo?pl=' + ID + '&id=' + encodeURIComponent(id) + (isFound(id) ? '&look=found' : '&look=plate'); }
+
+function channelLogo(channelId) {
+  var key = keyFor(channelId), c = key && channel(key), id = c ? logoId(c) : '';
+  return id ? logoUrl(id) : null;
+}
+
 function isFound(id) { return id.charAt(0) === FOUND; }
 
 // The names of the channels the TV has no logo for.
@@ -601,9 +609,16 @@ function picture(media, cb) {
   lunaFn('com.webos.service.utp.broadcast/getVideoInfo', { broadcastId: media }, function (r) {
     var v = r && r.returnValue && r.videoInfo && r.videoInfo.video;
     if (!v || typeof v.width !== 'number') return cb({ picture: null });
-    if (!(v.width > 0 && v.height > 0)) return cb({ picture: false });
+    if (!(v.width > 0 && v.height > 0)) {
+      // Cable radio can report Radio: false and show no picture. The TV still calls the service AUDIO_ONLY:
+      // the page plays its sound as radio instead of handing it to LG's Live TV.
+      return lunaFn('com.webos.service.utp.broadcast/getChannelState', { broadcastId: media }, function (s) {
+        var audioOnly = !!(s && s.returnValue && s.channelState && s.channelState.channelScreensaverType === 'AUDIO_ONLY');
+        cb({ picture: false, audioOnly: audioOnly });
+      });
+    }
     lunaFn('com.webos.service.apiadapter/tv/getCurrentChannel', {}, function (now) {
-      if (now && now.isLocked === true) return cb({ picture: false });
+      if (now && now.isLocked === true) return cb({ picture: false, locked: true });
       cb({ picture: true, width: v.width, height: v.height });
     });
   });
@@ -622,6 +637,6 @@ function status() {
 module.exports = {
   ID: ID, GROUP: GROUP,
   init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, place: place, keyFor: keyFor, channel: channel,
-  logoPath: logoPath, logoId: logoId, isFound: isFound, withoutLogo: withoutLogo, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
+  logoUrl: logoUrl, channelLogo: channelLogo, logoPath: logoPath, logoId: logoId, isFound: isFound, withoutLogo: withoutLogo, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };

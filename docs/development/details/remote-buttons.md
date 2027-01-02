@@ -19,7 +19,7 @@ Most LG remotes include dedicated colored buttons (traditionally used for telete
 
 Because it is exposed as an `event` entity rather than a `sensor`, every press fires an event in Home Assistant—even if you press the same button multiple times in succession.
 
-Presses always reach Home Assistant, whatever the button is set to under [Remote keys](../../dashboard/remote.md#remote-keys) on the Remote tab, and the button still does what it is set to there: a streaming button opens its app, and the microphone starts voice control. To stop the TV acting on a button as well, set it to **Home Assistant** (or **Nothing**, where offered): the press then does nothing on the TV and still reaches Home Assistant. The choice is offered for the buttons listed here while MQTT is on. On webOS 11 it additionally requires the experimental **Full remote keys (webOS 11)** option, which is off by default. Which buttons a remote has depends on the model and region. The streaming buttons have been tried on a C4 with webOS 10.3.1, and the microphone and Google Assistant on a C2's MR22 remote with webOS 9.2.2.
+Presses always reach Home Assistant, whatever the button is set to under [Remote keys](../../dashboard/remote.md#remote-keys) on the Remote tab, and the button still does what it is set to there: a streaming button opens its app, and the microphone starts voice control. To stop the TV acting on a button as well, set it to **Home Assistant** (or **Nothing**, where offered): the press then does nothing on the TV and still reaches Home Assistant. The choice is offered for the buttons listed here while MQTT is on. Which buttons a remote has depends on the model and region. The streaming buttons have been tried on a C4 with webOS 10.3.1, and the microphone and Google Assistant on a C2's MR22 remote with webOS 9.2.2.
 
   <iframe width="315" height="560" src="https://www.youtube.com/embed/G1o166aweb0" title="Remote button events demonstration" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="max-width: 100%; border-radius: 8px;"></iframe>
 
@@ -56,7 +56,13 @@ For a button that toggles, switches on or switches off lights, switches, fans, c
 
 Its form asks for the TV's Remote Button entity, the button, what it controls and whether to toggle, switch on or switch off. To have the button do nothing on the TV itself, set it to **Home Assistant** on the [Remote](../../dashboard/remote.md#remote-keys) tab. Without the button, import `https://raw.githubusercontent.com/rorygallagher2024/glasshouse/main/blueprints/automation/glasshouse/remote-button-toggle.yaml` under **Settings → Automations & scenes → Blueprints**. For anything more, such as a different action by time of day, write the automation as below.
 
-### Using the Home Assistant Automation UI
+### Event received, from Home Assistant 2026.7
+
+Home Assistant's own **Event received** trigger (`event.received`) takes the Remote Button entity and one or more of the event types discovery names. It came in 2026.4 as a Labs preview and is on for everyone from 2026.7. It fires for the same button twice in a row, and skips the first state after `unavailable`, so the TV switching on does not repeat the last press. The [guide](../../HOME-ASSISTANT-REMOTE-BUTTONS.md#make-an-automation) uses it. This was read in Home Assistant 2026.12.4's source and tests, not tried with a TV.
+
+Glasshouse does not publish MQTT device triggers as well. They would list each button a second time, and Home Assistant is itself moving from device triggers to event entities: Nanoleaf's were removed in 2026.11. The event types must keep their names and none may be dropped from discovery, as Home Assistant ignores one it was not told of, and people's automations and the blueprint name them.
+
+### Using a state trigger, on any version
 
 1. Go to **Settings** → **Automations & Scenes** → **Create Automation**.
 2. Under **When** (Triggers), choose **Entity** → **State**, select entity **Remote Button** (`event.lg_tv_remote_button`), and leave the attribute and the from and to states empty, so every press triggers it.
@@ -209,6 +215,9 @@ mode: restart
 ## Automation Tips & Gotchas
 
 ### 1. Preventing Power-On Ghost Triggers
+
+This is for state triggers. **Event received** skips that change by itself.
+
 When the TV powers off or enters deep standby, the Glasshouse background server stops and Home Assistant marks `event.lg_tv_remote_button` as `unavailable`.
 
 When the TV powers back on, Home Assistant transitions the entity from `unavailable` back to its restored state—which still retains the attributes of whichever button was last pressed (even if hours or days ago).
