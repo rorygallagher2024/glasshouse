@@ -187,7 +187,9 @@ has run since the TV started. It does not check that DTS plays, and the table
 still shows what the TV advertises over HDMI.
 The audio coming in, where the TV sends it, and the return channel it has
 negotiated with the receiver (ARC, eARC or none). The negotiated link is
-separate from the eARC setting.
+separate from the eARC setting. Glasshouse recognises an explicit eARC
+activation from LG's ARC controller even when the audio driver omits the
+eARC flag or reports it as off.
 
 Some older TVs, such as a C9, cannot say which return channel they use. When
 one soundbar or receiver is connected over HDMI, the tab then shows **HDMI

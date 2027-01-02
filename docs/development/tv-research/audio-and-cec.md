@@ -472,6 +472,10 @@ Its eARC flag and source-facing descriptors therefore do not identify the
 negotiated link or the receiver's accepted formats. With TV speakers selected,
 ARC state reported no active link and empty receiver descriptors.
 
+On webOS 5.6.2 with an LG SP8A, `getARCState` returned
+`arcActivation: eARC` and the soundbar reported HDMI eARC. Glasshouse
+showed ARC when checking only the driver's `EArcOnOff` flag for eARC.
+
 The current HDMI input's `/proc/lg/hdmi20/portN/edid` provides a checksummed
 CTA declaration even with ARC off. LG's public-input-to-receiver map must be
 applied before selecting that file. The media-resource file lists local
