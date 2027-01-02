@@ -81,6 +81,13 @@ var provider = http.createServer(function (req, res) {
       { stationuuid: '00000000-0000-0000-0000-000000000001', name: 'Bad URL', url_resolved: 'rtsp://radio.test/bad', favicon: '', tags: 'rock' }
     ]));
   }
+  if (/^\/json\/stations\/byuuid\?uuids=/.test(u)) {
+    var picks = { 1: 'Alpha', 2: 'Beta', 3: 'Gamma' };
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(u.split('uuids=')[1].split(',').map(function (id) {
+      return { stationuuid: id, name: picks[id.charAt(0)] + ' FM', url_resolved: 'http://radio.test/' + picks[id.charAt(0)].toLowerCase() + '.mp3', favicon: '', tags: 'jazz', bitrate: 128, codec: 'MP3' };
+    })));
+  }
   if (u === '/imagecache/7') {
     assert.equal(req.headers.authorization, 'Basic ' + toBuffer('guide:secret', 'utf8').toString('base64'));
     return res.end(PNG);
@@ -2331,6 +2338,78 @@ step('a radiobrowser source tells its country, so the dashboard edits it with th
       add(base + '/radio-browser.json', function () {
         assert.deepEqual(seen, ['PL', '', null]);
         done();
+      });
+    });
+  });
+});
+
+step('stations picked one by one go into the lineup, and one taken out of the source leaves it', function (done) {
+  var stations = require('../server/lib/iptv-stations');
+  var A = '11111111-aaaa-4aaa-8aaa-111111111111', B = '22222222-bbbb-4bbb-8bbb-222222222222', C = '33333333-cccc-4ccc-8ccc-333333333333';
+  var keyOf = function (pl, id) { return pl + ':' + stations.key(id); };
+  function inLineup(pl) { return iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).map(function (c) { return [c.id, c.name, !!c.missing]; }); }
+  function read(pl, then) { wait(function () { return playlistOf(pl).ready && idle(); }, then); }
+  // Radio Browser itself is stood in for by this test's server, which answers the same address.
+  var real = stations.url;
+  stations.url = function (list) { return real(list).replace(/^https:\/\/[^\/]+/, base); };
+  function end() { stations.url = real; done(); }
+  ['', [], [{ id: 'x', name: 'A' }], [{ id: A, name: '' }]].forEach(function (bad) {
+    iptv.playlistsAction({ action: 'add', kind: 'radiobrowser', stations: bad }, function (r) { assert.deepEqual([r.ok, r.error], [false, 'stations'], JSON.stringify(bad)); });
+  });
+  iptv.playlistsAction({ action: 'add', kind: 'radiobrowser', label: 'Mine', stations: [{ id: A, name: 'Alpha FM' }, { id: B, name: 'Beta FM' }, { id: A, name: 'Alpha FM' }] }, function (r) {
+    assert.equal(r.ok, true);
+    assert.deepEqual([r.playlist.stations, r.playlist.country, r.lineupFull], [2, null, false], 'each station once');
+    var pl = r.id;
+    read(pl, function () {
+      assert.deepEqual(inLineup(pl), [[keyOf(pl, A), 'Alpha FM', false], [keyOf(pl, B), 'Beta FM', false]], 'both read, in the order picked');
+      assert.equal(iptv.streamUrl(pl, stations.key(A)).url, 'http://radio.test/alpha.mp3');
+      // A new name alone keeps them.
+      iptv.playlistsAction({ action: 'edit', id: pl, kind: 'radiobrowser', label: 'Ours' }, function (named) {
+        assert.deepEqual([named.ok, named.playlist.label, named.playlist.stations], [true, 'Ours', 2]);
+        iptv.playlistsAction({ action: 'edit', id: pl, stations: [{ id: B, name: 'Beta FM' }, { id: C, name: 'Gamma FM' }] }, function (edited) {
+          assert.equal(edited.ok, true);
+          iptv.radioStations({ pl: pl }, function (kept) { assert.deepEqual(kept.stations, [{ id: B, name: 'Beta FM' }, { id: C, name: 'Gamma FM' }]); });
+          read(pl, function () {
+            assert.deepEqual(inLineup(pl), [[keyOf(pl, B), 'Beta FM', false], [keyOf(pl, C), 'Gamma FM', false]], 'one left, one came');
+            // One the owner took out of the lineup stays out when the source is saved again.
+            iptv.setLineup({ action: 'remove', ids: [keyOf(pl, B)] }, function () {
+              iptv.playlistsAction({ action: 'edit', id: pl, label: 'Mine' }, function () {
+                read(pl, function () {
+                  assert.deepEqual(inLineup(pl).map(function (c) { return c[1]; }), ['Gamma FM']);
+                  iptv.playlistsAction({ action: 'remove', id: pl }, end);
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('a station is looked up by name, in one country where asked', function (done) {
+  var stations = require('../server/lib/iptv-stations');
+  var id = function (n) { return ('0000000' + n).slice(-8) + '-aaaa-4aaa-8aaa-111111111111'; };
+  var asked = [], list = [];
+  for (var i = 0; i < 51; i++) list.push({ stationuuid: id(i), name: 'Jazz ' + i, url: 'http://radio.test/' + i, countrycode: 'br', state: 'Bahia', codec: 'MP3', bitrate: 128 });
+  list[1] = { stationuuid: id(1), name: 'No link', url: '' };
+  list[2] = { stationuuid: 'nonsense', name: 'No id', url: 'http://radio.test/2' };
+  list[3] = { stationuuid: id(3), name: ' Two\n lines ', url_resolved: 'https://radio.test/3', codec: 'UNKNOWN', bitrate: 0 };
+  function get(url, cb) { asked.push(url); cb(null, list); }
+  stations.search('jazz & co', 'br', get, function (r) {
+    assert.equal(r.ok && r.more, true);
+    assert.equal(r.stations.length, 48, 'fifty looked at, two of no use');
+    assert.deepEqual(r.stations[0], { id: id(0), name: 'Jazz 0', country: 'BR', place: 'Bahia', codec: 'mp3', bitrate: 128 });
+    assert.deepEqual(r.stations[1], { id: id(3), name: 'Two lines', country: '', place: '', codec: '', bitrate: 0 });
+    assert.ok(/search\?name=jazz%20%26%20co&countrycode=BR&/.test(asked[0]), asked[0]);
+    stations.search('jazz', 'x&y', get, function () {
+      assert.ok(!/countrycode/.test(asked[1]), 'no such country');
+      stations.search('j', '', get, function (short) {
+        assert.deepEqual([short.stations.length, asked.length], [0, 2], 'one letter asks nothing');
+        stations.search('jazz', '', function (url, cb) { cb(new Error('offline')); }, function (bad) {
+          assert.deepEqual(bad, { ok: false, error: 'offline' });
+          done();
+        });
       });
     });
   });

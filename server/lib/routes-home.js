@@ -614,6 +614,7 @@ function handleIptvRoute(req, res, u, pathname) {
       // Read again behind the answer when its copy is old: a change tells the page to ask again.
       return iptvModule.freshenTuner();
     }
+    if (pathname === '/api/iptv/radio') return iptvModule.radioStations({ q: String(qs.q || ''), cc: String(qs.cc || ''), pl: String(qs.pl || '') }, reply);
     // Channels of the lineup that look to be one on several sources, for the owner to combine.
     if (pathname === '/api/iptv/same') return reply(iptvModule.sameSuggestions());
     // Where a channel's programmes come from, the entries to choose another from, and the channels that have none.
@@ -824,7 +825,8 @@ function handleIptvRoute(req, res, u, pathname) {
         return homeModule.iptvAppAction(String(body && body.action || ''), reply);
       }
       send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
-    }, pathname === '/api/iptv/lineup' ? 524288 : 8192);
+    // A radio source can carry 200 stations with their names.
+    }, pathname === '/api/iptv/lineup' ? 524288 : pathname === '/api/iptv/playlists' ? 65536 : 8192);
   }
   send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
 }

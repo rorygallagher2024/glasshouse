@@ -4714,6 +4714,14 @@ button.iptv-ch-card:hover:not(:disabled) .iptv-ch-play{color:var(--w100)}
 .home-tv-field input:focus{border-color:var(--w100)}
 .home-tv-field input::placeholder{color:var(--w60)}
 .home-tv-field .tvm-check{margin-top:8px}
+/* Internet radio stations picked one by one: both lists scroll in the form, so Save stays near. */
+.home-tv-radio-which{margin:16px 0 0}
+.home-tv-station-find{display:flex;align-items:center;gap:10px;margin:0}
+.home-tv-station-find input:not([type=checkbox]){flex:1;min-width:0}
+.home-tv-station-list{max-height:300px;overflow-y:auto;margin-top:10px;padding-inline-end:10px}
+#iptvpane .home-tv-station-list .prot-row{align-items:center;padding:10px 0}
+.home-tv-station-list .prot-title,.home-tv-station-list .prot-desc{overflow-wrap:anywhere}
+.home-tv-stations-n{margin-top:20px}
 @media(max-width:860px){
   .iptv-add-cards{grid-template-columns:1fr}
   .iptv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}

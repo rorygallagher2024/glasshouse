@@ -45,6 +45,7 @@ var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var radioSound = require('./iptv-radiosound');
+var stationsLib = require('./iptv-stations');
 /** @type {typeof import('./iptv-hls') | null} */
 var secureHlsMod = null;
 var secureHlsInitOpts = null;
@@ -188,6 +189,8 @@ var nodePath = process.execPath;
 var niceBin = null;
 var launchFn = function (fn) { fn(); };
 var clientsFn = function () { return []; };
+/** @type {((url: string, cb: (err: Error | null, doc?: any) => void) => void) | null} */
+var getJsonFn = null;
 var version = '';
 var nowMs = Date.now;
 var catchupMs = null;
@@ -1664,6 +1667,8 @@ function publicPlaylist(p) {
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
     readHours: p.kind === 'm3u' ? p.readHours || 0 : 0,
     country: p.kind === 'radiobrowser' ? radioCountryOf(p.url) : null,
+    // How many stations were picked one by one (lib/iptv-stations), null for a country's list.
+    stations: p.kind === 'radiobrowser' && p.stations ? p.stations.length : null,
     hasGuideLink: !!p.guide,
     extraGuides: (p.extraGuides || []).map(function (url) { return !!url; }),
     channels: meta ? meta.channels : null,
@@ -1740,6 +1745,31 @@ function keepsLoginElsewhere(body, p, next) {
 }
 
 /*
+ * A station picked for a source is wanted in the lineup, so it goes there with
+ * no second choosing, and one taken out of the source leaves it. was: those
+ * picked before. False where the lineup had no room.
+ */
+function stationsToLineup(p, was) {
+  function idSet(list) { var out = {}; list.forEach(function (s) { out[s.id] = true; }); return out; }
+  var before = idSet(was), after = idSet(p.stations), room = true;
+  var gone = was.filter(function (s) { return !after[s.id] && getLineup().byId[p.id + ':' + stationsLib.key(s.id)]; });
+  var fresh = p.stations.filter(function (s) { return !before[s.id]; });
+  if (gone.length) setLineup({ action: 'remove', ids: gone.map(function (s) { return p.id + ':' + stationsLib.key(s.id); }) }, function () {});
+  if (fresh.length) {
+    setLineup({ action: 'add', channels: fresh.map(function (s) { return { pl: p.id, key: stationsLib.key(s.id), name: s.name }; }) },
+      function (r) { room = r.ok; });
+  }
+  return room;
+}
+
+// Stations to pick from by name (q, cc), or those a source has (pl).
+function radioStations(query, cb) {
+  if (!query.pl) return stationsLib.search(query.q, query.cc, getJsonFn, cb);
+  var p = playlist(query.pl);
+  cb(p && p.stations ? { ok: true, stations: p.stations } : { ok: false, error: 'no-playlist' });
+}
+
+/*
  * add, edit, remove, refresh, refresh-guide. A password is write-only: an edit without one
  * keeps the one stored, but for one that moves the source to another server.
  */
@@ -1754,7 +1784,14 @@ function playlistsAction(body, cb) {
     var label = str(body.label, 40) || (p && p.label) || '';
     var next = { id: p ? p.id : newId(), kind: kind, label: label, generation: p ? (p.generation || 0) + 1 : 1,
       due: {}, state: p ? p.state || {} : {}, loginRefused: false };
-    if (kind === 'm3u' || kind === 'radiobrowser') {
+    // Radio stations picked one by one, or kept from before where an edit sends neither them nor a link.
+    var picked = kind === 'radiobrowser' && (body.stations !== undefined || (!body.url && p && p.stations));
+    if (picked) {
+      next.stations = body.stations === undefined ? p.stations : stationsLib.chosen(body.stations);
+      if (!next.stations) return cb({ ok: false, error: 'stations' });
+      next.url = stationsLib.url(next.stations);
+      if (!label) next.label = 'Internet Radio';
+    } else if (kind === 'm3u' || kind === 'radiobrowser') {
       next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === kind ? p.url : '';
       if (!next.url) return cb({ ok: false, error: 'url' });
       var every = body.readHours !== undefined ? +body.readHours : p && p.readHours || 0;
@@ -1832,7 +1869,8 @@ function playlistsAction(body, cb) {
     // The edited source is read now; the last good snapshot stays until then.
     enqueue('playlist', next.id, true);
     changed();
-    return cb({ ok: true, id: next.id, playlist: publicPlaylist(next) });
+    var placed = !next.stations || stationsToLineup(next, p && p.stations || []);
+    return cb({ ok: true, id: next.id, playlist: publicPlaylist(next), lineupFull: !placed });
   }
   if (action === 'remove') {
     var gone = playlist(body.id);
@@ -4640,6 +4678,7 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
+  if (opts.getJson !== undefined) getJsonFn = opts.getJson;
   throughTv = opts.oldPlayer === true;
   secureHlsInitOpts = { clients: function () { return clientsFn(); }, ua: timeshift.UA };
   if (secureHlsMod) secureHlsMod.init(secureHlsInitOpts);
@@ -4829,6 +4868,7 @@ module.exports = {
   tracks: tracksOf,
   subtitles: subtitlesOf,
   radioMeta: radioMeta,
+  radioStations: radioStations,
   soundPick: soundPick,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

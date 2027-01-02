@@ -63,6 +63,8 @@ Select **Tuner on your network**, then **HDHomeRun**, and enter the tuner's addr
 
 Select **Add internet radio** (under **Settings → Sources** or on the setup card), pick a country (or **Worldwide (top 200)**), and add it alongside any IPTV sources. Glasshouse loads the top 200 working stations from [Radio Browser](https://www.radio-browser.info/) with their logos, groups them by genre under **Radio** in **Manage channels**, and marks every station as radio for the dedicated **Radio** sub-tab, **Radio screen** mode, and idle screen saver hold.
 
+**Choose your own** takes up to 200 stations picked one by one instead. The TV searches Radio Browser by name, in one country or any (`/api/iptv/radio`, `server/lib/iptv-stations.js`), and lists the 50 most played matches. The source keeps each station's Radio Browser id and name, and is read with one request for all the ids, so the nightly read follows a station whose link changes. Stations added go into the lineup when the source is saved and those removed leave it. One taken out of the lineup by hand stays out while it is still in the source.
+
 ### Satellite tuner (Enigma2)
 
 Glasshouse reads a Dreambox's DMM WebInterface when the OpenWebif service list answers HTTP 404. The Dreambox path uses curl and reads programme titles and short descriptions for the same seven-day guide window.
