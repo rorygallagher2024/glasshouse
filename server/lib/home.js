@@ -3783,10 +3783,11 @@ function playChannel(pl, key, cb, opts) {
 /*
  * Stops the radio station playing, from the web dashboard. The player is told
  * by a launch of the app it is in, which is in front already: the remote's own
- * Stop key does nothing to a live channel.
+ * Stop key does nothing to a live channel. With the screen off, which is how
+ * radio is often left on, tvAwake() says no.
  */
 function stopRadio(id, cb) {
-  if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
+  if (powerState !== null && !names.powerState(powerState).systemOn) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
   if ([HOME_APP, LG_HOME, IPTV_APP].indexOf(foreground) === -1) return cb({ ok: true, playing: false });
   launch(foreground, { glasshouse: 'stopRadio', id: id }, cb);
 }

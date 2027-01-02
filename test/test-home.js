@@ -3358,6 +3358,10 @@ step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home 
       assert.strictEqual(b1.front, true, 'the page hears it has been in front, so covered may close it later');
       home.stopRadio('p1:c1', function (rr) { assert.strictEqual(rr.ok, true); });
       assert.deepEqual(launched.pop(), { id: 'com.tvweb.iptv', params: { glasshouse: 'stopRadio', id: 'p1:c1' } }, 'Stop goes to the app the station plays in');
+      powerState('Screen Off');
+      home.stopRadio('p1:c1', function (rr) { assert.strictEqual(rr.ok, true, 'a station plays on with the screen off'); });
+      assert.strictEqual(launched.pop().params.glasshouse, 'stopRadio');
+      powerState('Active');
       foreground('com.webos.app.hdmi2');
       var b2 = home.beat({ iptvApp: true, iptv: true });
       assert.strictEqual(b2.covered, true, 'covered once another app takes the foreground');
