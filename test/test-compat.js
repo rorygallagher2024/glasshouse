@@ -75,6 +75,61 @@ Object.keys(rows).forEach(function (id) {
   }
 });
 console.log('  ✓ the docs\' table says the same as lib/compat');
+
+// The page's main tables: a feature is marked as not available on exactly the
+// versions where the code does not offer it. Most of those limits are one line
+// of a module that needs a TV to ask, so they are read from its source.
+function source(file) { return fs.readFileSync(path.join(__dirname, '..', 'server', file), 'utf8'); }
+// The versions in a /^(4|5|6)\./ or /^[56]\./ that follows `after`.
+function listed(file, after) {
+  var src = source(file), at = src.indexOf(after);
+  assert.ok(at !== -1, file + ' still has ' + after);
+  var m = /\/\^(?:\(([\d|]+)\)|\[(\d+)\])\\\./.exec(src.slice(at, at + 400));
+  assert.ok(m, file + ': the versions after ' + after);
+  return (m[1] ? m[1].split('|') : m[2].split('')).map(Number);
+}
+function inList(list) { return function (v) { return list.indexOf(v) !== -1; }; }
+function needs(saver) {
+  var need = JSON.parse(source('assets/screensavers/' + saver + '/saver.json')).requires.webos;
+  return function (v) { return v >= need; };
+}
+function offers(id) { return function (v) { return compat.standing(id, v + '.0') !== 'unsupported'; }; }
+var besideLgHome = inList(listed('lib/home.js', 'function isStandalone()'));
+var ownInput = inList(listed('lib/home.js', 'function inputVersion()'));
+assert.ok(/parseInt\(String\(telemetry\.detectWebosVersion\(\) \|\| ''\), 10\) >= 5;/.test(source('tvweb.js')), 'the receiver buttons start at webOS 5');
+var limits = {
+  'Glasshouse Home': offers('home'),
+  'Glasshouse Bar': offers('homeBar'),
+  // webOS 2 opens these from a Magic Remote button, outside lib/compat.
+  'Input bar': function (v) { return v === 2 || offers('inputBar')(v); },
+  'Glasshouse Settings': function (v) { return v === 2 || offers('inputBar')(v); },
+  'Home button opens Glasshouse Bar': offers('inputBar'),
+  'Start on Glasshouse Home': ownInput,
+  "Hide LG's Home": function (v) { return !besideLgHome(v); },
+  'Animations': function (v) { return compat.animates(v + '.0'); },
+  "LG's notifications": function (v) { return compat.stylesNotices(v + '.0'); },
+  'Hide apps from LG\'s Home': function (v) { return v >= 11 || v < 10; },
+  'Switch off parts of LG\'s Home': function (v) { return source('lib/homescreen.js').indexOf('versionRe: /^' + v + '\\./') !== -1; },
+  "The TV's own channels in the guide": inList(listed('tvweb.js', 'tunerSupported: function')),
+  '3D screen savers': needs('pelagia'),
+  'Video screen saver': needs('video'),
+  'Volume buttons on a receiver': function (v) { return v >= 5; }
+};
+var seen = [];
+docs.split('\n').forEach(function (line) {
+  var m = /^\| \[([^\]]+)\]/.exec(line);
+  if (!m || !limits[m[1]]) return;
+  var cells = line.split('|').slice(2, 12);
+  assert.strictEqual(cells.length, 10, m[1] + ': a cell for each of webOS 2 to 11');
+  seen.push(m[1]);
+  for (var v = 2; v <= 11; v++) {
+    assert.strictEqual(cells[v - 2].indexOf('\u2796') === -1, limits[m[1]](v),
+      m[1] + ': the docs and the code do not agree on whether webOS ' + v + ' has it');
+  }
+});
+assert.deepEqual(seen.sort(), Object.keys(limits).sort(), 'every feature with a limit has its row');
+console.log('  ✓ the main tables leave out the versions the code does');
+
 assert.deepEqual([null, '', '3.9.0', '4.4.3', '5.6.2', '6.3.2', '9.2.2', '10.1.0', '11.0.0', '12.0.0'].map(compat.animates), [false, false, false, true, true, false, false, false, true, true]);
 assert.deepEqual([null, '', '3.9.0', '4.4.3', '5.6.2', '6.3.2', '9.2.2', '10.1.0', '11.0.0', '12.0.0'].map(compat.stylesNotices), [false, false, false, false, true, true, true, true, false, false]);
 console.log('  ✓ Animations are offered on webOS 4 and 5, and from webOS 11');
