@@ -8,6 +8,7 @@
  * over HDMI ARC). It follows the TV's volume.
  * lib/chime plays its sounds here too, in FLAC with paplay: an OLED65B8SLC
  * (webOS 4.4.3) has no mpg123, and paplay comes with pactl.
+ * 16-bit only: paplay plays a 24-bit FLAC as white noise, there and on 9.2.2.
  * Strict ES5 for Node 0.12.2 on webOS 4.
  */
 var fs = require('fs');

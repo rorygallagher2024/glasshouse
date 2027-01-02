@@ -44,9 +44,12 @@ console.log('  \u2713 a message\'s "sound" goes before the switch');
   assert.strictEqual(chime.soundFor(v), 'chime', v + ' falls back to the chime');
 });
 Object.keys(chime.SOUNDS).forEach(function (n) {
-  assert.ok(fs.statSync(path.join(chime.DIR, chime.SOUNDS[n])).size > 0, n + ' is there');
+  var head = fs.readFileSync(path.join(chime.DIR, chime.SOUNDS[n]));
+  assert.strictEqual(head.toString('binary', 0, 4), 'fLaC', n + ' is there');
+  // The bits a sample has, in the file's header. paplay plays 24 as white noise (webOS 4.4.3 and 9.2.2).
+  assert.strictEqual(((head[20] & 1) << 4 | head[21] >> 4) + 1, 16, n + ' is 16-bit');
 });
-console.log('  \u2713 an unknown name plays the chime, and every sound has its file');
+console.log('  \u2713 an unknown name plays the chime, and every sound has its file, in 16-bit');
 
 busy = true; assert.strictEqual(plays(true), 0, 'not over a voice reply'); busy = false;
 tvOn = false; assert.strictEqual(plays(true), 0, 'not with the TV off'); tvOn = true;
