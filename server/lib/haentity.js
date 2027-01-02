@@ -1415,15 +1415,19 @@ function test(opts, cb) {
   }
 
   requestHaJson(testUrl + '/api/', testToken, { maxBytes: MAX_BYTES, label: 'Home Assistant', rejectUnauthorized: testVerify }, function (r) {
+    // A test of unsaved settings must not change the live connection's status.
+    // Compare when the reply arrives in case the settings changed in flight.
+    var saved = cfg.enabled && testUrl === cfg.url && testToken === cfg.token &&
+      testVerify === (cfg.tlsRejectUnauthorized !== false);
     if (!r.ok) {
-      if (cfg.enabled && testUrl === cfg.url) {
+      if (saved) {
         lastStatus = { ok: false, message: '', error: r.error || 'Connection failed', checkedAt: Date.now() };
       }
       return cb(r);
     }
     var body = r.body;
     var okMsg = (body && body.message) || 'Connected to Home Assistant';
-    if (cfg.enabled && testUrl === cfg.url) {
+    if (saved) {
       lastStatus = { ok: true, message: okMsg, error: '', checkedAt: Date.now() };
       lastLatencyMs = r.ms;
     }

@@ -107,7 +107,7 @@ Once the TV is connected, switch whole groups on or off under **What Home Assist
 
 1. Enter the address you open Home Assistant at, such as `http://homeassistant.local:8123`.
 2. Press **Open the token page**. Under **Long-lived access tokens**, create one named Glasshouse, and paste it in.
-3. Press **Save**.
+3. Press **Save**. To try a different address or token first, use **Test connection**. The status above still shows the saved connection.
 
 ![Connect to Home Assistant: the live strip with Home Assistant reachable, Use Home Assistant on, and the address and saved token shown with Change connection](screenshots/ha-api.png)
 

@@ -873,9 +873,11 @@ server.listen(0, '127.0.0.1', function () {
                 haEntity.test({}, function (r8) {
                   assert.strictEqual(r8.ok, true, r8.error);
                   assert.strictEqual(r8.message, 'API running.');
+                  var savedStatus = haEntity.status();
                   haEntity.test({ url: base, token: 'bad' }, function (r9) {
                     assert.strictEqual(r9.ok, false);
                     assert.ok(/401/.test(r9.error), r9.error);
+                    assert.deepEqual(haEntity.status(), savedStatus, 'a rejected draft token leaves the saved connection alone');
                     haEntity.test({ url: 'ftp://bad', token: 'tok' }, function (r10) {
                       assert.strictEqual(r10.ok, false);
                       assert.ok(/http/.test(r10.error), r10.error);
