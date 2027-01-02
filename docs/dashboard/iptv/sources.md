@@ -128,7 +128,7 @@ It also decides what opens from elsewhere:
 
 ### Good to know
 
-* It works on webOS 3 to 10. Satellite, aerial and cable have been tried.
+* It works on webOS 3 to 10, and is offered on webOS 11, where it has not been tried yet. Satellite, aerial and cable have been tried.
 * These channels can't be recorded or paused.
 * Listings come from the broadcast. After the TV starts, they fill in once a TV channel has been on for about a minute.
 * After a retune, new channels appear within an hour. A channel that was renamed may have to be added again.

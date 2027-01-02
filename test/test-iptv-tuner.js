@@ -123,6 +123,22 @@ test('they are kept across a restart, and read again only when the copy is old',
   });
 });
 
+test('a refused channel list is logged once, with the reason', function (done) {
+  var said = [], log = console.log;
+  console.log = function (m) { said.push(String(m)); };
+  channelList = { returnValue: false, errorCode: -1, errorText: 'Denied' };
+  tuner.refresh(function () {
+    tuner.refresh(function () {
+      channelList = { returnValue: true, channelList: fresh() };
+      tuner.refresh(function () {
+        console.log = log;
+        assert.deepEqual(said, ['iptv: the TV did not give its channel list: Denied (-1)']);
+        done();
+      });
+    });
+  });
+});
+
 test('an empty or refused answer does not drop the channels', function (done) {
   channelList = { returnValue: true, channelList: [] };
   tuner.refresh(function () {
