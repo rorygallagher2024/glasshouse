@@ -396,6 +396,25 @@ try {
   assert.strictEqual(bar.receiverMuted(), false, 'a failed check releases dimming');
   save({ receiverAddress: '127.0.0.1', receiverControlEnabled: true });
   assert.ok(!receiver.available());
+  // At minimum the next Volume Up must still reach the receiver.
+  bar.stop();
+  var seen = [];
+  var xml = { port: source.port, path: source.path, volume: 'MasterVolume', mute: 'Mute', value: 'v', offset: 80 };
+  receiver.configure({ id: 'amp', ip: params.receiverAddress, xml: xml, control: commands }, Sub, function () { return true; });
+  receiver.start({ onLevel: function (v) { seen.push(v.level); } });
+  initial();
+  answer(source.path, '<MasterVolume><v>--</v></MasterVolume><Mute><v>off</v></Mute>');
+  assert.deepEqual(seen, [0]);
+  receiver.controller()(1);
+  answer(commands.volumeUp);
+  settle();
+  answer(source.path, '<MasterVolume><v>-79.5</v></MasterVolume><Mute><v>off</v></Mute>');
+  assert.deepEqual(seen, [0, 0.5]);
+  receiver.controller()(-1);
+  answer(commands.volumeDown);
+  settle();
+  answer(source.path, '<MasterVolume><v>---</v></MasterVolume><Mute><v>off</v></Mute>');
+  assert.strictEqual(receiver.controller(), null, 'other non-numeric levels still release the keys');
 } finally {
   bar.stop();
   receiver.stop();

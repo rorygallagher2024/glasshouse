@@ -350,6 +350,8 @@ This prototype extends API level 4 locally. Released versions reject the new
 This reads `<Level><value>20.5</value></Level>` and
 `<Muted><value>off</value></Muted>`. The offset converts the reported level
 to 0 through 100 in half steps. Mute accepts on, off, 1 or 0.
+For `MasterVolume` with an offset of 80, `--` means the lowest level (0).
+Volume Up still works from there.
 
 Declare a text field named `receiverAddress` and a toggle named `receiverEnabled`.
 The owner must save both. Defaults never opt anyone in. Only one enabled profile

@@ -48,6 +48,8 @@ function parse(p, xml) {
     return parts.length === 2 ? parts[0].trim() : null;
   }
   var raw = field(p.volume), mute = field(p.mute);
+  // MasterVolume reports its floor as --. Losing the reader here also loses Volume Up.
+  if (raw === '--' && p.volume === 'MasterVolume' && p.offset === 80) raw = '-80';
   if (!/^-?\d+(\.\d+)?$/.test(raw) || !/^(on|off|0|1)$/i.test(mute)) return null;
   var n = Number(raw) + p.offset;
   return n >= 0 && n <= 100 && n * 2 % 1 === 0 ? { level: n, muted: /^(on|1)$/i.test(mute) } : null;
